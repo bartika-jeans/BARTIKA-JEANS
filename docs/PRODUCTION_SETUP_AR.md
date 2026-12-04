@@ -45,7 +45,7 @@
 
 - مجلدات العمل المتوقعة: `bartika-jeans/products` و`bartika-jeans/inventory` و`bartika-jeans/general`.
 - كود الرفع الموقّع موجود في `src/app/api/cloudinary/signature/route.ts` ويتطلب Admin.
-- الشعار الرسمي الجديد مرفوع إلى `bartika-jeans/general` باسم `bartika-brand-logo-2026`، ورابطه https://res.cloudinary.com/lnsnp6km/image/upload/v1794847704/bartika-brand-logo-2026.webp. تم تحديث `public.store_settings.logo_url` ومكونات الواجهة لاستخدامه.
+- الشعار الرسمي مرفوع في جذر الحساب باسم `bartika-brand-logo-2026`، ورابطه https://res.cloudinary.com/jv37gpv6/image/upload/v1796389081/bartika-brand-logo-2026.webp. تم تحديث `public.store_settings.logo_url` ومكونات الواجهة لاستخدامه.
 - هذه المجلدات تنظيم داخل الحساب وليست Product Environments مستقلة.
 
 ## قاعدة البيانات والترحيلات

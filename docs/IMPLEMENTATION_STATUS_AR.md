@@ -47,18 +47,18 @@
 - الدومين الأساسي مربوط بآخر Production.
 - Production build وGitHub Actions نجحا على آخر Commit.
 - متغيرات Supabase العامة ومفاتيح الخادم موجودة في Production.
-- تمت إضافة `CLOUDINARY_CLOUD_NAME=lnsnp6km` إلى Production وPreview وDevelopment.
+- تمت إضافة `CLOUDINARY_CLOUD_NAME=jv37gpv6` إلى Production وPreview وDevelopment.
 - تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` و`CLOUDINARY_FOLDER_MODE=dynamic` في بيئات Vercel الثلاث.
 - لا توجد Runtime errors في آخر نافذة فحص 30 دقيقة. أخطاء `x-action-redirect` التي ظهرت سابقًا كانت على Deployment قديم قبل إصلاح ترميز رسالة الخطأ العربية.
 
 ### Cloudinary
 
-- الحساب المتصل حاليًا: `lnsnp6km` على خطة Free.
+- الحساب المتصل حاليًا: `jv37gpv6` على خطة Free (نُقلت إليه أصول BARTIKA من الحساب القديم `lnsnp6km` مع الحفاظ على نفس Public IDs، وحُدّثت روابط `public.products` و`public.product_images` و`store_settings.logo_url`).
 - مجلدات BARTIKA: `bartika-jeans/products`, `bartika-jeans/inventory`, `bartika-jeans/general`.
 - الصورة التي أرسلها المالك موجودة في الحساب تحت Public ID `1000062284` في الجذر؛ لم تُعيّن كصورة منتج أو شعار.
 - كود توقيع الرفع في `src/app/api/cloudinary/signature/route.ts` يشترط Admin وأسرار الحساب وFolder Mode.
 - تم تحميل الشعار الرسمي الجديد إلى الحساب وربطه بإعداد المتجر؛ يبقى اختبار رفع صورة منتج من لوحة Admin بعد تسجيل الدخول.
-- شعار إعدادات المتجر ومكونات الدخول واللوحة تستخدم الآن الصورة المعتمدة https://res.cloudinary.com/lnsnp6km/image/upload/v1794847704/bartika-brand-logo-2026.webp.
+- شعار إعدادات المتجر ومكونات الدخول واللوحة تستخدم الآن الصورة المعتمدة https://res.cloudinary.com/jv37gpv6/image/upload/v1796389081/bartika-brand-logo-2026.webp.
 - لا تضع API Secret في المتصفح أو `NEXT_PUBLIC_*`.
 
 ### البريد وSupabase Auth
