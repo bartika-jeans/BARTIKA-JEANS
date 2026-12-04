@@ -79,8 +79,8 @@
 
 ## Cloudinary
 
-- الحساب المتصل: `lnsnp6km`.
-- الشعار الرسمي المرفوع إلى `bartika-jeans/general` تحت Public ID `bartika-brand-logo-2026`: https://res.cloudinary.com/lnsnp6km/image/upload/v1794847704/bartika-brand-logo-2026.webp.
+- الحساب المتصل: `jv37gpv6`.
+- الشعار الرسمي مرفوع في جذر الحساب تحت Public ID `bartika-brand-logo-2026`: https://res.cloudinary.com/jv37gpv6/image/upload/v1796389081/bartika-brand-logo-2026.webp.
 - تم ربط `public.store_settings.logo_url` بالشعار الجديد، وتوحيد صور الدخول واللوحة وبيانات PWA على الأصل نفسه.
 - تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` كقيم مشفرة في Production وPreview وDevelopment، مع `CLOUDINARY_FOLDER_MODE=dynamic`.
 - كود الرفع الموقّع موجود في `src/app/api/cloudinary/signature/route.ts` ويتطلب Admin.

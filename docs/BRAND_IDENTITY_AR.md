@@ -5,8 +5,8 @@
 الشعار هو الصورة التي قدمها مالك المشروع، والمرفوعة إلى Cloudinary:
 
 - Public ID: `bartika-brand-logo-2026`
-- الرابط الرسمي: https://res.cloudinary.com/lnsnp6km/image/upload/v1794847704/bartika-brand-logo-2026.webp
-- الأصل محفوظ في: `bartika-jeans/general`
+- الرابط الرسمي: https://res.cloudinary.com/jv37gpv6/image/upload/v1796389081/bartika-brand-logo-2026.webp
+- الأصل محفوظ في جذر حساب Cloudinary (بدون مجلد)
 
 ## لوحة الألوان المعتمدة
 
