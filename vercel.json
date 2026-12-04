@@ -11,6 +11,9 @@
   ],
   "installCommand": "env -u npm_config_cache_dir npm install",
   "buildCommand": "env -u npm_config_cache_dir npm run build",
+  "regions": [
+    "fra1"
+  ],
   "git": {
     "deploymentEnabled": {
       "**": false,

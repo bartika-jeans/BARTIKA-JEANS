@@ -30,7 +30,7 @@
 ### Cloudinary
 
 - `CLOUDINARY_CLOUD_NAME` و`CLOUDINARY_API_KEY` موجودان في بيئات Production وPreview وDevelopment.
-- `CLOUDINARY_FOLDER_MODE=dynamic` مضبوط في البيئات الثلاث، ومتوافق مع مسار التوقيع الحالي في الكود.
+- `CLOUDINARY_FOLDER_MODE=fixed` هو المضبوط فعليًا في Production وPreview، ومتوافق مع مسار التوقيع الحالي في الكود (الكود يقبل `fixed` أو `dynamic`).
 - تم التحقق من أن `CLOUDINARY_API_SECRET` موجود كقيمة مشفرة في Production وPreview وDevelopment؛ لا يتم كشف قيمته في السجلات أو Git.
 - لا تضع `CLOUDINARY_API_SECRET` في أي متغير يبدأ بـ`NEXT_PUBLIC_` أو في Git.
 
