@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { Shell } from "@/components/shell";
+
+type SP = { q?: string; from?: string; to?: string; status?: string; due?: string };
+
+const isDay = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+export default async function Invoices({ searchParams }: { searchParams: Promise<SP> }) {
+  const { supabase, user, profile } = await requireUser();
+  const sp = await searchParams;
+  const q = (sp.q || "").trim().slice(0, 60).replace(/[(),%*]/g, "");
+  const status = sp.status === "completed" || sp.status === "void" ? sp.status : "";
+  const dueOnly = sp.due === "1";
+
+  let query = supabase
+    .from("sales")
+    .select("id,invoice_number,total,paid,due,status,created_at,customers(name,phone)")
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (q) {
+    const filters: string[] = [];
+    if (/^\d{1,12}$/.test(q)) filters.push(`invoice_number.eq.${q}`);
+    const { data: custs } = await supabase
+      .from("customers")
+      .select("id")
+      .or(`name.ilike.%${q}%,phone.ilike.%${q}%`)
+      .limit(100);
+    const ids = (custs || []).map((c) => c.id);
+    if (ids.length) filters.push(`customer_id.in.(${ids.join(",")})`);
+    query = filters.length ? query.or(filters.join(",")) : query.eq("id", "00000000-0000-0000-0000-000000000000");
+  }
+  if (status) query = query.eq("status", status);
+  if (dueOnly) query = query.gt("due", 0.009);
+  if (isDay(sp.from)) query = query.gte("created_at", new Date(sp.from + "T00:00:00+02:00").toISOString());
+  if (isDay(sp.to)) query = query.lt("created_at", new Date(new Date(sp.to + "T00:00:00+02:00").getTime() + 86400000).toISOString());
+
+  const { data, error } = await query;
+  if (error) throw new Error("تعذر تحميل الفواتير: " + error.message);
+  const rows = data || [];
+
+  return (
+    <Shell user={user.email || ""} role={profile.role}>
+      <h2 className="mb-5 text-2xl font-black">الفواتير</h2>
+      <form method="get" className="panel mb-4 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-6">
+        <input className="field xl:col-span-2" name="q" defaultValue={q} placeholder="رقم الفاتورة أو اسم/رقم العميل" />
+        <input className="field" type="date" name="from" defaultValue={isDay(sp.from) ? sp.from : ""} aria-label="من تاريخ" />
+        <input className="field" type="date" name="to" defaultValue={isDay(sp.to) ? sp.to : ""} aria-label="إلى تاريخ" />
+        <select className="field" name="status" defaultValue={status}>
+          <option value="">كل الحالات</option>
+          <option value="completed">مكتملة</option>
+          <option value="void">ملغاة</option>
+        </select>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="due" value="1" defaultChecked={dueOnly} /> عليها متبقي فقط
+        </label>
+        <button className="btn btn-gold">بحث</button>
+        <Link className="btn" href="/invoices">مسح</Link>
+      </form>
+      <div className="panel table-wrap p-4">
+        <p className="muted mb-2 text-xs">{rows.length} فاتورة{rows.length === 200 ? " (أول 200، ضيّق البحث)" : ""}</p>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم</th>
+              <th>العميل</th>
+              <th>التاريخ</th>
+              <th>الإجمالي</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((invoice) => {
+              const c = Array.isArray(invoice.customers) ? invoice.customers[0] : invoice.customers;
+              return (
+                <tr key={invoice.id}>
+                  <td>
+                    <Link className="font-bold text-emerald-800 underline" href={"/invoices/" + invoice.id}>
+                      #{invoice.invoice_number}
+                    </Link>
+                  </td>
+                  <td>{c ? `${c.name} ${c.phone ? "· " + c.phone : ""}` : "—"}</td>
+                  <td>{new Date(invoice.created_at).toLocaleString("ar-EG")}</td>
+                  <td>{Number(invoice.total).toFixed(2)}</td>
+                  <td>{Number(invoice.paid).toFixed(2)}</td>
+                  <td>{Number(invoice.due).toFixed(2)}</td>
+                  <td>{invoice.status === "void" ? "ملغاة" : invoice.status === "completed" ? "مكتملة" : invoice.status}</td>
+                </tr>
+              );
+            })}
+            {!rows.length ? (
+              <tr><td colSpan={7} className="py-6 text-center muted">لا توجد فواتير مطابقة.</td></tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+    </Shell>
+  );
+}

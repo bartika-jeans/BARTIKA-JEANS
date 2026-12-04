@@ -1,0 +1,19 @@
+import { loadCatalog } from "@/lib/storefront/catalog";
+import { BRAND_LOGO_URL } from "@/lib/brand";
+import { StoreHeader } from "../store-header";
+import { ShopGrid } from "./shop-grid";
+
+export const revalidate = 60;
+
+export default async function ShopPage() {
+  const catalog = await loadCatalog();
+  return (
+    <main className="min-h-screen bg-[#faf8f4] pb-16">
+      <StoreHeader logo={BRAND_LOGO_URL} />
+      <div className="mx-auto max-w-6xl px-4 pt-6">
+        <h1 className="text-2xl font-black text-emerald-950">المتجر</h1>
+        <ShopGrid catalog={catalog} />
+      </div>
+    </main>
+  );
+}

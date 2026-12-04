@@ -1,0 +1,60 @@
+{
+  "name": "bartika-jeans-windows",
+  "version": "1.9.4",
+  "private": true,
+  "description": "BARTIKA JEANS Windows desktop app (Windows 7 compatible, Electron 22)",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs && node smoke-check.cjs",
+    "dist:win": "electron-builder --win nsis --x64 --ia32 --publish never"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.bartika.jeans.desktop",
+    "productName": "BARTIKA JEANS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "reports.cjs",
+      "startup.html",
+      "offline.html",
+      "package.json",
+      "offline-pos/**",
+      "build/icon.ico"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ],
+      "artifactName": "BARTIKA-JEANS-${version}-Windows-Setup.${ext}",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BARTIKA JEANS",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    }
+  }
+}

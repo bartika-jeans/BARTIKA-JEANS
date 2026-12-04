@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BARTIKA JEANS | الإدارة دون اتصال</title>
+  <link rel="icon" type="image/png" href="/favicon-monogram.png">
+<style>
+  :root { --bg:#f4f7f4; --ink:#0d1f17; --muted:#5b6f65; --line:#dbe5de; --emerald:#0b3d2a; --gold:#b8912f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+  header { background:var(--emerald); color:#fff; padding:14px 18px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; }
+  .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:#e8f0ea; color:#0b3d2a; font-weight:700; }
+  .badge.off { background:#fff3cd; color:#7a5a00; }
+  .wrap { max-width:1100px; margin:0 auto; padding:16px; }
+  .grid { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .panel h2 { margin:0 0 10px; font-size:16px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .stats { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; }
+  .stats b { font-size:16px; }
+  input[type="search"] { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:9px; font:inherit; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:right; padding:6px 4px; border-bottom:1px solid #eef3ef; }
+  th { color:var(--muted); font-weight:700; font-size:12px; }
+  td.low { color:#a11b1b; font-weight:700; }
+  .scroll { max-height:420px; overflow:auto; }
+  .note { background:#fff8e1; border:1px solid #f0d98a; color:#6b5200; padding:10px 12px; border-radius:10px; font-size:13px; margin-bottom:14px; }
+  a.btn, button.btn { display:inline-block; background:var(--gold); color:#231a02; font-weight:800; text-decoration:none; border:0; border-radius:9px; padding:9px 14px; cursor:pointer; font:inherit; }
+  a.ghost { color:#fff; text-decoration:none; font-size:13px; border:1px solid rgba(255,255,255,.4); border-radius:9px; padding:6px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BARTIKA JEANS — الإدارة دون اتصال</h1>
+    <div class="muted" style="color:#cfe3d6">نسخة محفوظة على هذا الجهاز · آخر تحديث: <span id="snapshotAt">-</span></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span id="netBadge" class="badge">-</span>
+    <a class="ghost" href="/offline-pos.html">نقطة البيع</a>
+    <button class="btn" id="exportQueue" type="button">تنزيل الفواتير المحفوظة</button>
+    <button class="btn" id="refresh" type="button">تحديث</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="note" id="resetNote" hidden>
+    بيانات المتجر على السيرفر اتغيرت بعد آخر نسخة على هذا الجهاز، فالبعض هنا ممكن يكون قديم. الفواتير المحفوظة محفوظة زي ما هي: نزّلها بالزرار فوق قبل أي حاجة، وافتح نقطة البيع مرة وأنت متصل لتحديث النسخة.
+  </div>
+  <div class="note" id="emptyNote" hidden>
+    لا يوجد نسخة محفوظة على هذا الجهاز بعد. افتح نقطة البيع العادية مرة واحدة وأنت متصل بالإنترنت، وبعدها تعمل هذه الصفحة دون اتصال.
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <h2>الأصناف والمخزون</h2>
+      <div class="stats">
+        <span>المعروض: <b id="productsCount">0</b></span>
+        <span>إجمالي القطع: <b id="totalStock">0</b></span>
+        <span>قارب النفاد (≤2): <b id="lowStock">0</b></span>
+      </div>
+      <input id="search" type="search" placeholder="ابحث بالاسم أو الباركود أو المقاس" />
+      <div class="scroll">
+        <table>
+          <thead><tr><th>الصنف</th><th>الباركود</th><th>السعر</th><th>المخزون</th></tr></thead>
+          <tbody id="products"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>العملاء المحفوظون</h2>
+      <div class="stats"><span>المعروض: <b id="customersCount">0</b></span></div>
+      <input id="searchCustomer" type="search" placeholder="ابحث بالاسم أو الهاتف" />
+      <div class="scroll">
+        <table><thead><tr><th>الاسم</th><th>الهاتف</th></tr></thead><tbody id="customers"></tbody></table>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>فواتير هذا الجهاز</h2>
+      <div class="stats">
+        <span>بانتظار المزامنة: <b id="queuePending">0</b></span>
+        <span>تحتاج مراجعة: <b id="queueReview">0</b></span>
+        <span>معتمدة: <b id="queueSynced">0</b></span>
+        <span>إجمالي المنتظر: <b id="queueTotal">0</b></span>
+      </div>
+      <div class="scroll">
+        <table><thead><tr><th>رقم مؤقت</th><th>الحالة</th><th>الفاتورة</th><th>التاريخ</th></tr></thead><tbody id="queue"></tbody></table>
+      </div>
+    </section>
+  </div>
+  <section class="panel" style="margin-top:16px" id="reviewPanel" hidden>
+    <h2>مراجعة فاتورة محفوظة</h2>
+    <div class="note">الفاتورة دي اتعملت على أصناف مش موجودة على السيرفر. اختار لكل سطر الصنف الحالي اللي يتحسب مكانه، وبعدها اعتمدها. السيرفر بيديها رقم فاتورة رسمي جديد، والرقم المطبوع بيتحفظ كمرجع عليها — فمستحيل يتكرر رقم.</div>
+    <div id="reviewLines" style="margin-top:10px"></div>
+    <p class="muted" id="reviewMessage"></p>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn" id="approveReview" type="button">اعتماد الفاتورة</button>
+      <button class="btn" id="cancelReview" type="button">إلغاء</button>
+    </div>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>إضافة منتج دون اتصال</h2>
+    <div class="note">منتج جديد بمقاس واحد وكمية افتتاحية. بيتحفظ على الجهاز وبيتبعت للسيرفر أول ما يكون فيه نت. لو الباركود أو الكود مستخدم بالفعل على السيرفر، العملية بتتحول "تحتاج مراجعة" ومفيش حاجة بتتضاف.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px">
+      <input id="pName" type="text" placeholder="اسم المنتج" />
+      <input id="pSku" type="text" placeholder="كود المنتج (SKU)" />
+      <input id="pCost" type="number" step="0.01" placeholder="سعر التكلفة" />
+      <input id="pPrice" type="number" step="0.01" placeholder="سعر البيع" />
+      <input id="pSize" type="text" placeholder="المقاس" />
+      <input id="pColor" type="text" placeholder="اللون" />
+      <input id="pBarcode" type="text" placeholder="الباركود (اختياري)" />
+      <input id="pQty" type="number" step="1" placeholder="الكمية الافتتاحية" />
+    </div>
+    <div style="margin-top:10px"><button class="btn" id="saveProduct" type="button">حفظ المنتج على الجهاز</button></div>
+    <p class="muted" id="productMessage"></p>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>تعديل سعر منتج دون اتصال</h2>
+    <div class="note">السعر الجديد بيتحفظ على الجهاز وبيتطبق على السيرفر لما يكون فيه نت. لو السعر اتغير على السيرفر بعد آخر نسخة على الجهاز، العملية بتتحول "تحتاج مراجعة" والسعر ما بيتغيرش.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select id="priceProduct" style="flex:2;min-width:220px"></select>
+      <input id="newPrice" type="number" step="0.01" placeholder="السعر الجديد" style="width:150px" />
+      <button class="btn" id="savePrice" type="button">حفظ على الجهاز</button>
+    </div>
+    <p class="muted" id="priceMessage"></p>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>تعديل مخزون دون اتصال</h2>
+    <div class="note">اختار الصنف واكتب التعديل بالزيادة أو النقص (مثال: -2 أو 5). التعديل بيتحفظ على الجهاز وبيتبعت للسيرفر أول ما يكون فيه نت. لو حد تاني عدّل نفس الصنف قبلك، العملية بتتحول "تحتاج مراجعة" ومخزونك ما بيتغيرش.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select id="stockVariant" style="flex:2;min-width:220px"></select>
+      <input id="stockDelta" type="number" step="1" placeholder="التعديل (+/-)" style="width:130px" />
+      <input id="stockReason" type="text" placeholder="السبب (جرد، تالف...)" style="flex:1;min-width:160px" />
+      <button class="btn" id="saveStock" type="button">حفظ على الجهاز</button>
+    </div>
+    <p class="muted" id="stockMessage"></p>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>تقرير السيرفر (آخر نسخة)</h2>
+    <div class="note">أرقام السيرفر الرسمية آخر مرة كانت النقطة متصلة. لو الجهاز باع وهو دون اتصال، الفرق بيظهر في "تقرير الجهاز" تحت.</div>
+    <div class="stats">
+      <span>مبيعات اليوم: <b id="srvTodayCount">0</b></span>
+      <span>إجمالي اليوم: <b id="srvTodayTotal">0</b></span>
+      <span>آخر 7 أيام: <b id="srvWeekTotal">0</b></span>
+      <span>مستحق على العملاء: <b id="srvDue">0</b></span>
+      <span>أصناف قاربة على النفاد: <b id="srvLowStock">0</b></span>
+      <span>كما في: <b id="srvAsOf">-</b></span>
+    </div>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>تقرير الجهاز</h2>
+    <div class="note">أرقام اليوم محسوبة من الفواتير المحفوظة على الجهاز، مش من السيرفر.</div>
+    <div class="stats">
+      <span>فواتير اليوم: <b id="reportCount">0</b></span>
+      <span>إجمالي اليوم: <b id="reportTotal">0</b></span>
+      <span>مبيعات بانتظار الاعتماد: <b id="reportPending">0</b></span>
+      <span>كما في: <b id="reportAsOf">-</b></span>
+    </div>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>إعدادات الجهاز</h2>
+    <div class="scroll">
+      <table><thead><tr><th>الإعداد</th><th>القيمة</th></tr></thead><tbody id="settingsRows"></tbody></table>
+    </div>
+    <p class="muted" id="settingsAsOf"></p>
+  </section>
+  <section class="panel" style="margin-top:16px">
+    <h2>إضافة عميل دون اتصال</h2>
+    <div class="note">العميل بيتحفظ على الجهاز الأول، وبيوصل للسيرفر أول ما يكون فيه اتصال. لو نفس الرقم موجود باسم مختلف على السيرفر، العملية بتتحول "تحتاج مراجعة" ومش بيتغير أي اسم.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <input id="writeName" type="text" placeholder="اسم العميل" style="flex:1;min-width:180px" />
+      <input id="writePhone" type="text" inputmode="tel" placeholder="رقم الهاتف (اختياري)" style="flex:1;min-width:160px" />
+      <button class="btn" id="saveWrite" type="button">حفظ على الجهاز</button>
+      <button class="btn" id="syncWrites" type="button">مزامنة الآن</button>
+    </div>
+    <p class="muted" id="writeMessage"></p>
+    <div class="scroll">
+      <table><thead><tr><th>الاسم</th><th>الهاتف</th><th>الحالة</th><th>الملاحظة</th></tr></thead><tbody id="writes"></tbody></table>
+    </div>
+  </section>
+  <p class="muted" style="margin-top:14px">الفواتير والتعديلات المحفوظة على هذا الجهاز بتتبعت للسيرفر لما يكون فيه اتصال. صفحة المنتجات والمخزون للعرض فقط لحد المرحلة الجاية.</p>
+</div>
+<script src="/offline-admin.js"></script>
+</body>
+</html>

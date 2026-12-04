@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bartika-midnight: #03140b;
+  --bartika-navy: #073824;
+  --bartika-royal: #12744c;
+  --bartika-royal-highlight: #1f8f5f;
+  --bartika-gold: #e1ba56;
+  --bartika-gold-light: #f9d889;
+  --bartika-gold-deep: #8a6a14;
+  --bartika-page: #f1f7f3;
+  --bartika-ink: #0f2419;
+  --bartika-line: #d3e5da;
+}
+* { box-sizing: border-box; }
+html { background: var(--bartika-page); }
+body { margin: 0; background: var(--bartika-page); color: var(--bartika-ink); font-family: Arial, Tahoma, sans-serif; }
+button, input, select, textarea { font: inherit; }
+a { color: inherit; text-decoration: none; }
+::selection { background: #12744c; color: #fff; }
+:focus-visible { outline: 3px solid var(--bartika-gold); outline-offset: 2px; }
+.panel { background: #fff; border: 1px solid var(--bartika-line); border-radius: 18px; box-shadow: 0 10px 32px rgba(7,56,36,.07); }
+.field { width: 100%; border: 1px solid #c3d9cb; border-radius: 11px; padding: 11px 13px; background: #fff; color: var(--bartika-ink); outline: none; }
+.field:focus { border-color: var(--bartika-gold); box-shadow: 0 0 0 3px rgba(249,216,137,.38); }
+.btn { border-radius: 11px; padding: 10px 16px; font-weight: 700; transition: transform .15s ease, filter .15s ease; }
+.btn:hover { filter: brightness(1.06); }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: linear-gradient(120deg,#12744c,#073824); color: #fff; box-shadow: 0 5px 16px rgba(18,116,76,.18); }
+.btn-gold { background: linear-gradient(120deg,#f9d889,#e1ba56); color: #03140b; box-shadow: 0 5px 16px rgba(225,186,86,.18); }
+.muted { color: #5b6e63; }
+.table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+th,td { text-align: right; padding: 12px; border-bottom: 1px solid #e3efe7; white-space: nowrap; }
+th { color: #5b6e63; font-size: 13px; font-weight: 700; }
+/* Sticky, readable table headers on every admin table */
+.table-wrap thead th { position: sticky; top: 0; z-index: 1; background: #fff; box-shadow: 0 1px 0 #e3efe7; }
+.table-wrap tbody tr:hover td { background: #f6faf7; }
+.app-shell-header { border-bottom: 1px solid var(--bartika-line); padding-bottom: 16px; }
+.brand-logo-frame { display: grid; place-items: center; overflow: hidden; background: var(--bartika-midnight); border: 1px solid rgba(249,216,137,.75); box-shadow: 0 8px 22px rgba(7,56,36,.22); }
+.brand-login {
+  background: radial-gradient(circle at 12% 14%,rgba(18,116,76,.42),transparent 33%), radial-gradient(circle at 88% 84%,rgba(18,116,76,.3),transparent 35%), linear-gradient(145deg,#03140b 0%,#073824 58%,#03140b 100%);
+}
+.brand-hero {
+  background: radial-gradient(ellipse at 50% -10%, rgba(225,186,86,.22), transparent 55%), linear-gradient(180deg,#0a3522 0%,#052214 60%,#03140b 100%);
+  border-bottom: 1px solid rgba(225,186,86,.45);
+}
+/* Printable BARTIKA Code 128 labels */
+.barcode-print-only { display: none; }
+@media print {
+  body[data-print-mode="barcode-labels"] * { visibility: hidden !important; }
+  body[data-print-mode="barcode-labels"] #bartika-barcode-print,
+  body[data-print-mode="barcode-labels"] #bartika-barcode-print * { visibility: visible !important; }
+  body[data-print-mode="barcode-labels"] #bartika-barcode-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  body[data-print-mode="barcode-labels"] .barcode-source { display: none !important; }
+  body[data-print-mode="barcode-labels"] .barcode-print-only {
+    display: grid !important;
+    grid-template-columns: repeat(2, 50mm);
+    gap: 2mm;
+    align-items: start;
+  }
+  body[data-print-mode="barcode-labels"] .barcode-print-card {
+    width: 50mm;
+    min-height: 30mm;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 2mm !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  body[data-print-mode="barcode-labels"] .barcode-svg { max-height: 13mm; }
+}
+
+
+/* Printable social, shop and payment QR cards */
+@media print {
+  body[data-print-mode="qr-codes"] * { visibility: hidden !important; }
+  body[data-print-mode="qr-codes"] #bartika-qr-print,
+  body[data-print-mode="qr-codes"] #bartika-qr-print * { visibility: visible !important; }
+  body[data-print-mode="qr-codes"] #bartika-qr-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: grid !important;
+    width: 100% !important;
+    grid-template-columns: repeat(2, 82mm);
+    gap: 5mm;
+    padding: 0 !important;
+  }
+  body[data-print-mode="qr-codes"] .qr-card {
+    width: 82mm;
+    border: 1px solid #d9dedb !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+
+/* Printable daily Z summary */
+@media print {
+  body[data-print-mode="z-report"] * { visibility: hidden !important; }
+  body[data-print-mode="z-report"] #bartika-z-print,
+  body[data-print-mode="z-report"] #bartika-z-print * { visibility: visible !important; }
+  body[data-print-mode="z-report"] #bartika-z-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 12px;
+  }
+}
+
+/* Rasterized print image (thermal printer has no Arabic code page) */
+#bartika-raster-print { display: none; }
+@media print {
+  body[data-print-mode="raster-image"] *,
+  body[data-print-mode="raster-image-wide"] * { visibility: hidden !important; }
+  body[data-print-mode="raster-image"] #bartika-raster-print,
+  body[data-print-mode="raster-image"] #bartika-raster-print *,
+  body[data-print-mode="raster-image-wide"] #bartika-raster-print,
+  body[data-print-mode="raster-image-wide"] #bartika-raster-print * { visibility: visible !important; }
+  body[data-print-mode="raster-image"] #bartika-raster-print,
+  body[data-print-mode="raster-image-wide"] #bartika-raster-print {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff;
+  }
+  /* 80mm paper prints ~72mm: 68mm image offset 4mm from the left so the right edge never clips */
+  body[data-print-mode="raster-image"] #bartika-raster-print { width: 68mm !important; inset: 0 auto auto 4mm !important; }
+  body[data-print-mode="raster-image-wide"] #bartika-raster-print { width: 100% !important; }
+}
+
+/* Printable customer statement */
+@media print {
+  body[data-print-mode="statement"] * { visibility: hidden !important; }
+  body[data-print-mode="statement"] #bartika-statement-print,
+  body[data-print-mode="statement"] #bartika-statement-print * { visibility: visible !important; }
+  body[data-print-mode="statement"] #bartika-statement-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

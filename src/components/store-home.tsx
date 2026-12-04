@@ -1,0 +1,80 @@
+import Link from "next/link";
+import Image from "next/image";
+import { BRAND_LOGO_URL } from "@/lib/brand";
+import { loadCatalog } from "@/lib/storefront/catalog";
+import { StoreHeader } from "@/app/store/store-header";
+
+export const revalidate = 60;
+
+export async function StoreHome() {
+  const catalog = await loadCatalog();
+  const hero = catalog[0];
+  const featured = catalog.slice(0, 4);
+
+  return (
+    <main className="min-h-screen bg-[#faf8f4] pb-16">
+      <StoreHeader logo={BRAND_LOGO_URL} />
+
+      {hero ? (
+        <section className="relative">
+          <Link href={`/store/p/${hero.sku}`} className="block">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9]">
+              {hero.image ? (
+                <Image src={hero.image} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
+              ) : null}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pb-6 text-white [text-shadow:0_1px_8px_rgba(0,0,0,.55)]">
+                <p className="text-[10px] font-bold tracking-[.3em] text-gold-300">NEW IN</p>
+                <h1 className="mt-2 text-2xl font-black">{hero.name}</h1>
+                <p className="mt-1 text-sm font-bold text-gold-200">{hero.price.toFixed(0)} ج.م</p>
+                <span className="mt-3 inline-block rounded-xl bg-white px-4 py-2 text-sm font-black text-emerald-950">
+                  شوف الموديل
+                </span>
+              </div>
+            </div>
+          </Link>
+        </section>
+      ) : null}
+
+      <section className="px-4 pt-8">
+        <div className="mx-auto flex max-w-6xl items-end justify-between">
+          <h2 className="text-lg font-black text-emerald-950">أحدث الموديلات</h2>
+          <Link href="/store/shop" className="text-sm font-bold text-emerald-800">
+            كل الموديلات →
+          </Link>
+        </div>
+        <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+          {featured.map((product) => (
+            <Link key={product.id} href={`/store/p/${product.sku}`} className="group block">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
+                {product.image ? (
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    sizes="(max-width: 640px) 50vw, 25vw"
+                    className="object-cover transition duration-500 group-hover:scale-[1.03]"
+                    unoptimized
+                  />
+                ) : null}
+              </div>
+              <h3 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h3>
+              <p className="mt-1 text-sm font-black text-gold-700">{product.price.toFixed(0)} ج.م</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto mt-10 max-w-6xl px-4">
+        <div className="rounded-2xl bg-emerald-950 p-6 text-center text-white">
+          <p className="text-sm font-black">استلم من الفرع أو اطلب توصيل</p>
+          <p className="mt-2 text-xs leading-6 text-emerald-100">
+            اختار الموديل والمقاس، ضيفه للسلة، وحدد توصيل أو حجز. الديبوزيت بيتم تأكيده بصورة الإيداع.
+          </p>
+          <Link href="/store/shop" className="mt-4 inline-block rounded-xl bg-gold-400 px-5 py-2.5 text-sm font-black text-emerald-950">
+            ابدأ التسوق
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}

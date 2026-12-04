@@ -1,0 +1,13 @@
+{
+  "name": "bartika-nightly-backup",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Nightly JSON backup and daily XLSX reports written into the private Supabase Storage bucket. Runs from GitHub Actions so it needs nothing from Vercel.",
+  "scripts": {
+    "run": "esbuild nightly-backup.ts --bundle --platform=node --alias:@=../../src --outfile=/tmp/bartika-backup.cjs --log-level=warning && node /tmp/bartika-backup.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "esbuild": "^0.24.0"
+  }
+}

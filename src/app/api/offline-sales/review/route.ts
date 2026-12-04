@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({
+  idempotency_key: z.string().uuid(),
+  items: z.array(z.object({
+    variant_id: z.string().uuid(),
+    quantity: z.number().int().positive(),
+  })).min(1).max(100),
+  payments: z.array(z.object({
+    method: z.enum(["cash", "instapay", "visa"]),
+    amount: z.number().finite().positive(),
+    reference: z.string().max(120).optional(),
+  })).min(1).max(2),
+  discount_percent: z.number().finite().min(0).max(100),
+  customer_phone: z.string().trim().max(30).optional(),
+  customer_name: z.string().trim().max(120).optional(),
+  offline_ref: z.string().regex(/^OFF-[A-Z0-9]{1,4}-\d{4,}$/).optional(),
+});
+
+/**
+ * Manual posting of an offline sale that could not sync by itself (its products no longer exist).
+ * An admin re-maps each line to a product that exists now and posts it.
+ * The server always assigns the invoice number here: the number printed offline is kept only as a
+ * reference, so two devices can never end up with the same official number.
+ */
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "مصدر الطلب غير مسموح" }, { status: 403 });
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ error: "انتهت جلسة الدخول. سجل الدخول قبل الاعتماد." }, { status: 401 });
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("is_active,role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError || !profile?.is_active || profile.role !== "admin") {
+    return NextResponse.json({ error: "اعتماد فاتورة محفوظة متاح للأدمن فقط." }, { status: 403 });
+  }
+
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return NextResponse.json({ error: "بيانات غير صحيحة" }, { status: 400 });
+  }
+  const parsed = bodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "راجع أصناف الفاتورة والمبالغ" }, { status: 400 });
+  }
+
+  const { data, error } = await supabase.rpc("create_sale", {
+    p_idempotency_key: parsed.data.idempotency_key,
+    p_items: parsed.data.items,
+    p_payments: parsed.data.payments,
+    p_discount_percent: parsed.data.discount_percent,
+    p_customer_phone: parsed.data.customer_phone || undefined,
+  });
+  if (error) return NextResponse.json({ error: error.message }, { status: 409 });
+
+  const saleId = data && typeof data === "object" && !Array.isArray(data) && typeof data.id === "string" ? data.id : "";
+  if (parsed.data.customer_name && saleId) {
+    const { error: nameError } = await supabase.rpc("set_sale_customer_name", {
+      p_sale_id: saleId,
+      p_name: parsed.data.customer_name,
+    });
+    if (nameError) console.error("set_sale_customer_name failed:", nameError.message);
+  }
+  if (parsed.data.offline_ref && saleId) {
+    const { error: refError } = await supabase.rpc("set_sale_offline_ref", {
+      p_sale_id: saleId,
+      p_ref: parsed.data.offline_ref,
+    });
+    if (refError) console.error("set_sale_offline_ref failed:", refError.message);
+  }
+
+  return NextResponse.json({ success: true, sale: data });
+}
