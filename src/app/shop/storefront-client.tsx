@@ -5,6 +5,10 @@ import Image from "next/image";
 import { createOnlineOrder } from "@/app/actions";
 import { calculateShippingAmount } from "@/lib/shipping";
 import { computeDeposit } from "@/lib/checkout";
+import { availabilityLabel, isOrderable, type PublicAvailability } from "@/lib/storefront/availability";
+
+// The shop never shows a quantity; the cart cap is silent and only stops runaway orders.
+const MAX_PER_LINE = 5;
 
 type CatalogRow = {
   product_id: string;
@@ -16,7 +20,7 @@ type CatalogRow = {
   variant_id: string;
   size: string | null;
   color: string | null;
-  available_quantity: number;
+  availability: PublicAvailability;
 };
 
 type ShippingOption = {
@@ -107,7 +111,7 @@ export function StorefrontClient({
     setCart((current) => {
       const existing = current.find((line) => line.variant_id === row.variant_id);
       if (existing) {
-        if (existing.quantity >= Math.min(row.available_quantity, 5)) return current;
+        if (existing.quantity >= MAX_PER_LINE) return current;
         return current.map((line) =>
           line.variant_id === row.variant_id
             ? { ...line, quantity: line.quantity + 1 }
@@ -132,7 +136,7 @@ export function StorefrontClient({
       return;
     }
     const row = catalog.find((item) => item.variant_id === variantId);
-    if (!row || quantity > Math.min(row.available_quantity, 5)) return;
+    if (!row || quantity > MAX_PER_LINE) return;
     setCart((current) => current.map((line) =>
       line.variant_id === variantId ? { ...line, quantity } : line,
     ));
@@ -204,11 +208,11 @@ export function StorefrontClient({
                       <div className="text-xs">
                         <b>{variant.size || "مقاس موحد"}</b>
                         {variant.color ? <span className="muted"> · {variant.color}</span> : null}
-                        <p className="muted mt-1">
-                          {variant.available_quantity >= 5 ? "متاح 5+" : "متاح " + variant.available_quantity}
+                        <p className={isOrderable(variant.availability) ? "mt-1 font-bold text-emerald-700" : "mt-1 font-bold text-red-600"}>
+                          {availabilityLabel(variant.availability)}
                         </p>
                       </div>
-                      <button type="button" className="btn btn-primary text-xs" onClick={() => add(variant)} disabled={variant.available_quantity <= 0}>
+                      <button type="button" className="btn btn-primary text-xs" onClick={() => add(variant)} disabled={!isOrderable(variant.availability)}>
                         أضف للسلة
                       </button>
                     </div>
