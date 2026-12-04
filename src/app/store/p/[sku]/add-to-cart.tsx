@@ -56,7 +56,6 @@ export function AddToCart({
     size,
     variant: variants.find((v) => v.size === size),
   }));
-  const selectedVariant = variants.find((v) => v.id === selected);
 
   function add() {
     const variant = variants.find((v) => v.id === selected);
