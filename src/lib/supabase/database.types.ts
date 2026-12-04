@@ -1807,14 +1807,16 @@ export type Database = {
       get_public_catalog: {
         Args: never
         Returns: {
-          available_quantity: number
+          availability: string
           category: string
-          color: string
-          image_url: string
+          color: string | null
+          image_url: string | null
           product_id: string
           product_name: string
+          product_name_en: string | null
+          product_sku: string
           sale_price: number
-          size: string
+          size: string | null
           variant_id: string
         }[]
       }

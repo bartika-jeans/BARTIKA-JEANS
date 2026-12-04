@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 
-/** What a customer is allowed to know about a size: no quantities, ever. */
-export type Availability = "available" | "storage" | "out";
+import type { PublicAvailability } from "@/lib/storefront/availability";
+
+/** What a customer is allowed to know about a size: two states, no quantities, ever. */
+export type Availability = PublicAvailability;
 
 export type CatalogVariant = {
   id: string;
