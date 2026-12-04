@@ -1,6 +1,6 @@
 {
   "name": "bartika-jeans-windows",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "private": true,
   "description": "BARTIKA JEANS Windows desktop app (Windows 7 compatible, Electron 22)",
   "main": "main.cjs",

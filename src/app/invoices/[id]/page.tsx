@@ -446,10 +446,10 @@ export default async function InvoiceDetail({
             inset: 0 auto auto 0;
             box-sizing: border-box;
             margin: 0;
-            padding: 3mm 8mm 3mm 4mm;
+            padding: 3mm 8mm 3mm 0;
             background: #fff;
           }
-          /* 80mm paper prints ~72mm; keep the image at 68mm offset 4mm so nothing clips at the right edge */
+          /* 80mm paper prints ~72mm (576 dots): the image uses all of it, flush left, ending at 72mm */
           body[data-print="t80"] #thermal-raster { width: 80mm; }
           body[data-print="t80"] .invoice-items-table { display: none !important; }
           body[data-print="t80"] .thermal-items { display: block !important; width: 100%; }

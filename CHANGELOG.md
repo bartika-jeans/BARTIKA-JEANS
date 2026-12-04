@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.6 (2026-12-04)
+- The thermal receipt now uses the full printable width of the 80mm roll. The raster image was 68mm (544 dots) with a 4mm left offset and 8mm right padding; it is now 72mm (576 dots) flush left, on the invoice page, the rasterised print mode and the bundled offline POS. Measured on a real render of a sample receipt (Chrome print to an 80mm page at 203 dpi): ink width 538 dots before, 568 dots after, out of 576 printable (640 paper). Monochrome look unchanged (thin borders, no shaded cells); the QR keeps its 118px size.
+- The nightly backup works on Vercel. Tables are read in parallel (`src/lib/backup.ts`), each Cloudinary call has a 12 second timeout with a stage name, and the route answers with the stuck stage after 50 seconds instead of a silent platform 504. A production run returned 200 in about 2 seconds.
+- Service worker cache bumped to v31 so the offline POS receipt CSS refreshes after one online visit.
+- Windows app and Android APK rebuilt at 1.9.6.
+
 ## 1.9.5 (2026-12-04)
 - The storefront shows two states and nothing else. Every size reads «متوفر» until the owner marks it unavailable from the admin, then it reads «غير متوفر» and its add button is disabled. No quantity and no stock number is printed anywhere on the customer side, and stock levels no longer decide the label (`src/lib/storefront/availability.ts`, migration 0067).
 - The media moved to the new Cloudinary account (`jv37gpv6`). All 30 referenced assets (28 product photos, the gallery-only photo, the brand logo) were re-uploaded under the same public ids, verified byte-for-byte by SHA-256, and `products`, `product_images` and `store_settings.logo_url` were updated in one transaction with a backup table (`cloudinary_move_backup_20261204`). Product 11's `image_public_id` now matches the photo it actually showed.
