@@ -1,0 +1,91 @@
+{
+  "name": "shop-device",
+  "version": "1.9.8",
+  "private": true,
+  "description": "Offline shop management device build (POS, inventory, invoices, reports)",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs",
+    "dist:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.bartikajeans.device",
+    "productName": "BARTIKA JEANS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "app.asar.unpacked/device",
+        "filter": [
+          "config.mjs",
+          "db.mjs",
+          "server.mjs",
+          "seed.mjs"
+        ]
+      },
+      {
+        "from": "../seed",
+        "to": "app.asar.unpacked/device/seed"
+      },
+      {
+        "from": "../bin",
+        "to": "bin",
+        "filter": [
+          "postgrest.exe"
+        ]
+      },
+      {
+        "from": "../../supabase/migrations",
+        "to": "app.asar.unpacked/supabase/migrations"
+      },
+      {
+        "from": "../../node_modules/@electric-sql",
+        "to": "app.asar.unpacked/node_modules/@electric-sql"
+      },
+      {
+        "from": "../../.next/standalone",
+        "to": "next-standalone"
+      },
+      {
+        "from": "../../.next/static",
+        "to": "next-standalone/.next/static"
+      },
+      {
+        "from": "../../public",
+        "to": "next-standalone/public"
+      }
+    ],
+    "asar": true,
+    "compression": "store",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "BARTIKA-JEANS-${version}-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

@@ -9,5 +9,8 @@ const compat = new FlatCompat({
 
 export default defineConfig([
   ...compat.extends("next/core-web-vitals", "next/typescript"),
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**",
+    // device build artifacts and the local database are not app source
+    "device/electron/dist/**", "device/electron/node_modules/**", "device/seed/**",
+    ".device-data/**", ".device-fresh/**", ".device-seedtest/**"]),
 ]);

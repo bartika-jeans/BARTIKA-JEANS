@@ -1,0 +1,85 @@
+// Device orchestrator: boots the whole local stack and the Next.js app.
+//   PGlite (data dir) -> postgres socket 5433 -> PostgREST 3001
+//   device server (auth) -> 3002
+//   Next.js -> 3100, proxying /rest/v1 -> PostgREST and /auth/v1 -> device server
+// The app only ever talks to http://127.0.0.1:3100, exactly like it talks to one
+// Supabase URL in production.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+import { startDb } from "./db.mjs";
+import { seedIfEmpty } from "./seed.mjs";
+import { startDeviceServer } from "./server.mjs";
+import { HOST, NEXT_PORT, POSTGREST_PORT, PGLITE_PORT, JWT_SECRET, anonKey } from "./config.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const DATA_DIR = process.env.DEVICE_DATA_DIR || path.join(ROOT, ".device-data");
+const MIGRATIONS_DIR = path.join(ROOT, "supabase", "migrations");
+const POSTGREST_BIN = process.env.POSTGREST_BIN || path.join(__dirname, "bin", process.platform === "win32" ? "postgrest.exe" : "postgrest");
+
+async function main() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+
+  const { db } = await startDb(DATA_DIR, MIGRATIONS_DIR);
+  // Bartika build only: the installer carries the shop's real data and it loads once here.
+  const seedFile = process.env.DEVICE_SEED_FILE || path.join(__dirname, "seed", "bartika-seed.json");
+  const seed = await seedIfEmpty(db, seedFile, DATA_DIR);
+  if (seed.seeded) console.log(`[device] seeded real shop data: ${Object.entries(seed.loaded).map(([t, n]) => t + "=" + n).join(", ")}`);
+  if (seed.skipped?.length) console.log(`[device] seed skipped: ${seed.skipped.join("; ")}`);
+  await startDeviceServer(db, DATA_DIR);
+
+  const conf = [
+    `db-uri = "postgres://authenticator@${HOST}:${PGLITE_PORT}/postgres?sslmode=disable"`,
+    `db-schemas = "public"`,
+    `db-anon-role = "anon"`,
+    `db-pool = 1`,
+    // PGlite keeps one session; named prepared statements collide across requests.
+    `db-prepared-statements = false`,
+    // pglite-socket does not support LISTEN/NOTIFY; the schema is fixed at build
+    // time, so the cache is loaded once at startup and the listener stays off.
+    `db-channel-enabled = false`,
+    `jwt-secret = "${JWT_SECRET}"`,
+    `server-port = ${POSTGREST_PORT}`,
+  ].join("\n");
+  const confPath = path.join(DATA_DIR, "postgrest.conf");
+  fs.writeFileSync(confPath, conf);
+
+  const postgrest = spawn(POSTGREST_BIN, [confPath], { stdio: ["ignore", "pipe", "pipe"] });
+  postgrest.stdout.on("data", (d) => process.stdout.write(`[postgrest] ${d}`));
+  postgrest.stderr.on("data", (d) => process.stdout.write(`[postgrest] ${d}`));
+  postgrest.on("exit", (code) => {
+    console.error(`[postgrest] exited with code ${code}; stopping the stack`);
+    process.exit(code || 1);
+  });
+
+  const env = {
+    ...process.env,
+    DEVICE_LOCAL: "1",
+    NEXT_PUBLIC_SUPABASE_URL: `http://${HOST}:${NEXT_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: anonKey(),
+  };
+  const nextArgs = process.env.DEVICE_NEXT_START === "1"
+    ? ["start", "-p", String(NEXT_PORT), "-H", HOST]
+    : ["dev", "-p", String(NEXT_PORT), "-H", HOST];
+  const nextBin = path.join(ROOT, "node_modules", ".bin", "next");
+  const next = spawn(nextBin, nextArgs, { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
+  next.stdout.on("data", (d) => process.stdout.write(`[next] ${d}`));
+  next.stderr.on("data", (d) => process.stdout.write(`[next] ${d}`));
+  next.on("exit", (code) => {
+    console.error(`[next] exited with code ${code}; stopping the stack`);
+    process.exit(code || 1);
+  });
+
+  console.log(`[device] stack up. Open http://${HOST}:${NEXT_PORT}/dashboard`);
+}
+
+const shutdown = () => process.exit(0);
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+main().catch((error) => {
+  console.error("[device] fatal:", error);
+  process.exit(1);
+});

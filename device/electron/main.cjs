@@ -1,0 +1,189 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Electron main process is a CommonJS entry point. */
+"use strict";
+
+// Device product Electron shell: the whole shop runs inside this process.
+//   PGlite (userData/shop-data) -> postgres socket 5433 -> PostgREST 3001
+//   device server (auth, setup assets) -> 3002
+//   Next.js (production server, same process) -> 3100
+// The window only ever loads http://127.0.0.1:3100 - fully offline.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { app, BrowserWindow, dialog, shell } = require("electron");
+
+const NEXT_PORT = 3100;
+const APP_ORIGIN = `http://127.0.0.1:${NEXT_PORT}`;
+
+let mainWindow = null;
+let logFilePath = null;
+let postgrestChild = null;
+
+function writeLog(message) {
+  const line = `[${new Date().toISOString()}] ${message}\r\n`;
+  try {
+    if (logFilePath) fs.appendFileSync(logFilePath, line, "utf8");
+    else process.stderr.write(line);
+  } catch (_e) {
+    process.stderr.write(line);
+  }
+}
+
+function resolveLogPath() {
+  try {
+    const dir = path.join(app.getPath("userData"), "logs");
+    fs.mkdirSync(dir, { recursive: true });
+    return path.join(dir, "startup.log");
+  } catch (_e) {
+    return null;
+  }
+}
+
+let fatalReported = false;
+function reportFatal(stage, error) {
+  const detail = error && error.message ? error.message : String(error || "unknown error");
+  writeLog(`FATAL ${stage}: ${detail}`);
+  if (fatalReported) return;
+  fatalReported = true;
+  dialog.showErrorBox(
+    "تعذر تشغيل البرنامج",
+    `حصل خطأ أثناء ${stage}.\n\n${detail}\n\nصوّر هذه الرسالة وأرسلها للدعم.`,
+  );
+}
+
+function resourcesPath(...parts) {
+  // Packaged: resources/app.asar.unpacked + resources/next-standalone. Dev: repo paths.
+  return app.isPackaged
+    ? path.join(process.resourcesPath, ...parts)
+    : path.join(__dirname, "..", "..", ...parts);
+}
+
+async function startStack() {
+  const deviceDir = app.isPackaged
+    ? path.join(process.resourcesPath, "app.asar.unpacked", "device")
+    : path.join(__dirname, "..");
+  const migrationsDir = app.isPackaged
+    ? path.join(process.resourcesPath, "app.asar.unpacked", "supabase", "migrations")
+    : path.join(__dirname, "..", "..", "supabase", "migrations");
+  const dataDir = path.join(app.getPath("userData"), "shop-data");
+  fs.mkdirSync(dataDir, { recursive: true });
+  writeLog(`data dir: ${dataDir}`);
+
+  const { startDb } = await import(path.join(deviceDir, "db.mjs"));
+  const { startDeviceServer } = await import(path.join(deviceDir, "server.mjs"));
+  const { JWT_SECRET } = await import(path.join(deviceDir, "config.mjs"));
+
+  const { db } = await startDb(dataDir, migrationsDir);
+  writeLog("database up");
+
+  // Bartika build only: the installer carries the shop's real data and it loads once,
+  // into a fresh database, so the app opens with the real catalog, invoices and accounts.
+  try {
+    const { seedIfEmpty } = await import(path.join(deviceDir, "seed.mjs"));
+    const seedDir = app.isPackaged
+      ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
+      : path.join(__dirname, "..", "seed");
+    const seed = await seedIfEmpty(db, path.join(seedDir, "bartika-seed.json"), dataDir);
+    if (seed.seeded) writeLog(`seeded real shop data: ${JSON.stringify(seed.loaded)}`);
+    else writeLog(`seed not loaded: ${seed.reason || "database already had data"}`);
+  } catch (e) {
+    writeLog(`seed failed: ${e && e.message ? e.message : String(e)}`);
+  }
+  await startDeviceServer(db, dataDir);
+  writeLog("device server up");
+
+  const { spawn } = require("node:child_process");
+  const confPath = path.join(dataDir, "postgrest.conf");
+  fs.writeFileSync(confPath, [
+    `db-uri = "postgres://authenticator@127.0.0.1:5433/postgres?sslmode=disable"`,
+    `db-schemas = "public"`,
+    `db-anon-role = "anon"`,
+    `db-pool = 1`,
+    `db-channel-enabled = false`,
+    `jwt-secret = "${JWT_SECRET}"`,
+    `server-port = 3001`,
+  ].join("\n"));
+  const postgrestBin = app.isPackaged
+    ? path.join(process.resourcesPath, "bin", process.platform === "win32" ? "postgrest.exe" : "postgrest")
+    : path.join(__dirname, "..", "bin", "postgrest");
+  postgrestChild = spawn(postgrestBin, [confPath], { stdio: ["ignore", "pipe", "pipe"] });
+  postgrestChild.stdout.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
+  postgrestChild.stderr.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
+  postgrestChild.on("exit", (code) => reportFatal("تشغيل قاعدة البيانات (PostgREST)", `exited ${code}`));
+  writeLog("postgrest spawned");
+
+  // Next.js production server, same process. Packaged uses the standalone build;
+  // dev uses next's programmatic API against the repo.
+  process.env.DEVICE_LOCAL = "1";
+  process.env.PORT = String(NEXT_PORT);
+  process.env.HOSTNAME = "127.0.0.1";
+  const { anonKey } = await import(path.join(deviceDir, "config.mjs"));
+  process.env.NEXT_PUBLIC_SUPABASE_URL = APP_ORIGIN;
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = anonKey();
+
+  if (app.isPackaged) {
+    const serverPath = path.join(process.resourcesPath, "next-standalone", "server.js");
+    writeLog(`starting standalone next: ${serverPath}`);
+    require(serverPath);
+  } else {
+    const next = require("next");
+    const nextApp = next({ dev: false, dir: path.join(__dirname, "..", ".."), hostname: "127.0.0.1", port: NEXT_PORT });
+    await nextApp.prepare();
+    const handle = nextApp.getRequestHandler();
+    require("node:http").createServer((req, res) => handle(req, res)).listen(NEXT_PORT, "127.0.0.1");
+  }
+  writeLog("next up");
+}
+
+async function waitForOrigin() {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${APP_ORIGIN}/dashboard`, { method: "GET" });
+      if (res.status < 500) return true;
+    } catch (_e) { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
+async function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1366,
+    height: 820,
+    minWidth: 1100,
+    minHeight: 700,
+    autoHideMenuBar: true,
+    backgroundColor: "#0f172a",
+    webPreferences: { contextIsolation: true, nodeIntegration: false },
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(APP_ORIGIN)) return { action: "allow" };
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+  writeLog("window created, loading app");
+  // The device product is the management app; /login redirects to /setup on first run.
+  await mainWindow.loadURL(`${APP_ORIGIN}/dashboard`);
+  mainWindow.on("closed", () => { mainWindow = null; });
+}
+
+app.whenReady().then(async () => {
+  logFilePath = resolveLogPath();
+  writeLog("app ready");
+  try {
+    await startStack();
+  } catch (error) {
+    reportFatal("تجهيز قاعدة البيانات والخدمات", error);
+    return;
+  }
+  if (!(await waitForOrigin())) {
+    reportFatal("فتح واجهة البرنامج", "الخدمة لم تستجب خلال 60 ثانية");
+    return;
+  }
+  await createWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (postgrestChild) postgrestChild.kill();
+  app.quit();
+});

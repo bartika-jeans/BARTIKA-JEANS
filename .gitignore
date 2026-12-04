@@ -12,3 +12,12 @@ desktop/windows/dist/
 device/electron/dist/
 device/.device-data/
 .device-data/
+
+# Real shop data shipped inside the Bartika installer only, never in the repo
+device/seed/
+
+# Device build binaries and local runs
+device/bin/
+.device-fresh/
+.device-seedtest/
+FIRST-LOGIN.txt
