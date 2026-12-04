@@ -142,8 +142,8 @@ th { color: #5b6e63; font-size: 13px; font-weight: 700; }
     box-shadow: none !important;
     background: #fff;
   }
-  /* 80mm paper prints ~72mm (576 dots): the image uses the full printable width */
-  body[data-print-mode="raster-image"] #bartika-raster-print { width: 72mm !important; inset: 0 auto auto 0 !important; }
+  /* Fill the page the driver reports; a fixed width wider than the page is shrunk by Chromium */
+  body[data-print-mode="raster-image"] #bartika-raster-print { width: calc(100% - 4mm) !important; inset: 0 auto auto 3mm !important; }
   body[data-print-mode="raster-image-wide"] #bartika-raster-print { width: 100% !important; }
 }
 

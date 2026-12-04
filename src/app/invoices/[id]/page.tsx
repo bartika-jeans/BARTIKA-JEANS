@@ -446,11 +446,11 @@ export default async function InvoiceDetail({
             inset: 0 auto auto 0;
             box-sizing: border-box;
             margin: 0;
-            padding: 3mm 8mm 3mm 0;
+            padding: 3mm 1mm 3mm 3mm;
             background: #fff;
           }
-          /* 80mm paper prints ~72mm (576 dots): the image uses all of it, flush left, ending at 72mm */
-          body[data-print="t80"] #thermal-raster { width: 80mm; }
+          /* Fill the page the driver reports (about 70mm printable on 80mm paper). A fixed 80mm box made Chromium shrink the whole print to ~87%. 3mm left pad keeps text out of the clipped edge. */
+          body[data-print="t80"] #thermal-raster { width: 100%; }
           body[data-print="t80"] .invoice-items-table { display: none !important; }
           body[data-print="t80"] .thermal-items { display: block !important; width: 100%; }
           body[data-print="t80"] .invoice-paper { box-sizing: border-box !important; overflow: visible !important; }
