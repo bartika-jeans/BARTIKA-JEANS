@@ -64,10 +64,21 @@ export async function readTable(client: Client, table: string): Promise<Row[]> {
 export async function buildBackupJson(client: Client): Promise<{ body: string; counts: Record<string, number> }> {
   const data: Record<string, Row[]> = {};
   const counts: Record<string, number> = {};
-  for (const table of EXPORT_TABLES) {
-    data[table] = await readTable(client, table);
-    counts[table] = data[table].length;
-  }
+  // Read tables in parallel batches so the whole export fits the serverless time limit.
+  const CONCURRENCY = 6;
+  const results: Row[][] = new Array(EXPORT_TABLES.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < EXPORT_TABLES.length) {
+      const i = next++;
+      results[i] = await readTable(client, EXPORT_TABLES[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, EXPORT_TABLES.length) }, worker));
+  EXPORT_TABLES.forEach((table, i) => {
+    data[table] = results[i];
+    counts[table] = results[i].length;
+  });
   const body = JSON.stringify({ exported_at: new Date().toISOString(), app: "BARTIKA JEANS", counts, data });
   return { body, counts };
 }
