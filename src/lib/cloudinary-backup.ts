@@ -18,6 +18,14 @@ export function cloudinaryEnv(): Env | null {
   return { cloudName, apiKey, apiSecret, folderMode };
 }
 
+async function tfetch(label: string, url: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(12_000) });
+  } catch (error) {
+    throw new Error(`Cloudinary ${label}: ` + (error instanceof Error ? `${error.name} ${error.message}` : "failed"));
+  }
+}
+
 function sign(params: Record<string, string>, secret: string) {
   const text =
     Object.keys(params)
@@ -61,7 +69,7 @@ export async function uploadBackup(env: Env, json: string): Promise<BackupResult
   form.append("signature", sign(params, env.apiSecret));
   form.append("file", new Blob([new Uint8Array(gz)], { type: "application/gzip" }), "backup.json.gz");
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${env.cloudName}/raw/upload`, {
+  const res = await tfetch("upload", `https://api.cloudinary.com/v1_1/${env.cloudName}/raw/upload`, {
     method: "POST",
     body: form,
   });
@@ -83,7 +91,7 @@ export async function uploadBackup(env: Env, json: string): Promise<BackupResult
   // The plain delivery URL must be refused (no signature).
   let unsignedStatus: number | null = null;
   try {
-    const head = await fetch(out.secure_url, { method: "GET", redirect: "manual", cache: "no-store" });
+    const head = await tfetch("private-check", out.secure_url, { method: "GET", redirect: "manual", cache: "no-store" });
     unsignedStatus = head.status;
     await head.body?.cancel();
   } catch {
@@ -110,7 +118,8 @@ export async function uploadBackup(env: Env, json: string): Promise<BackupResult
 
 async function deleteIds(env: Env, ids: string[]) {
   const q = ids.map((id) => "public_ids[]=" + encodeURIComponent(id)).join("&");
-  const res = await fetch(
+  const res = await tfetch(
+    "delete",
     `https://api.cloudinary.com/v1_1/${env.cloudName}/resources/raw/authenticated?${q}`,
     { method: "DELETE", headers: { Authorization: basic(env) } },
   );
@@ -126,7 +135,7 @@ export async function pruneBackups(env: Env, keep: number): Promise<{ deleted: n
       `https://api.cloudinary.com/v1_1/${env.cloudName}/resources/raw/authenticated` +
       `?prefix=${encodeURIComponent(BACKUP_FOLDER + "/")}&max_results=500` +
       (cursor ? `&next_cursor=${encodeURIComponent(cursor)}` : "");
-    const res = await fetch(url, { headers: { Authorization: basic(env) }, cache: "no-store" });
+    const res = await tfetch("list", url, { headers: { Authorization: basic(env) }, cache: "no-store" });
     if (!res.ok) throw new Error("تعذر قراءة قائمة النسخ من Cloudinary: " + res.status);
     const page = (await res.json()) as {
       resources?: { public_id: string; created_at: string }[];
