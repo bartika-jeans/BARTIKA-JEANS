@@ -7,3 +7,5 @@ out
 *.log
 coverage
 desktop/windows/dist/
+.vercel
+.env*.local
