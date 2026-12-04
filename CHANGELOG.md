@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.5 (2026-12-04)
+- The storefront shows two states and nothing else. Every size reads «متوفر» until the owner marks it unavailable from the admin, then it reads «غير متوفر» and its add button is disabled. No quantity and no stock number is printed anywhere on the customer side, and stock levels no longer decide the label (`src/lib/storefront/availability.ts`, migration 0067).
+- The media moved to the new Cloudinary account (`jv37gpv6`). All 30 referenced assets (28 product photos, the gallery-only photo, the brand logo) were re-uploaded under the same public ids, verified byte-for-byte by SHA-256, and `products`, `product_images` and `store_settings.logo_url` were updated in one transaction with a backup table (`cloudinary_move_backup_20261204`). Product 11's `image_public_id` now matches the photo it actually showed.
+- Build log is clean. `vercel.json` runs install and build through `env -u npm_config_cache_dir`, so npm no longer receives the `npm_config_cache_dir` that Vercel's build image injects and warns about as the unknown key `cache-dir`; `package.json` carries `allowScripts: { esbuild: true }` so npm 12 runs esbuild's postinstall instead of warning about it; the unused `selectedVariant` binding is gone.
+- Docs point at the new Cloudinary account, and `CLOUDINARY_FOLDER_MODE` is documented as `fixed`, which is the live value (the code accepts `fixed` or `dynamic`).
+- Windows app and Android APK rebuilt at 1.9.5. Nothing about the bundled offline POS changed in this release.
+
 ## 1.9.4 (2026-12-04)
 - The apps now carry the offline POS. `offline-pos.html`, `offline-pos.js`, `offline-core.js`, `offline-config.js` and the logo are bundled into the Windows installer and the APK, and the fallback opens the local copy (`file://` on Windows, `file:///android_asset/offline-pos/offline-pos.html` on Android) instead of the hosted URL. `scripts/sync-offline-pos.mjs` regenerates those copies from `public/`, and CI fails when they drift.
 - A non-2xx answer from the site is now a failure. Electron watches main-frame response headers and completion, and WebView handles `onReceivedHttpError`, so a 402/500 opens the bundled POS instead of an error page. That 402 is exactly what the shop saw instead of the offline POS.

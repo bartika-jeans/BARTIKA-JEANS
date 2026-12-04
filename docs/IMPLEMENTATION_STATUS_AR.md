@@ -48,7 +48,7 @@
 - Production build وGitHub Actions نجحا على آخر Commit.
 - متغيرات Supabase العامة ومفاتيح الخادم موجودة في Production.
 - تمت إضافة `CLOUDINARY_CLOUD_NAME=jv37gpv6` إلى Production وPreview وDevelopment.
-- تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` و`CLOUDINARY_FOLDER_MODE=dynamic` في بيئات Vercel الثلاث.
+- تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` و`CLOUDINARY_FOLDER_MODE=fixed` في Production وPreview (القيمة الفعلية المسجلة في المشروع).
 - لا توجد Runtime errors في آخر نافذة فحص 30 دقيقة. أخطاء `x-action-redirect` التي ظهرت سابقًا كانت على Deployment قديم قبل إصلاح ترميز رسالة الخطأ العربية.
 
 ### Cloudinary
