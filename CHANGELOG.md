@@ -1,7 +1,8 @@
 # Changelog
 
 ## 1.9.6 (2026-12-04)
-- The thermal receipt now uses the full printable width of the 80mm roll. The raster image was 68mm (544 dots) with a 4mm left offset and 8mm right padding; it is now 72mm (576 dots) flush left, on the invoice page, the rasterised print mode and the bundled offline POS. Measured on a real render of a sample receipt (Chrome print to an 80mm page at 203 dpi): ink width 538 dots before, 568 dots after, out of 576 printable (640 paper). Monochrome look unchanged (thin borders, no shaded cells); the QR keeps its 118px size.
+- The thermal receipt now sizes itself to the page the printer driver reports instead of a fixed 80mm box. A photo of a real printed receipt showed the ink at about 74% of the paper width (roughly 59mm), left aligned and clipped at the left edge: the 80mm box was wider than the roughly 70mm printable page, so Chromium shrank the whole print to about 87%. The print element, the raster image mode and the bundled offline POS now use 100% of the page width with a 3mm left pad. Simulation on a 70.7mm page (565 dots at 203 dpi): ink 527 dots (93%), starting at dot 27, no shrinking. Measured on a Chrome render, not on his printer. Monochrome look and QR size unchanged.
+- The backup now also exports `profiles`, `manager_permissions`, `product_images`, `deleted_records`, `invoice_number_blocks` and `offline_operations`. Before, a restore would have lost user roles and product photos.
 - The nightly backup works on Vercel. Tables are read in parallel (`src/lib/backup.ts`), each Cloudinary call has a 12 second timeout with a stage name, and the route answers with the stuck stage after 50 seconds instead of a silent platform 504. A production run returned 200 in about 2 seconds.
 - Service worker cache bumped to v31 so the offline POS receipt CSS refreshes after one online visit.
 - Windows app and Android APK rebuilt at 1.9.6.
