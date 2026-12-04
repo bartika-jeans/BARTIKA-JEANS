@@ -9,6 +9,8 @@
       "schedule": "10 22 * * *"
     }
   ],
+  "installCommand": "env -u npm_config_cache_dir npm install",
+  "buildCommand": "env -u npm_config_cache_dir npm run build",
   "git": {
     "deploymentEnabled": {
       "**": false,
