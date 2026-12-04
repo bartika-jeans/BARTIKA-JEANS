@@ -26,11 +26,23 @@ export async function GET(request: Request) {
   if (!authorized(request, secret)) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
-  try {
+  // Report which stage is stuck instead of letting the platform kill the request silently at 60s.
+  let stage = "start";
+  const started = Date.now();
+  const work = async () => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    stage = "read-tables";
     const { body, counts } = await buildBackupJson(admin as unknown as Client);
+    const readMs = Date.now() - started;
+    stage = "upload";
     const result = await uploadBackup(env, body);
-    return NextResponse.json({ ok: true, publicId: result.publicId, bytes: result.bytes, deleted: result.deleted, kept: result.kept, counts });
+    return NextResponse.json({ ok: true, publicId: result.publicId, bytes: result.bytes, deleted: result.deleted, kept: result.kept, readMs, totalMs: Date.now() - started, counts });
+  };
+  const guard = new Promise<Response>((resolve) =>
+    setTimeout(() => resolve(NextResponse.json({ error: "انتهت المهلة", stage, ms: Date.now() - started }, { status: 504 })), 50_000),
+  );
+  try {
+    return await Promise.race([work(), guard]);
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "تعذر النسخ" }, { status: 500 });
   }
