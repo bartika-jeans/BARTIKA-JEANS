@@ -30,6 +30,13 @@ export const EXPORT_TABLES = [
   "stocktakes",
   "stocktake_items",
   "audit_logs",
+  // Added after a review found them missing: without these a restore loses user roles, permissions and product photos.
+  "profiles",
+  "manager_permissions",
+  "product_images",
+  "deleted_records",
+  "invoice_number_blocks",
+  "offline_operations",
 ] as const;
 
 export type Row = Record<string, unknown>;
