@@ -29,7 +29,7 @@ const offlineReceipt = {
   total: 1225.5,
   paid: 1225.5,
   due: 0,
-  customer_phone: "01005887926",
+  customer_phone: "01000000000",
   customer_name: "محمد أحمد",
 };
 

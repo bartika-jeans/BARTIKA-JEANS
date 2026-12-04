@@ -4,8 +4,8 @@ import { mergeInvoicePayments, sumInvoicePayments } from "./invoice-payments";
 describe("mergeInvoicePayments", () => {
   it("does not print a mirrored order payment twice", () => {
     const lines = mergeInvoicePayments(
-      [{ method: "instapay", amount: 500, reference: "01210708572" }],
-      [{ method: "instapay", amount: 500, reference: "01210708572" }],
+      [{ method: "instapay", amount: 500, reference: "01000000000" }],
+      [{ method: "instapay", amount: 500, reference: "01000000000" }],
     );
     expect(lines).toHaveLength(1);
     expect(lines[0].source).toBe("sale");
@@ -14,9 +14,9 @@ describe("mergeInvoicePayments", () => {
 
   it("keeps a payment taken on the order after fulfilment", () => {
     const lines = mergeInvoicePayments(
-      [{ method: "instapay", amount: 500, reference: "01210708572" }],
+      [{ method: "instapay", amount: 500, reference: "01000000000" }],
       [
-        { method: "instapay", amount: 500, reference: "01210708572" },
+        { method: "instapay", amount: 500, reference: "01000000000" },
         { method: "cash", amount: 150, reference: null },
       ],
     );

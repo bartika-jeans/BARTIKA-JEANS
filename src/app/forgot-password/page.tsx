@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { publicUrl } from "@/lib/receipt-config";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("bartikastore321@gmail.com");
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");

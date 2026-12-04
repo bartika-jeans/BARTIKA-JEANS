@@ -9,3 +9,6 @@ coverage
 desktop/windows/dist/
 .vercel
 .env*.local
+device/electron/dist/
+device/.device-data/
+.device-data/

@@ -119,7 +119,7 @@ export function DepositForm({
           name="deposit_reference"
           maxLength={120}
           dir="ltr"
-          placeholder="مثال: 01210708572"
+          placeholder="مثال: 01000000000"
         />
         <span className="muted mt-1 block text-[11px] font-normal leading-5">
           رقم الموبايل أو حساب InstaPay اللي بعت منه التحويل.
