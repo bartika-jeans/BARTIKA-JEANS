@@ -8,7 +8,7 @@
 - Verified on the packaged build with the network cut (fresh cold start, loopback only): all 17 admin screens render, a sale recorded through `create_sale` (invoice 3, 200 EGP, stock 50 to 48), data survives a restart, and the queue flushed to the cloud when the network came back (cloud sale `offline_ref` `device-invoice-3`, cloud stock 48, movement -2 "مزامنة بيع من جهاز الكاشير"). Scratch sale, product, movements and test device registrations were removed afterwards; cloud counts are back to the 14 products / 70 variants / 2 sales / 52 movements baseline.
 - Known limit: product photos are served from Cloudinary, so they do not load with the network cut until the browser has cached them. Data, sales, stock, invoices, receipts and reports are local.
 - Windows exe is unsigned (no purchased certificate). Verify with SHA-256 dccf9c291b2f287b4b24a2ad1ede7039874f98740d2376fa202ff4727ba42633.
-- Android APK for 1.9.12 was not rebuilt in this run; the 1.9.11 APK stays the current one.
+- Android APK rebuilt at 1.9.12 (versionCode 10912), signed with the project release keystore (cert SHA-256 f28a96ab33b9b5602c00f2072a123946ca2c578b8bb7e06dc7b09b657a65a514), SHA-256 e770b44096db01d316350a48c03ab7cd683347ad2d762da655b11ebcfc15685b. Data-free: it bundles only the offline POS page. Online it opens the admin at /dashboard, not the store; offline it opens that bundled POS page with its own sync queue. It is not a full offline admin.
 
 ## 1.9.11 (2026-12-05)
 - Windows device app now works offline-first with a local queue: sales, payments and stock changes are saved on the laptop and sent to the cloud when internet returns. Stock syncs as a delta keyed by the sale line, so a sale on another device is never overwritten and a replay never double counts.
