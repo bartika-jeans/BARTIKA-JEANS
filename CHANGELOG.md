@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.9 (2026-12-05)
+- The bundled offline POS config pointed at the Supabase project we migrated away from, so the Windows and Android apps would have talked to the retired database whenever the site was unreachable. `public/offline-config.js` now names the current project, and `scripts/sync-offline-pos.mjs` rebuilt the copies inside both apps. Verified inside the built installer: `resources/next-standalone/public/offline-config.js` contains the new project and no reference to the old one.
+- Windows installer rebuilt at 1.9.9 and delivered through signed private links, not a public bucket. Android APK built from the same commit.
+- The public downloads bucket no longer holds any file that carries shop data. The installer parts, the APK, the launcher scripts and the hash list moved to a private bucket; the neutral ShopDevice files stay public.
 ## 1.9.6 (2026-12-04)
 - The thermal receipt now sizes itself to the page the printer driver reports instead of a fixed 80mm box. A photo of a real printed receipt showed the ink at about 74% of the paper width (roughly 59mm), left aligned and clipped at the left edge: the 80mm box was wider than the roughly 70mm printable page, so Chromium shrank the whole print to about 87%. The print element, the raster image mode and the bundled offline POS now use 100% of the page width with a 3mm left pad. Simulation on a 70.7mm page (565 dots at 203 dpi): ink 527 dots (93%), starting at dot 27, no shrinking. Measured on a Chrome render, not on his printer. Monochrome look and QR size unchanged.
 - The backup now also exports `profiles`, `manager_permissions`, `product_images`, `deleted_records`, `invoice_number_blocks` and `offline_operations`. Before, a restore would have lost user roles and product photos.

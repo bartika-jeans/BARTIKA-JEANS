@@ -1,6 +1,6 @@
 {
   "name": "shop-device",
-  "version": "1.9.8",
+  "version": "1.9.9",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
