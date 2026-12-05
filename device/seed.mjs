@@ -44,15 +44,26 @@ export async function loadData(db, data, dataDir) {
   // Every seeded sale needs its seller to exist. The export has no auth rows, so the
   // admin is created here with a random first-login password written next to the data
   // dir: the owner reads it once and changes it. Nothing is hard-coded in the repo.
-  const admin = data.profiles?.[0];
-  if (admin?.id) {
-    const password = randomBytes(9).toString("base64url");
-    await db.query(
-      "insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values ($1,$2,$3,$4) on conflict (id) do nothing",
-      [admin.id, admin.email || "admin@bartika.local", hashPassword(password), JSON.stringify({})]);
-    fs.writeFileSync(path.join(path.dirname(dataDir), "FIRST-LOGIN.txt"),
-      `email: ${admin.email || "admin@bartika.local"}\npassword: ${password}\nChange it after signing in.\n`);
-    loaded["auth.users"] = 1;
+  if (Array.isArray(data.auth_users) && data.auth_users.length) {
+    // Cloud pull: his own account. The password is unusable until he signs in once with
+    // the real one, which the laptop checks against the cloud and then keeps as a local hash.
+    for (const u of data.auth_users) {
+      await db.query(
+        "insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values ($1,$2,$3,$4) on conflict (id) do nothing",
+        [u.id, u.email, hashPassword(randomBytes(24).toString("base64url")), JSON.stringify({})]);
+    }
+    loaded["auth.users"] = data.auth_users.length;
+  } else {
+    const admin = data.profiles?.[0];
+    if (admin?.id) {
+      const password = randomBytes(9).toString("base64url");
+      await db.query(
+        "insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values ($1,$2,$3,$4) on conflict (id) do nothing",
+        [admin.id, admin.email || "admin@bartika.local", hashPassword(password), JSON.stringify({})]);
+      fs.writeFileSync(path.join(path.dirname(dataDir), "FIRST-LOGIN.txt"),
+        `email: ${admin.email || "admin@bartika.local"}\npassword: ${password}\nChange it after signing in.\n`);
+      loaded["auth.users"] = 1;
+    }
   }
 
   // The sale trigger refuses historical invoices unless a shift is open; the seed

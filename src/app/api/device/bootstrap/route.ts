@@ -53,5 +53,20 @@ export async function GET(request: NextRequest) {
     out[table] = await res.json();
   }
 
+  // Account emails only (never password hashes): the laptop needs the email to recognise
+  // him, and checks his password against the cloud the first time he signs in.
+  try {
+    const ar = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (ar.ok) {
+      const j = (await ar.json()) as { users?: { id: string; email?: string }[] };
+      out.auth_users = (j.users || []).map((u) => ({ id: u.id, email: u.email || "" }));
+    }
+  } catch {
+    /* the snapshot still loads; sign-in then needs a retry of the pull */
+  }
+
   return NextResponse.json(out);
 }

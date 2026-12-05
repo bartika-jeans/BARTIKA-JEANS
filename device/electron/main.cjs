@@ -135,7 +135,27 @@ async function startStack() {
   } catch (e) {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
-  await startDeviceServer(db, dataDir);
+  const cloudSeedForLogin = path.join(deviceDir, "seed", "cloud-sync.json");
+  const { ensureDeviceToken } = await import(path.join(deviceDir, "sync.mjs"));
+  const cloudLogin = async (email, password) => {
+    const cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
+    if (!cfg || !cfg.token) return null;
+    try {
+      const r = await fetch(`${cfg.url}/api/device/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-device-token": cfg.token },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (r.status === 401 || r.status === 400) return false;
+      if (!r.ok) return null;
+      const j = await r.json().catch(() => null);
+      return !!(j && j.ok);
+    } catch (_e) {
+      return null;
+    }
+  };
+  await startDeviceServer(db, dataDir, { cloudLogin });
   writeLog("device server up");
 
   // Outbox -> cloud sync. Offline it simply retries; the till never waits for it.
@@ -219,6 +239,7 @@ async function createWindow() {
     shell.openExternal(url);
     return { action: "deny" };
   });
+  mainWindow.maximize();
   writeLog("window created, loading app");
   // The device product is the management app; /login redirects to /setup on first run.
   await mainWindow.loadURL(`${APP_ORIGIN}/dashboard`);

@@ -70,7 +70,8 @@ const readBody = (req) => new Promise((resolve, reject) => {
   req.on("error", reject);
 });
 
-export function startDeviceServer(db, dataDir) {
+export function startDeviceServer(db, dataDir, options = {}) {
+  const cloudLogin = options.cloudLogin || null; // async (email, password) => true | false | null (unreachable)
   // PGlite is one session shared with PostgREST's socket. If PostgREST leaves a
   // transaction aborted or read-only (its startup probes can), the next auth write
   // would fail with a 500 and the login button would look dead. Clear it, retry once.
@@ -196,7 +197,18 @@ export function startDeviceServer(db, dataDir) {
         const body = await readBody(req);
         if (grant === "password") {
           const user = await findUserByEmail(String(body.email || ""));
-          if (!user || !verifyPassword(String(body.password || ""), user.encrypted_password)) {
+          const typed = String(body.password || "");
+          let ok = !!user && verifyPassword(typed, user.encrypted_password);
+          if (user && !ok && cloudLogin) {
+            // First sign-in on this laptop, or the password was changed on the website:
+            // ask the cloud once, then keep the new hash locally for offline use.
+            const verdict = await cloudLogin(String(body.email || ""), typed).catch(() => null);
+            if (verdict === true) {
+              await db.query("update auth.users set encrypted_password=$1 where id=$2", [hashPassword(typed), user.id]);
+              ok = true;
+            }
+          }
+          if (!ok) {
             return authError(res, 400, "invalid_credentials", "بيانات الدخول غير صحيحة");
           }
           return json(res, 200, await issueSession(user));

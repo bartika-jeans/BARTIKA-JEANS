@@ -14,6 +14,13 @@ const config: NextConfig = {
   ...(isDevice ? { output: "standalone" } : {}),
   ...(isDevice
     ? {
+        async redirects() {
+          // The desktop app is the admin. The storefront belongs to the website.
+          return ["/shop", "/store", "/site-preview", "/links"].flatMap((base) => [
+            { source: base, destination: "/dashboard", permanent: false },
+            { source: `${base}/:path*`, destination: "/dashboard", permanent: false },
+          ]);
+        },
         async rewrites() {
           return [
             { source: "/rest/v1/:path*", destination: "http://127.0.0.1:3001/:path*" },
