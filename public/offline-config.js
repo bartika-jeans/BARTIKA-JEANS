@@ -10,6 +10,6 @@
    copies inside the apps. */
 window.BARTIKA_OFFLINE_CONFIG = {
   siteBaseUrl: "https://bartika-jeans.vercel.app",
-  supabaseUrl: "https://gnebcwgaahwowxwiqqlj.supabase.co",
-  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImduZWJjd2dhYWh3b3d4d2lxcWxqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTY2MDAsImV4cCI6MjExMDM3MjYwMH0.YIAAY2CEbIPMjpnbymBs7QX44Yk9f8ICx8fDvNWk1xM"
+  supabaseUrl: "https://ltmjpqpuqaknnfjdgflp.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0bWpwcXB1cWFrbm5mamRnZmxwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTYwOTEsImV4cCI6MjExMTk3MjA5MX0.4oB4MpoFxyBdBhnbVx-cGfxcH9orlIlLY2Wl1KxPBcI"
 };
