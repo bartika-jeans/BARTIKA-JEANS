@@ -87,6 +87,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "too many registrations from this address" }, { status: 429 });
   }
 
+  const active = await rest(`device_registrations?revoked=eq.false&select=id`).catch(() => null);
+  const activeRows = active && active.ok ? ((await active.json().catch(() => [])) as unknown[]) : [];
   if (activeRows.length >= MAX_ACTIVE) {
     return NextResponse.json({ error: "device limit reached" }, { status: 429 });
   }
