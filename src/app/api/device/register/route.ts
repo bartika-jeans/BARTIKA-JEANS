@@ -47,25 +47,13 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(10000),
     });
 
-  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
-  const recent = await rest(
-    `device_registrations?issued_ip=eq.${encodeURIComponent(ip)}&created_at=gte.${encodeURIComponent(hourAgo)}&select=id`,
-  ).catch(() => null);
-  if (!recent || !recent.ok) {
-    return NextResponse.json({ error: "registration unavailable" }, { status: 503 });
-  }
-  const recentRows = (await recent.json().catch(() => [])) as unknown[];
-  if (recentRows.length >= PER_IP_PER_HOUR) {
-    return NextResponse.json({ error: "too many registrations from this address" }, { status: 429 });
-  }
+  const existing = (await rest(
+    `device_registrations?install_id=eq.${encodeURIComponent(installId)}&select=id,revoked`,
+  )
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => [])) as { id?: string; revoked?: boolean }[];
 
-  const active = await rest(`device_registrations?revoked=eq.false&select=id`).catch(() => null);
-  const activeRows = active && active.ok ? ((await active.json().catch(() => [])) as unknown[]) : [];
-  const existing = activeRows.length
-    ? ((await rest(`device_registrations?install_id=eq.${encodeURIComponent(installId)}&select=id,revoked`)
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => [])) as { id?: string; revoked?: boolean }[])
-    : [];
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
 
   const token = `bkdev_${randomBytes(32).toString("base64url")}`;
   const tokenHash = hashToken(token);
@@ -86,6 +74,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "registration failed" }, { status: 503 });
     }
     return NextResponse.json({ token, device: deviceName });
+  }
+
+  const recent = await rest(
+    `device_registrations?issued_ip=eq.${encodeURIComponent(ip)}&created_at=gte.${encodeURIComponent(hourAgo)}&select=id`,
+  ).catch(() => null);
+  if (!recent || !recent.ok) {
+    return NextResponse.json({ error: "registration unavailable" }, { status: 503 });
+  }
+  const recentRows = (await recent.json().catch(() => [])) as unknown[];
+  if (recentRows.length >= PER_IP_PER_HOUR) {
+    return NextResponse.json({ error: "too many registrations from this address" }, { status: 429 });
   }
 
   if (activeRows.length >= MAX_ACTIVE) {

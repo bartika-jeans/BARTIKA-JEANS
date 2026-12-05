@@ -15,7 +15,7 @@ const TABLES = [
 
 // Never ship auth material or internal counters that mean nothing on the laptop.
 const COLUMNS: Record<string, string> = {
-  profiles: "id,full_name,email,role,is_active,created_at",
+  profiles: "id,full_name,role,is_active,max_discount_percent,created_at",
 };
 
 export async function GET(request: NextRequest) {
