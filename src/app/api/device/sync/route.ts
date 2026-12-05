@@ -10,12 +10,14 @@ export const dynamic = "force-dynamic";
 
 type Entity =
   | "cash_sessions" | "customers" | "products" | "product_variants"
-  | "sales" | "sale_items" | "payments" | "expenses";
+  | "sales" | "sale_items" | "payments" | "expenses" | "stock_delta";
 
 const ORDER: Entity[] = [
   "cash_sessions", "customers", "products", "product_variants",
   "sales", "sale_items", "payments", "expenses",
 ];
+
+const PRIORITY: Entity[] = [...ORDER, "stock_delta"];
 
 // Rows that are append-only in the shop's books: never overwritten, only inserted once.
 const APPEND_ONLY = new Set<Entity>(["sales", "sale_items", "payments", "expenses"]);
@@ -29,6 +31,7 @@ const COLUMNS: Record<Entity, string[]> = {
   sale_items: ["id", "sale_id", "variant_id", "product_name_snapshot", "barcode_snapshot", "quantity", "unit_price", "line_total", "discount_amount"],
   payments: ["id", "sale_id", "method", "amount", "reference", "created_at", "cash_session_id", "idempotency_key"],
   expenses: ["id", "category", "description", "amount", "payment_method", "created_by", "created_at", "cash_session_id"],
+  stock_delta: [],
 };
 
 type Item = { seq: number; entity: Entity; entity_id?: string; op?: string; payload?: Record<string, unknown> };
@@ -71,13 +74,36 @@ export async function POST(request: NextRequest) {
   }
   const batch = Array.isArray(body.batch) ? body.batch.slice(0, 200) : [];
   const items = batch
-    .filter((item) => COLUMNS[item.entity])
-    .sort((a, b) => ORDER.indexOf(a.entity) - ORDER.indexOf(b.entity) || Number(a.seq) - Number(b.seq));
+    .filter((item) => COLUMNS[item.entity] || item.entity === "stock_delta")
+    .sort((a, b) => PRIORITY.indexOf(a.entity) - PRIORITY.indexOf(b.entity) || Number(a.seq) - Number(b.seq));
 
   const applied: number[] = [];
   const errors: { seq: number; message: string }[] = [];
 
   for (const item of items) {
+    if (item.entity === "stock_delta") {
+      const d = (item.payload || {}) as { variant_id?: string; delta?: number; key?: string };
+      if (!d.variant_id || typeof d.delta !== "number" || !d.key) {
+        errors.push({ seq: Number(item.seq), message: "stock delta missing fields" });
+        continue;
+      }
+      let dr: Response;
+      try {
+        dr = await fetch(`${url}/rest/v1/rpc/apply_device_stock_delta`, {
+          method: "POST",
+          headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, "content-type": "application/json" },
+          body: JSON.stringify({ p_variant_id: d.variant_id, p_delta: d.delta, p_key: d.key }),
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (e) {
+        errors.push({ seq: Number(item.seq), message: `cloud unreachable: ${e instanceof Error ? e.message : String(e)}` });
+        continue;
+      }
+      if (dr.ok) applied.push(Number(item.seq));
+      else errors.push({ seq: Number(item.seq), message: `${dr.status} ${(await dr.text()).slice(0, 200)}` });
+      continue;
+    }
+
     const row = pick(item.entity, item.payload);
     if (!row) {
       errors.push({ seq: Number(item.seq), message: `row has no id (${item.entity})` });
