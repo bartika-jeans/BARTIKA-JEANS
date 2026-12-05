@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 const TABLES = [
   "profiles", "store_settings", "suppliers", "shipping_companies", "shipping_zones",
   "customers", "products", "product_variants", "product_costs", "inventory",
-  "invoice_number_blocks", "cash_sessions", "sales", "sale_items", "payments", "expenses",
+  "invoice_number_blocks", "cash_sessions",
+  "online_orders", "online_order_items", "online_order_payments",
+  "sales", "sale_items", "payments", "expenses",
 ];
 
 // Never ship auth material or internal counters that mean nothing on the laptop.
