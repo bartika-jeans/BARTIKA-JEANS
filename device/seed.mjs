@@ -21,10 +21,23 @@ const ORDER = [
 
 export async function seedIfEmpty(db, seedFile, dataDir) {
   if (!seedFile || !fs.existsSync(seedFile)) return { seeded: false, reason: "no seed file" };
-  const probe = await db.query("select count(*)::int as c from public.products").catch(() => ({ rows: [{ c: 0 }] }));
-  if ((probe.rows[0]?.c || 0) > 0) return { seeded: false, reason: "database already has data" };
-
+  if (!(await isEmptyDatabase(db))) return { seeded: false, reason: "database already has data" };
   const data = JSON.parse(fs.readFileSync(seedFile, "utf8"));
+  return loadData(db, data, dataDir);
+}
+
+/** True when the laptop has no shop data yet (a fresh install). */
+export async function isEmptyDatabase(db) {
+  const probe = await db.query("select count(*)::int as c from public.products").catch(() => ({ rows: [{ c: 0 }] }));
+  return (probe.rows[0]?.c || 0) === 0;
+}
+
+/**
+ * Loads a shop snapshot into an empty local database. The same loader serves the
+ * private seed file (a build that carries the shop's data) and the first-run pull
+ * from the cloud (a public build that carries none).
+ */
+export async function loadData(db, data, dataDir) {
   const loaded = {};
   const skipped = [];
 

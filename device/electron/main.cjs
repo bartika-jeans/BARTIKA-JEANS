@@ -91,6 +91,24 @@ async function startStack() {
   } catch (e) {
     writeLog(`seed failed: ${e && e.message ? e.message : String(e)}`);
   }
+
+  // A public build carries no shop data. If the database is still empty, pull the shop
+  // snapshot from the cloud once (and keep trying if the first run has no internet).
+  try {
+    const { bootstrapFromCloud, startBootstrapRetry } = await import(path.join(deviceDir, "bootstrap.mjs"));
+    const cloudSeed = app.isPackaged
+      ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
+      : path.join(__dirname, "..", "seed");
+    const configPath = path.join(cloudSeed, "cloud-sync.json");
+    const first = await bootstrapFromCloud({ db, configPath, dataDir, log: writeLog });
+    if (first.loaded) writeLog("first-run snapshot pulled from the cloud");
+    else {
+      writeLog(`bootstrap not loaded: ${first.reason || "unknown"}`);
+      startBootstrapRetry({ db, configPath, dataDir, log: writeLog });
+    }
+  } catch (e) {
+    writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
+  }
   await startDeviceServer(db, dataDir);
   writeLog("device server up");
 
