@@ -2,11 +2,12 @@
 // fresh laptop asks the cloud for the shop snapshot once and loads it locally. After
 // that the app is offline-first exactly like the private build: local database first,
 // queue, sync.
-import { readCloudConfig } from "./sync.mjs";
+import { ensureDeviceToken } from "./sync.mjs";
 
 export async function bootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
-  const config = readCloudConfig(configPath);
+  const config = await ensureDeviceToken({ configPath, dataDir, log });
   if (!config) return { loaded: false, reason: "no cloud config" };
+  if (!config.token) return { loaded: false, reason: "not registered yet" };
 
   const { isEmptyDatabase, loadData } = await import("./seed.mjs");
   if (!(await isEmptyDatabase(db))) return { loaded: false, reason: "already has data" };
@@ -52,7 +53,11 @@ export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, e
         done = true;
         clearInterval(timer);
         log("bootstrap finished after retry");
-      } else if (result.reason && !result.reason.startsWith("no connection")) {
+      } else if (
+        result.reason &&
+        !result.reason.startsWith("no connection") &&
+        result.reason !== "not registered yet"
+      ) {
         done = true;
         clearInterval(timer);
         log(`bootstrap stopped: ${result.reason}`);

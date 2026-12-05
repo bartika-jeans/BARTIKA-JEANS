@@ -7,24 +7,94 @@
 // inserts with resolution=ignore-duplicates, so replaying a batch can never create a
 // second invoice, a second payment or a second sale line.
 import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 
 const INTERVAL_MS = 15000;
 const BATCH = 50;
 const KEEP_SYNCED_DAYS = 7;
 
-export function readCloudConfig(configPath) {
+// The installer ships the cloud address only. The token belongs to this install and is
+// issued on first run, then kept on the machine - never inside the downloadable file.
+export function readCloudConfig(configPath, tokenPath) {
   try {
     if (!configPath || !fs.existsSync(configPath)) return null;
     const raw = JSON.parse(fs.readFileSync(configPath, "utf8"));
-    if (!raw || !raw.url || !raw.token) return null;
-    return { url: String(raw.url).replace(/\/+$/, ""), token: String(raw.token), device: raw.device || "bartika-laptop" };
+    if (!raw || !raw.url) return null;
+    let token = raw.token ? String(raw.token) : "";
+    if (!token && tokenPath) {
+      try {
+        if (fs.existsSync(tokenPath)) {
+          const saved = JSON.parse(fs.readFileSync(tokenPath, "utf8"));
+          if (saved && saved.token) token = String(saved.token);
+        }
+      } catch {
+        /* a damaged token file just means registering again */
+      }
+    }
+    return { url: String(raw.url).replace(/\/+$/, ""), token, device: raw.device || "bartika-laptop" };
   } catch {
     return null;
   }
 }
 
-export function startSync({ db, configPath, log = () => {} }) {
-  const config = readCloudConfig(configPath);
+function installId(dataDir) {
+  const file = path.join(dataDir, "install-id.txt");
+  try {
+    if (fs.existsSync(file)) {
+      const saved = fs.readFileSync(file, "utf8").trim();
+      if (saved) return saved;
+    }
+  } catch {
+    /* fall through and make one */
+  }
+  const fresh = randomUUID();
+  try {
+    fs.writeFileSync(file, fresh, { mode: 0o600 });
+  } catch {
+    /* the id only has to survive a restart, and the token file is the real state */
+  }
+  return fresh;
+}
+
+/** Returns {url, token} for this machine, registering it once if it has no token yet. */
+export async function ensureDeviceToken({ configPath, dataDir, log = () => {} }) {
+  const tokenPath = path.join(dataDir, "cloud-token.json");
+  const config = readCloudConfig(configPath, tokenPath);
+  if (!config) return null;
+  if (config.token) return config;
+
+  try {
+    const res = await fetch(`${config.url}/api/device/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ install_id: installId(dataDir), device_name: config.device }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      log(`register failed: cloud answered ${res.status}`);
+      return { ...config, token: "" };
+    }
+    const data = await res.json().catch(() => null);
+    if (!data || !data.token) {
+      log("register failed: no token in the answer");
+      return { ...config, token: "" };
+    }
+    fs.writeFileSync(
+      tokenPath,
+      JSON.stringify({ token: String(data.token), device: config.device, registered_at: new Date().toISOString() }),
+      { mode: 0o600 },
+    );
+    log("registered this install with the cloud");
+    return { ...config, token: String(data.token) };
+  } catch (e) {
+    log(`register offline: ${e && e.message ? e.message : e}`);
+    return { ...config, token: "" };
+  }
+}
+
+export function startSync({ db, configPath, dataDir, log = () => {} }) {
+  let config = null;
   let stopped = false;
   let running = false;
 
@@ -112,7 +182,8 @@ export function startSync({ db, configPath, log = () => {} }) {
     if (stopped || running) return;
     running = true;
     try {
-      if (!config) return;
+      if (!config) config = await ensureDeviceToken({ configPath, dataDir, log });
+      if (!config || !config.token) return;
       await pushOnce();
       await db.query(
         "delete from public.device_outbox where synced_at is not null and synced_at < now() - ($1 || ' days')::interval",
@@ -125,11 +196,12 @@ export function startSync({ db, configPath, log = () => {} }) {
     }
   }
 
-  if (!config) {
+  const shipped = readCloudConfig(configPath, path.join(dataDir || ".", "cloud-token.json"));
+  if (!shipped) {
     log("sync disabled: no cloud-sync.json next to the seed");
     return { stop() {}, tick, pendingCount };
   }
-  log(`sync enabled: ${config.url}`);
+  log(`sync enabled: ${shipped.url}`);
   const timer = setInterval(tick, INTERVAL_MS);
   if (timer.unref) timer.unref();
   setTimeout(tick, 4000).unref?.();

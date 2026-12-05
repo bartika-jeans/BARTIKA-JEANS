@@ -57,6 +57,30 @@ function resourcesPath(...parts) {
     : path.join(__dirname, "..", "..", ...parts);
 }
 
+function dirHasFiles(dir) {
+  try {
+    return fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function pickDataDir() {
+  const preferred = path.join(app.getPath("userData"), "shop-data");
+  if (dirHasFiles(preferred)) return preferred;
+  const appData = app.getPath("appData");
+  const legacy = [
+    path.join(appData, "shop-device", "shop-data"),
+    path.join(appData, "BARTIKA JEANS", "shop-data"),
+    path.join(appData, "bartika-jeans", "shop-data"),
+    path.join(appData, "bartika-jeans-device", "shop-data"),
+  ];
+  for (const candidate of legacy) {
+    if (candidate !== preferred && dirHasFiles(candidate)) return candidate;
+  }
+  return preferred;
+}
+
 async function startStack() {
   const deviceDir = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar.unpacked", "device")
@@ -64,7 +88,9 @@ async function startStack() {
   const migrationsDir = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar.unpacked", "supabase", "migrations")
     : path.join(__dirname, "..", "..", "supabase", "migrations");
-  const dataDir = path.join(app.getPath("userData"), "shop-data");
+  // His old install kept its shop in its own app-data folder. If that folder is there and
+  // this one is empty, use the old folder instead of starting a second, empty shop.
+  const dataDir = pickDataDir();
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
 
@@ -118,7 +144,7 @@ async function startStack() {
     const cloudSeedDir = app.isPackaged
       ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
       : path.join(__dirname, "..", "seed");
-    startSync({ db, configPath: path.join(cloudSeedDir, "cloud-sync.json"), log: writeLog });
+    startSync({ db, configPath: path.join(cloudSeedDir, "cloud-sync.json"), dataDir, log: writeLog });
   } catch (e) {
     writeLog(`sync not started: ${e && e.message ? e.message : String(e)}`);
   }

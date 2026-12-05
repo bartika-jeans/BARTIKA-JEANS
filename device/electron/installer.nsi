@@ -20,6 +20,31 @@ UninstPage uninstConfirm
 UninstPage instfiles
 
 Section "Install"
+  ; Remove an older Bartika install first so he never has to uninstall by hand.
+  ; Only programs and shortcuts go; the shop data lives in %APPDATA% and is left alone.
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BartikaJeans" "UninstallString"
+  StrCmp $0 "" check_legacy
+    DetailPrint "Removing the previous version..."
+    ExecWait '"$0" /S'
+    Sleep 1500
+  check_legacy:
+  StrCpy $1 0
+  enum_loop:
+    EnumRegKey $2 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall" $1
+    StrCmp $2 "" enum_done
+    ReadRegStr $3 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "DisplayName"
+    StrCmp $3 "${APP_NAME}" 0 next_key
+    ReadRegStr $4 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "UninstallString"
+    StrCmp $4 "" next_key
+    DetailPrint "Removing $3..."
+    ExecWait '"$4" /S'
+    Sleep 1500
+    Goto enum_done
+  next_key:
+    IntOp $1 $1 + 1
+    Goto enum_loop
+  enum_done:
+
   SetOutPath "$INSTDIR"
   File /r "${SOURCE_DIR}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"

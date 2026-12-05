@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { deviceTokenValid } from "@/lib/device-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,23 +18,16 @@ const COLUMNS: Record<string, string> = {
   profiles: "id,full_name,email,role,is_active,created_at",
 };
 
-function sameToken(a: string, b: string) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-
 export async function GET(request: NextRequest) {
-  const expected = process.env.DEVICE_SYNC_TOKEN || "";
-  const sent = request.headers.get("x-device-token") || "";
-  if (!expected || !sameToken(sent, expected)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
     return NextResponse.json({ error: "server not configured" }, { status: 500 });
+  }
+
+  const sent = request.headers.get("x-device-token") || "";
+  if (!(await deviceTokenValid(sent, url, serviceKey))) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   const out: Record<string, unknown[]> = {};
