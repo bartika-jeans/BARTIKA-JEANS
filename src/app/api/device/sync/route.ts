@@ -83,10 +83,14 @@ export async function POST(request: NextRequest) {
       errors.push({ seq: Number(item.seq), message: `row has no id (${item.entity})` });
       continue;
     }
+    // Sales carry the laptop invoice number and that column is GENERATED ALWAYS, so a
+    // plain insert cannot set it: sales go through the apply_device_sale function.
+    const isSale = item.entity === "sales";
+    const target = isSale ? `${url}/rest/v1/rpc/apply_device_sale` : `${url}/rest/v1/${item.entity}`;
     const resolution = APPEND_ONLY.has(item.entity) ? "ignore-duplicates" : "merge-duplicates";
     let res: Response;
     try {
-      res = await fetch(`${url}/rest/v1/${item.entity}`, {
+      res = await fetch(target, {
         method: "POST",
         headers: {
           apikey: serviceKey,
@@ -94,7 +98,7 @@ export async function POST(request: NextRequest) {
           "content-type": "application/json",
           prefer: `resolution=${resolution},return=minimal`,
         },
-        body: JSON.stringify(row),
+        body: JSON.stringify(isSale ? { p_row: row } : row),
         signal: AbortSignal.timeout(15000),
       });
     } catch (e) {
