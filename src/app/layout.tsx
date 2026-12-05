@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PWARegister } from "./pwa-register";
 import { BRAND_LOGO_URL } from "@/lib/brand";
+import { DeviceSyncBadge } from "@/components/device-sync-badge";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bartika-jeans.vercel.app";
 
@@ -32,5 +33,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="ar" dir="rtl"><body><PWARegister />{children}</body></html>;
+  return <html lang="ar" dir="rtl"><body><PWARegister />{children}<DeviceSyncBadge /></body></html>;
 }

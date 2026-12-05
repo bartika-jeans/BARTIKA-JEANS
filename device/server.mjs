@@ -71,6 +71,20 @@ const readBody = (req) => new Promise((resolve, reject) => {
 });
 
 export function startDeviceServer(db, dataDir) {
+  // PGlite is one session shared with PostgREST's socket. If PostgREST leaves a
+  // transaction aborted or read-only (its startup probes can), the next auth write
+  // would fail with a 500 and the login button would look dead. Clear it, retry once.
+  async function write(fn) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e && (e.code === "25P02" || e.code === "25006")) {
+        try { await db.exec("rollback"); } catch (_e) { /* nothing open */ }
+        return await fn();
+      }
+      throw e;
+    }
+  }
   const assetsDir = dataDir ? path.join(dataDir, "assets") : null;
   if (assetsDir) fs.mkdirSync(assetsDir, { recursive: true });
   const LOGO_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -97,7 +111,7 @@ export function startDeviceServer(db, dataDir) {
   const issueSession = async (userRow) => {
     const session = sessionFor(userRow);
     const expires = new Date(Date.now() + REFRESH_TOKEN_DAYS * 86400 * 1000).toISOString();
-    await db.query("insert into auth.refresh_tokens(token, user_id, expires_at) values ($1,$2,$3)", [session.refresh_token, userRow.id, expires]);
+    await write(() => db.query("insert into auth.refresh_tokens(token, user_id, expires_at) values ($1,$2,$3)", [session.refresh_token, userRow.id, expires]));
     return session;
   };
 
@@ -108,6 +122,22 @@ export function startDeviceServer(db, dataDir) {
       const method = req.method || "GET";
 
       if (pathname === "/health") return json(res, 200, { ok: true });
+
+      // Sync status for the on-screen badge: pending count, connection, last result.
+      if (pathname === "/device/status" && method === "GET") {
+        const pending = await db.query("select count(*)::int as c from public.device_outbox where synced_at is null")
+          .catch(() => ({ rows: [{ c: 0 }] }));
+        const st = await db.query("select online, last_ok_at, last_attempt_at, last_error from public.device_sync_state where id = 1")
+          .catch(() => ({ rows: [] }));
+        const row = st.rows[0] || {};
+        return json(res, 200, {
+          pending: pending.rows[0] ? pending.rows[0].c : 0,
+          online: Boolean(row.online),
+          lastOkAt: row.last_ok_at || null,
+          lastAttemptAt: row.last_attempt_at || null,
+          lastError: row.last_error || null,
+        });
+      }
 
       // First-run setup state. Localhost-only by construction; reveals nothing but a boolean.
       if (pathname === "/setup-status" && method === "GET") {
@@ -212,7 +242,7 @@ export function startDeviceServer(db, dataDir) {
       if (pathname === "/auth/v1/logout" && method === "POST") {
         const payload = bearerPayload(req);
         if (payload && payload.sub) {
-          await db.query("update auth.refresh_tokens set revoked=true where user_id=$1", [payload.sub]);
+          await write(() => db.query("update auth.refresh_tokens set revoked=true where user_id=$1", [payload.sub]));
         }
         res.writeHead(204);
         return res.end();

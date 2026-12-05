@@ -78,5 +78,31 @@ export async function seedIfEmpty(db, seedFile, dataDir) {
     await db.query("alter table public.sales enable trigger user").catch(() => {});
   }
 
+  // Seeded invoices were written with OVERRIDING SYSTEM VALUE, which does not move the
+  // identity sequence. Without this the first new sale on a fresh laptop collides with
+  // the last seeded invoice number and the checkout fails. Push every identity sequence
+  // past the highest value actually present.
+  await db.query(`
+    do $$
+    declare r record; v_max bigint;
+    begin
+      for r in
+        select c.table_name, c.column_name
+        from information_schema.columns c
+        join information_schema.tables t
+          on t.table_schema = c.table_schema and t.table_name = c.table_name
+        where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.is_identity = 'YES'
+      loop
+        execute format('select coalesce(max(%I), 0) from public.%I', r.column_name, r.table_name) into v_max;
+        if v_max > 0 then
+          perform setval(pg_get_serial_sequence(format('public.%I', r.table_name), r.column_name), v_max);
+        end if;
+      end loop;
+    end $$;`).catch((e) => { console.warn("sequence advance failed:", e.message); });
+
+  // The seed is the laptop's starting point, not work done on it: it must not queue
+  // thousands of rows for the cloud. Only real operations from here on are synced.
+  await db.query("delete from public.device_outbox").catch(() => {});
+
   return { seeded: true, loaded, skipped };
 }

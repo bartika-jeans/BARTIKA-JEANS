@@ -31,7 +31,9 @@
           "config.mjs",
           "db.mjs",
           "server.mjs",
-          "seed.mjs"
+          "seed.mjs",
+          "sync.mjs",
+          "migrations"
         ]
       },
       {

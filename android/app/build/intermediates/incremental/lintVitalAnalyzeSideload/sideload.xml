@@ -1,0 +1,31 @@
+<variant
+    name="sideload"
+    package="com.bartika.jeans"
+    minSdkVersion="24"
+    targetSdkVersion="36.0"
+    mergedManifest="build/intermediates/merged_manifest/sideload/processSideloadMainManifest/AndroidManifest.xml"
+    proguardFiles="build/intermediates/default_proguard_files/global/proguard-android.txt-8.13.2"
+    partialResultsDir="build/intermediates/lint_vital_partial_results/sideload/lintVitalAnalyzeSideload/out"
+    desugaredMethodsFiles="/home/sandbox/.gradle/caches/8.13/transforms/e4d737eebd043703b6f3f7917745d42c/transformed/D8BackportedDesugaredMethods.txt">
+  <buildFeatures
+      namespacing="REQUIRED"/>
+  <sourceProviders>
+    <sourceProvider
+        manifests="src/main/AndroidManifest.xml"
+        javaDirectories="src/main/java:src/sideload/java:src/main/kotlin:src/sideload/kotlin"
+        resDirectories="src/main/res:src/sideload/res"
+        assetsDirectories="src/main/assets:src/sideload/assets"/>
+  </sourceProviders>
+  <testSourceProviders>
+  </testSourceProviders>
+  <testFixturesSourceProviders>
+  </testFixturesSourceProviders>
+  <artifact
+      classOutputs="build/intermediates/javac/sideload/compileSideloadJavaWithJavac/classes:build/intermediates/compile_and_runtime_not_namespaced_r_class_jar/sideload/processSideloadResources/R.jar"
+      type="MAIN"
+      applicationId="com.bartika.jeans"
+      generatedSourceFolders="build/generated/ap_generated_sources/sideload/out"
+      generatedResourceFolders="build/generated/res/resValues/sideload"
+      desugaredMethodsFiles="/home/sandbox/.gradle/caches/8.13/transforms/e4d737eebd043703b6f3f7917745d42c/transformed/D8BackportedDesugaredMethods.txt">
+  </artifact>
+</variant>

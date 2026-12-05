@@ -1,0 +1,20 @@
+{
+  "version": 3,
+  "artifactType": {
+    "type": "LINKED_RESOURCES_BINARY_FORMAT",
+    "kind": "Directory"
+  },
+  "applicationId": "com.bartika.jeans",
+  "variantName": "sideload",
+  "elements": [
+    {
+      "type": "SINGLE",
+      "filters": [],
+      "attributes": [],
+      "versionCode": 10909,
+      "versionName": "1.9.9",
+      "outputFile": "linked-resources-binary-format-sideload.ap_"
+    }
+  ],
+  "elementType": "File"
+}

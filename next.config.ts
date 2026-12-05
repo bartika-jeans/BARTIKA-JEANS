@@ -19,6 +19,7 @@ const config: NextConfig = {
             { source: "/rest/v1/:path*", destination: "http://127.0.0.1:3001/:path*" },
             { source: "/auth/v1/:path*", destination: "http://127.0.0.1:3002/auth/v1/:path*" },
             { source: "/device-assets/:path*", destination: "http://127.0.0.1:3002/device-assets/:path*" },
+            { source: "/device-status", destination: "http://127.0.0.1:3002/device/status" },
           ];
         },
       }

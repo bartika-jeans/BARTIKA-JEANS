@@ -72,7 +72,10 @@ async function startStack() {
   const { startDeviceServer } = await import(path.join(deviceDir, "server.mjs"));
   const { JWT_SECRET } = await import(path.join(deviceDir, "config.mjs"));
 
-  const { db } = await startDb(dataDir, migrationsDir);
+  const deviceMigrationsDir = app.isPackaged
+    ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "migrations")
+    : path.join(__dirname, "..", "migrations");
+  const { db } = await startDb(dataDir, migrationsDir, deviceMigrationsDir);
   writeLog("database up");
 
   // Bartika build only: the installer carries the shop's real data and it loads once,
@@ -90,6 +93,17 @@ async function startStack() {
   }
   await startDeviceServer(db, dataDir);
   writeLog("device server up");
+
+  // Outbox -> cloud sync. Offline it simply retries; the till never waits for it.
+  try {
+    const { startSync } = await import(path.join(deviceDir, "sync.mjs"));
+    const cloudSeedDir = app.isPackaged
+      ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
+      : path.join(__dirname, "..", "seed");
+    startSync({ db, configPath: path.join(cloudSeedDir, "cloud-sync.json"), log: writeLog });
+  } catch (e) {
+    writeLog(`sync not started: ${e && e.message ? e.message : String(e)}`);
+  }
 
   const { spawn } = require("node:child_process");
   const confPath = path.join(dataDir, "postgrest.conf");

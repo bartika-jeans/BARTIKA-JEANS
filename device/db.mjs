@@ -71,7 +71,7 @@ create table if not exists auth.refresh_tokens(
 );
 `;
 
-export async function startDb(dataDir, migrationsDir) {
+export async function startDb(dataDir, migrationsDir, deviceMigrationsDir) {
   fs.mkdirSync(dataDir, { recursive: true });
   const started = Date.now();
   const db = new PGlite(dataDir);
@@ -79,20 +79,24 @@ export async function startDb(dataDir, migrationsDir) {
 
   await db.exec(SHIM);
 
-  const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+  // Shared migrations first, device-only migrations after: the device triggers must be
+  // created on tables that already exist.
+  const dirs = [migrationsDir, deviceMigrationsDir].filter(Boolean);
+  const files = dirs.flatMap((dir) =>
+    fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().map((f) => path.join(dir, f)));
   const { rows } = await db.query("select filename from _device.migrations");
   const applied = new Set(rows.map((r) => r.filename));
   let fresh = 0;
   for (const file of files) {
-    if (applied.has(file)) continue;
+    if (applied.has(path.basename(file))) continue;
     // PGlite's exec uses the simple query protocol: one message is one implicit
     // transaction, so each file applies atomically (files with their own begin/commit
     // manage themselves). pgcrypto is unavailable on PGlite and unneeded:
     // gen_random_uuid() is core since PG 13.
-    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8")
+    const sql = fs.readFileSync(file, "utf8")
       .replace(/create extension if not exists pgcrypto;/ig, "");
     await db.exec(sql);
-    await db.query("insert into _device.migrations(filename) values ($1)", [file]);
+    await db.query("insert into _device.migrations(filename) values ($1)", [path.basename(file)]);
     fresh++;
   }
   console.log(`[db] ready in ${Date.now() - started} ms; ${files.length} migrations, ${fresh} newly applied`);
