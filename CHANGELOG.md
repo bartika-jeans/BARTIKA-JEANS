@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.11 (2026-12-05)
+- Windows device app now works offline-first with a local queue: sales, payments and stock changes are saved on the laptop and sent to the cloud when internet returns. Stock syncs as a delta keyed by the sale line, so a sale on another device is never overwritten and a replay never double counts.
+- Data-free installer: the exe carries no shop data and no token. First run registers the install (rate limited) and pulls the shop snapshot from the cloud. Server routes: `/api/device/register`, `/api/device/bootstrap`, `/api/device/sync`.
+- Cloud sale sync keeps the laptop invoice number unless it is already used, then takes the next free number and records the laptop number in `offline_ref`.
+- Hosted site root sends the Electron app to `/dashboard` instead of the storefront.
+- Installer removes an older Bartika install by itself and never touches the `%APPDATA%` shop folder.
+- Android APK rebuilt at 1.9.11 (versionCode 10911), signed with the project release keystore (cert SHA-256 f28a96ab33b9b5602c00f2072a123946ca2c578b8bb7e06dc7b09b657a65a514). The APK is a viewer of the hosted shop and holds no shop data. Because the signing key differs from 1.9.9, uninstall the old app first.
+- Windows exe is unsigned (no purchased certificate). Verify with SHA-256 4139d981de2db5f44c5bca0b8b91297c4e0b12d6e09418342f5da9e9dadae85f.
+
 ## 1.9.9 (2026-12-05)
 - The bundled offline POS config pointed at the Supabase project we migrated away from, so the Windows and Android apps would have talked to the retired database whenever the site was unreachable. `public/offline-config.js` now names the current project, and `scripts/sync-offline-pos.mjs` rebuilt the copies inside both apps. Verified inside the built installer: `resources/next-standalone/public/offline-config.js` contains the new project and no reference to the old one.
 - Windows installer rebuilt at 1.9.9 and delivered through signed private links, not a public bucket. Android APK built from the same commit.
