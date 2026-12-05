@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.12 (2026-12-05)
+- The device app is the admin and the website is the store: the device build redirects `/shop`, `/store`, `/site-preview` and `/links` (and their subpaths) to `/dashboard`, so the till can never open the storefront.
+- Sign-in on a new laptop: the account is checked once against the cloud (`/api/device/login`, device-token protected), and the laptop then stores its own password hash, so every later sign-in works with the network cut.
+- The window opens maximised.
+- Offline defect fixed: `/reports` returned 500 (`permission denied for schema auth`) on the laptop because the local auth schema had no grants for the app roles. Device migration `0003_auth_grants.sql` grants them the same access the hosted project has.
+- Verified on the packaged build with the network cut (fresh cold start, loopback only): all 17 admin screens render, a sale recorded through `create_sale` (invoice 3, 200 EGP, stock 50 to 48), data survives a restart, and the queue flushed to the cloud when the network came back (cloud sale `offline_ref` `device-invoice-3`, cloud stock 48, movement -2 "مزامنة بيع من جهاز الكاشير"). Scratch sale, product, movements and test device registrations were removed afterwards; cloud counts are back to the 14 products / 70 variants / 2 sales / 52 movements baseline.
+- Known limit: product photos are served from Cloudinary, so they do not load with the network cut until the browser has cached them. Data, sales, stock, invoices, receipts and reports are local.
+- Windows exe is unsigned (no purchased certificate). Verify with SHA-256 dccf9c291b2f287b4b24a2ad1ede7039874f98740d2376fa202ff4727ba42633.
+- Android APK for 1.9.12 was not rebuilt in this run; the 1.9.11 APK stays the current one.
+
 ## 1.9.11 (2026-12-05)
 - Windows device app now works offline-first with a local queue: sales, payments and stock changes are saved on the laptop and sent to the cloud when internet returns. Stock syncs as a delta keyed by the sale line, so a sale on another device is never overwritten and a replay never double counts.
 - Data-free installer: the exe carries no shop data and no token. First run registers the install (rate limited) and pulls the shop snapshot from the cloud. Server routes: `/api/device/register`, `/api/device/bootstrap`, `/api/device/sync`.
