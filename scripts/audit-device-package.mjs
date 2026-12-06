@@ -49,7 +49,10 @@ for (const { from, spec } of need) {
   const inTree = dirs.filter((d) => d.startsWith(R));
   if (!inTree.some((d) => fs.existsSync(path.join(d, "package.json")))) fail.push(`missing from installer: "${base}" (needed by ${path.relative(R, from)})`);
 }
-for (const rel of ["next-standalone/server.js", "next-standalone/.next/BUILD_ID", "next-standalone/.next/static", "bin", "app.asar", "app.asar.unpacked/device/seed/cloud-sync.json"])
+const pkgVersion = JSON.parse(fs.readFileSync(path.join(root, "device/electron/package.json"), "utf8")).version;
+const stamp = fs.existsSync(path.join(R, "version.txt")) ? fs.readFileSync(path.join(R, "version.txt"), "utf8").trim() : "";
+if (stamp !== pkgVersion) fail.push(`version stamp ${JSON.stringify(stamp)} does not match package version ${pkgVersion}`);
+for (const rel of ["next-standalone/server.js", "next-standalone/.next/BUILD_ID", "next-standalone/.next/static", "bin", "app.asar", "version.txt", "app.asar.unpacked/device/seed/cloud-sync.json"])
   if (!fs.existsSync(path.join(R, rel))) fail.push(`missing file: ${rel}`);
 if (fs.existsSync(path.join(unpacked, "device/seed/bartika-seed.json"))) fail.push("seed file must not ship in the public installer");
 

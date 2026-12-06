@@ -267,9 +267,32 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
+// The exe and the code inside it must come from the same build. A half-copied folder
+// (an old file the uninstaller could not delete, or a partial update) is what made a
+// fresh install keep launching yesterday's code, so refuse to run in that state.
+function assertSameBuild() {
+  if (!app.isPackaged) return;
+  const stampPath = path.join(process.resourcesPath, "version.txt");
+  let stamped = "";
+  try { stamped = fs.readFileSync(stampPath, "utf8").trim(); } catch (_e) { stamped = ""; }
+  const mine = app.getVersion();
+  if (stamped && stamped !== mine) {
+    writeLog(`REFUSED: build stamp ${stamped} does not match app version ${mine}`);
+    dialog.showErrorBox(
+      "نسخة ناقصة أو قديمة",
+      `الملفات اللي في مجلد التثبيت مش من نفس الإصدار (${mine} مقابل ${stamped}).\n\n` +
+        "ثبّت النسخة الأخيرة من جديد، ولو الرسالة ظهرت تاني امسح مجلد التثبيت بعد إغلاق البرنامج.",
+    );
+    app.exit(1);
+    return false;
+  }
+  return true;
+}
+
 app.whenReady().then(async () => {
   logFilePath = resolveLogPath();
-  writeLog("app ready");
+  writeLog(`app ready, version ${app.getVersion()}, ${process.resourcesPath}`);
+  if (!assertSameBuild()) return;
   try {
     await startStack();
   } catch (error) {

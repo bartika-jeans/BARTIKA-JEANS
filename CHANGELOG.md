@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.14 (2026-12-06)
+- Updating no longer leaves yesterday's app in place. The installer remembers the folder it installed to (`InstallDirRegKey` + `InstallLocation`), so an update lands on the same copy instead of starting a second one somewhere else.
+- Before updating it stops the running app and its database process (`taskkill`), which is what left the old exe and app.asar locked and undeletable in 1.9.13's attempt, and then clears any known leftovers in the install folder before writing the new files.
+- The app now refuses to start on a mixed folder: the build stamps `resources/version.txt` and the app compares it with its own version, logs `REFUSED: build stamp ... does not match ...` and shows an Arabic dialog instead of running old code.
+- Every start logs its version and install path, so a support screenshot of startup.log is enough to tell which build is running.
+- Verified here: launches offline from a folder with spaces on a non-C style root, signs in, opens the dashboard, logs `version 1.9.14`; and with a deliberately mismatched stamp it refuses and never creates a window. The installer logic itself could not be executed on Linux (no NSIS/Windows here), so the in-place-upgrade path is verified by reading the script and compiling it, not by running it.
+- Windows exe is unsigned. SHA-256 a12a12019fe36b7ed9ff9f56af27bd7e4cbb3c31105f108f686844d6cbd3521a, 158662164 bytes.
+
 ## 1.9.13 (2026-12-06)
 - Fixed the Windows launch failure `Received protocol 'd:'`: every device module is now loaded through `pathToFileURL`, so the app starts from any drive and any folder, including paths with spaces.
 - Fixed a second launch defect found while testing the installed layout: the installer left out the server's `node_modules` (electron-builder drops them from extraResources), so the app could not have started even after the path fix. `scripts/finish-win-unpacked.sh` copies them in.
