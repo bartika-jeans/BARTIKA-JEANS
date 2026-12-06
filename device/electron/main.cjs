@@ -26,6 +26,7 @@ let mainWindow = null;
 let logFilePath = null;
 let postgrestChild = null;
 let dbHandle = null;
+let firstRunDataDir = null; // set when this run starts the shop database from nothing
 let quitting = false;
 
 function writeLog(message) {
@@ -54,6 +55,8 @@ let fatalReported = false;
 function explainExitCode(code) {
   const hex = code === null || code === undefined ? "غير معروف" : "0x" + (code >>> 0).toString(16).toUpperCase();
   const known = {
+    "0x1": "قاعدة البيانات خرجت بخطأ، وغالبًا المنفذ 3001 مشغول أو الإعداد غير صالح.",
+    "0x2": "ملف الإعداد غير صالح.",
     "0xC0000135": "البرنامج مش لاقي مكتبة مطلوبة (DLL ناقصة).",
     "0xC000007B": "فيه تعارض في نسخة مكتبة (32/64 بت أو إصدار مختلف).",
     "0xC0000142": "مكتبة موجودة بس فشلت في التحميل.",
@@ -62,15 +65,31 @@ function explainExitCode(code) {
   return `${hex} — ${known[hex] || "خرج لسبب غير معروف."}`;
 }
 
-function reportFatal(stage, error) {
-  const detail = error && error.message ? error.message : String(error || "unknown error");
-  writeLog(`FATAL ${stage}: ${detail}`);
+function reportFatal(title, message) {
+  writeLog(`FATAL ${title}: ${message}`);
   if (fatalReported) return;
   fatalReported = true;
-  dialog.showErrorBox(
-    "تعذر تشغيل البرنامج",
-    `حصل خطأ أثناء ${stage}.\n\n${detail}\n\nصوّر هذه الرسالة وأرسلها للدعم.`,
-  );
+  dialog.showErrorBox(title, `${message}\n\nملف السجل: ${logFilePath || "startup.log"}`);
+}
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+// A run that was killed, or an older install, can leave postgrest holding port 3001;
+// the next start then dies with "resource busy" and exit code 1. We hold the
+// single-instance lock, so any postgrest still running belongs to a dead session.
+async function clearStalePostgrest() {
+  const { spawn } = require("node:child_process");
+  const run = (cmd, args) => new Promise((r) => {
+    try { const p = spawn(cmd, args, { stdio: "ignore" }); p.on("exit", r); p.on("error", r); } catch (_e) { r(); }
+  });
+  if (process.platform === "win32") await run("taskkill", ["/F", "/IM", "postgrest.exe"]);
+  else await run("pkill", ["-f", "resources/bin/postgrest"]);
+  for (let i = 0; i < 24; i++) {
+    try { await fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(500) }); }
+    catch (_e) { writeLog("port 3001 is free"); return; }
+    await sleep(250);
+  }
+  writeLog("port 3001 is still answering after stopping stale postgrest processes");
 }
 
 function resourcesPath(...parts) {
@@ -114,6 +133,7 @@ async function startStack() {
   // His old install kept its shop in its own app-data folder. If that folder is there and
   // this one is empty, use the old folder instead of starting a second, empty shop.
   const dataDir = pickDataDir();
+  if (!dirHasFiles(dataDir)) firstRunDataDir = dataDir;
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
 
@@ -194,6 +214,7 @@ async function startStack() {
   }
 
   const { spawn } = require("node:child_process");
+  await clearStalePostgrest();
   const confPath = path.join(dataDir, "postgrest.conf");
   fs.writeFileSync(confPath, [
     `db-uri = "postgres://authenticator@127.0.0.1:5433/postgres?sslmode=disable"`,
@@ -208,19 +229,28 @@ async function startStack() {
     ? path.join(process.resourcesPath, "bin", process.platform === "win32" ? "postgrest.exe" : "postgrest")
     : path.join(__dirname, "..", "bin", "postgrest");
   postgrestChild = spawn(postgrestBin, [confPath], { stdio: ["ignore", "pipe", "pipe"] });
-  postgrestChild.stdout.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
-  postgrestChild.stderr.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
+  const pgErrors = [];
+  const onPgOutput = (d) => {
+    const text = String(d).trim();
+    if (!text) return;
+    pgErrors.push(text);
+    if (pgErrors.length > 40) pgErrors.shift();
+    writeLog(`postgrest: ${text}`);
+  };
+  postgrestChild.stdout.on("data", onPgOutput);
+  postgrestChild.stderr.on("data", onPgOutput);
   postgrestChild.on("error", (e) => {
-    if (!quitting) reportFatal("تشغيل قاعدة البيانات (PostgREST)", `تعذر تشغيل الملف: ${e && e.message ? e.message : String(e)}`);
+    if (quitting) return;
+    reportFatal("تعذر تشغيل قاعدة البيانات", `ملف قاعدة البيانات مش قادر يبدأ (${e && e.message ? e.message : String(e)}).`);
   });
   postgrestChild.on("exit", (code) => {
     if (quitting) return;
     const why = explainExitCode(code);
     writeLog(`postgrest exited: ${why}`);
+    writeLog(`postgrest output before exit:\n${pgErrors.join("\n") || "(no output)"}`);
     reportFatal(
-      "تشغيل قاعدة البيانات (PostgREST)",
-      `${why}\n\nمكتبات التشغيل لازم تكون في نفس مجلد postgrest.exe داخل مجلد التثبيت.\n` +
-        "ابعت صورة الرسالة دي مع ملف startup.log من مجلد بيانات البرنامج.",
+      "تعذر تشغيل قاعدة البيانات",
+      `البرنامج مش قادر يشغّل قاعدة البيانات المحلية (كود ${why}). اقفل البرنامج وافتحه تاني، ولو الرسالة رجعت ابعت ملف startup.log.`,
     );
   });
   writeLog("postgrest spawned");
@@ -321,11 +351,20 @@ app.whenReady().then(async () => {
   try {
     await startStack();
   } catch (error) {
-    reportFatal("تجهيز قاعدة البيانات والخدمات", error);
+    const detail = error && error.message ? error.message : String(error || "خطأ غير معروف");
+    if (firstRunDataDir) {
+      try {
+        fs.rmSync(firstRunDataDir, { recursive: true, force: true });
+        writeLog(`first run failed, removed the half-initialised database at ${firstRunDataDir}`);
+      } catch (e) {
+        writeLog(`first run failed and the half-initialised database could not be removed: ${e && e.message}`);
+      }
+    }
+    reportFatal("تعذر تشغيل البرنامج", `قاعدة البيانات أو الخدمات ما اشتغلتش: ${detail}`);
     return;
   }
   if (!(await waitForOrigin())) {
-    reportFatal("فتح واجهة البرنامج", "الخدمة لم تستجب خلال 60 ثانية");
+    reportFatal("تعذر فتح البرنامج", "الخدمة الداخلية ما ردّتش خلال 60 ثانية. اقفل البرنامج وافتحه تاني.");
     return;
   }
   await createWindow();

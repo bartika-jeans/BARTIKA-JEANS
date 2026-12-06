@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.16 (2026-12-06)
+- Stale database process: a postgrest left running by an earlier session (or an older install) held port 3001, and the new one died with `resource busy` and exit code 1. The app now stops any postgrest before starting its own and waits for the port, since the single-instance lock means any postgrest belongs to a dead session.
+- Failures are readable: the app writes postgrest's own output and its exit code to startup.log, and the dialog is one sentence plus one action instead of a bare number. `0x1` now says the port is busy or the config is invalid; `0xC0000135` says a library is missing.
+- A failed first start no longer leaves a half-initialised database: if this run created the data directory and initialisation throws, the directory is removed so the next attempt starts clean.
+- Verified on the packaged build: with port 3001 occupied the log shows the port check, postgrest's own `Address in use` line, the translated exit code and the Arabic message; with the port free the app logs `port 3001 is free` and reaches the dashboard offline.
+- Windows exe is unsigned. SHA-256 5cb909f5e5b1540e95c1db0ed48a06c7583778b533245601863229e08f4273f3, 161921205 bytes.
+
 ## 1.9.15 (2026-12-06)
 - Fixed the launch failure on his Windows machine: postgrest.exe exited with 0xC0000135 (STATUS_DLL_NOT_FOUND). The official PostgREST Windows build needs libpq and its libraries, and a clean Windows has no VC++ runtime either. The package now ships libpq.dll, libcrypto-3-x64.dll, libssl-3-x64.dll, libintl-9.dll, libiconv-2.dll, libwinpthread-1.dll, vcruntime140.dll and vcruntime140_1.dll next to postgrest.exe, so it needs nothing installed on the machine.
 - The build audit now walks the import table of every exe and dll in the package and fails if a dependency is neither shipped nor a Windows system library. Removing libpq.dll on purpose makes it fail with `bin/postgrest.exe needs LIBPQ.dll`.
