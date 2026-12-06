@@ -1283,11 +1283,11 @@ const variantAddSchema = z.object({
  * Reserve a block of real invoice numbers for this device while it is online, so an offline
  * sale can print its final number (migration 0052). Admin only, enforced in SQL.
  */
-export async function reserveInvoiceBlock(deviceCode: string): Promise<{ ok: boolean; block?: { device_code: string; from_no: number; to_no: number; next_no: number }; error?: string }> {
+export async function reserveInvoiceBlock(deviceCode: string, size = 500): Promise<{ ok: boolean; block?: { device_code: string; from_no: number; to_no: number; next_no: number }; error?: string }> {
   try {
     const { supabase } = await requireAdmin();
     const code = String(deviceCode || "A").trim().slice(0, 20) || "A";
-    const { data, error } = await supabase.rpc("reserve_invoice_block", { p_device_code: code, p_size: 200 });
+    const { data, error } = await supabase.rpc("reserve_invoice_block", { p_device_code: code, p_size: size });
     if (error) return { ok: false, error: error.message };
     const row = (data || {}) as Record<string, unknown>;
     return {

@@ -232,8 +232,8 @@ export default function POSClient({
       try {
         if (!navigator.onLine) return;
         const current = await readInvoiceBlock();
-        if (current && current.next_no > 0 && current.next_no <= current.to_no) return;
-        const result = await reserveInvoiceBlock(await readDeviceCode());
+        if (current && current.next_no > 0 && current.to_no - current.next_no + 1 > 100) return;
+        const result = await reserveInvoiceBlock(await readDeviceCode(), 500);
         if (!cancelled && result.ok && result.block) await saveInvoiceBlock(result.block);
       } catch {
         // The reserved block is an optimisation only; never block selling because of it.

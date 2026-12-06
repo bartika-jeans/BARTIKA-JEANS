@@ -246,12 +246,14 @@
     });
     const totals=core.computeTotals(lines,payload.discount_percent);
     const paidSum=core.round2(payload.payments.reduce((a,x)=>a+x.amount,0));
-    const local_number=await nextLocalNumber();
-    // A reserved number is the invoice's real number, so the printed receipt and the server agree.
+    // The invoice number is the one this device reserved while online. It is taken before
+    // anything is written, so a refused sale consumes no number and leaves no half receipt.
     const reserved=await takeReservedNumber();
-    const printed_number=reserved?String(reserved):local_number;
+    if(!reserved){ const e=new Error("NO_BLOCK"); e.code="NO_BLOCK"; throw e; }
+    const local_number="OFF-"+reserved;
+    const printed_number=String(reserved);
     const created_at=new Date().toISOString();
-    const sendPayload={...payload,offline_ref:local_number,...(reserved?{invoice_number:reserved}:{})};
+    const sendPayload={...payload,offline_ref:local_number,invoice_number:reserved};
     const record={
       idempotency_key:payload.idempotency_key,payload:sendPayload,created_at,status:"pending",local_number,printed_number,
       receipt:{local_number:printed_number,created_at,lines,payments:payload.payments,subtotal:totals.subtotal,discount_amount:totals.discount_amount,total:totals.total,paid:paidSum,due:Math.max(0,core.round2(totals.total-paidSum)),customer_phone:payload.customer_phone||"",customer_name:payload.customer_name||"",discount_percent:payload.discount_percent}
@@ -306,14 +308,57 @@
       customer_phone:$("customer").value.trim()||undefined,
       customer_name:$("customerName").value.trim()||undefined
     };
-    const record=await commitSale(payload);
+    let record;
+    try{ record=await commitSale(payload); }
+    catch(error){
+      if(error&&error.code==="NO_BLOCK"){ refuseNoNumbers(); return; }
+      $("message").textContent="تعذر حفظ الفاتورة: "+(error&&error.message?error.message:"خطأ غير متوقع"); return;
+    }
     cart=[];$("paid").value="";$("secondPaid").value="0";$("customer").value="";$("customerName").value="";$("reference").value="";$("discount").value="0";
     renderCart();await renderQueue();
-    $("message").textContent=record.payload.invoice_number
-      ? "تم حفظ الفاتورة رقم "+record.printed_number+" وطباعة الإيصال برقمها الرسمي."
-      : "تم حفظ الفاتورة المؤقتة "+record.local_number+" وطباعة الإيصال. ستأخذ رقمها الرسمي بعد المزامنة.";
+    $("message").textContent="تم حفظ الفاتورة رقم "+record.printed_number+" وطباعة الإيصال.";
     showReceipt(record);
     if(navigator.onLine) void syncSales();
+  }
+
+  // The reserved numbers are finished. Nothing is committed, the cart stays on screen, and the
+  // only action is to renew the reservation - a sale never completes with a temporary number.
+  function refuseNoNumbers(){
+    $("message").textContent="انتهت أرقام الفواتير المحجوزة على هذا الجهاز. سلتك كما هي. اتصل بالإنترنت واضغط تجديد الحجز، ثم أكمل البيع.";
+    let btn=document.getElementById("renewBlock");
+    if(!btn){
+      btn=document.createElement("button");
+      btn.id="renewBlock"; btn.type="button"; btn.textContent="تجديد الحجز";
+      btn.style.marginTop="8px";
+      btn.addEventListener("click",()=>void renewBlock());
+      $("message").parentNode.appendChild(btn);
+    }
+    btn.style.display="";
+  }
+
+  async function renewBlock(){
+    const btn=document.getElementById("renewBlock");
+    if(btn) btn.style.display="none";
+    try{
+      if(!navigator.onLine){ $("message").textContent="لا يوجد اتصال بعد. سلتك محفوظة، جرّب تجديد الحجز عند عودة الإنترنت."; if(btn) btn.style.display=""; return; }
+      if(!isBundled){ $("message").textContent="افتح شاشة البيع الرئيسية مرة واحدة لتجديد الحجز، ثم عد إلى هنا. سلتك محفوظة."; return; }
+      const db=await openDb();
+      const deviceCode=await new Promise((resolve)=>{
+        const tx=db.transaction("catalog","readonly"); const g=tx.objectStore("catalog").get("device");
+        g.onsuccess=()=>resolve((g.result&&g.result.code)||"A"); g.onerror=()=>resolve("A");
+      });
+      const block=await sb("/rest/v1/rpc/reserve_invoice_block",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({p_device_code:String(deviceCode).slice(0,20),p_size:500})});
+      if(!block||!Number(block.to_no)) throw new Error("لم يعد الخادم أرقامًا");
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction("catalog","readwrite"); const st=tx.objectStore("catalog");
+        st.put({key:"block",device_code:String(block.device_code||deviceCode),from_no:Number(block.from_no),to_no:Number(block.to_no),next_no:Number(block.next_no)});
+        tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error);
+      });
+      $("message").textContent="تم تجديد الحجز: أرقام من "+block.from_no+" إلى "+block.to_no+". أكمل البيع الآن.";
+    }catch(error){
+      $("message").textContent="تعذر تجديد الحجز: "+(error&&error.message?error.message:"جرّب مرة أخرى")+". سلتك محفوظة.";
+      if(btn) btn.style.display="";
+    }
   }
 
   async function syncSales() {
@@ -507,12 +552,15 @@
       const payload=JSON.parse(raw);
       if(!payload||!payload.idempotency_key||!Array.isArray(payload.items)) throw new Error("bad");
       const err=validate(payload); if(err){$("message").textContent=err;return}
-      const record=await commitSale(payload);
+      let record;
+      try{ record=await commitSale(payload); }
+      catch(error){
+        if(error&&error.code==="NO_BLOCK"){ refuseNoNumbers(); return; }
+        $("message").textContent="تعذر حفظ الفاتورة: "+(error&&error.message?error.message:"خطأ غير متوقع"); return;
+      }
       try{localStorage.removeItem("bartika-offline-handoff");}catch(e){}
       await renderQueue();
-      $("message").textContent=record.payload.invoice_number
-        ? "تم تحويل الفاتورة إلى رقم "+record.printed_number+" وطباعة الإيصال."
-        : "تم تحويل الفاتورة إلى مؤقتة "+record.local_number+" وطباعة الإيصال.";
+      $("message").textContent="تم تحويل الفاتورة إلى رقم "+record.printed_number+" وطباعة الإيصال.";
       showReceipt(record);
     }catch(e){$("message").textContent="تعذر تحويل الفاتورة من نقطة البيع؛ أعد إدخالها هنا.";}
   }
