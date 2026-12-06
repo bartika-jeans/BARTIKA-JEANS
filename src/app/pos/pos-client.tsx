@@ -261,8 +261,7 @@ export default function POSClient({
           )
             .toLowerCase()
             .includes(query.toLowerCase()),
-        )
-        .slice(0, 16),
+        ),
     [catalog, query],
   );
 
