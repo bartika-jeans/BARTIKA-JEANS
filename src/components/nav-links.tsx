@@ -11,7 +11,8 @@ import {
 type NavItem = { href: string; label: string; icon: React.ElementType; adminOnly?: boolean; newWindow?: boolean };
 type NavGroup = { title: string; items: NavItem[] };
 
-const groups: NavGroup[] = [
+const deviceMode = process.env.NEXT_PUBLIC_DEVICE_MODE === "1";
+const allGroups: NavGroup[] = [
   {
     title: "",
     items: [{ href: "/", label: "الرئيسية", icon: LayoutDashboard }],
@@ -58,6 +59,8 @@ const groups: NavGroup[] = [
     ],
   },
 ];
+// The device app is the admin only: the storefront entry does not exist there.
+const groups: NavGroup[] = deviceMode ? allGroups.filter((g) => g.title !== "المتجر") : allGroups;
 
 export function NavLinks({ role }: { role: string }) {
   const pathname = usePathname();

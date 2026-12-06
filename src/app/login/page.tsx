@@ -71,11 +71,13 @@ export default async function Login({
           </Link>
         </div>
 
-        <div className="mt-5 border-t border-slate-100 pt-4 text-center">
-          <Link href="/shop" className="text-sm font-bold text-emerald-800 underline">
-            زيارة متجر BARTIKA العام
-          </Link>
-        </div>
+        {process.env.NEXT_PUBLIC_DEVICE_MODE === "1" ? null : (
+          <div className="mt-5 border-t border-slate-100 pt-4 text-center">
+            <Link href="/shop" className="text-sm font-bold text-emerald-800 underline">
+              زيارة متجر BARTIKA العام
+            </Link>
+          </div>
+        )}
       </section>
     </main>
   );

@@ -25,6 +25,8 @@ const APP_ORIGIN = `http://127.0.0.1:${NEXT_PORT}`;
 let mainWindow = null;
 let logFilePath = null;
 let postgrestChild = null;
+let dbHandle = null;
+let quitting = false;
 
 function writeLog(message) {
   const line = `[${new Date().toISOString()}] ${message}\r\n`;
@@ -110,6 +112,7 @@ async function startStack() {
     ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "migrations")
     : path.join(__dirname, "..", "migrations");
   const { db } = await startDb(dataDir, migrationsDir, deviceMigrationsDir);
+  dbHandle = db;
   writeLog("database up");
 
   // Bartika build only: the installer carries the shop's real data and it loads once,
@@ -194,7 +197,7 @@ async function startStack() {
   postgrestChild = spawn(postgrestBin, [confPath], { stdio: ["ignore", "pipe", "pipe"] });
   postgrestChild.stdout.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
   postgrestChild.stderr.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
-  postgrestChild.on("exit", (code) => reportFatal("تشغيل قاعدة البيانات (PostgREST)", `exited ${code}`));
+  postgrestChild.on("exit", (code) => { if (!quitting) reportFatal("تشغيل قاعدة البيانات (PostgREST)", `exited ${code}`); });
   writeLog("postgrest spawned");
 
   // Next.js production server, same process. Packaged uses the standalone build;
@@ -254,6 +257,16 @@ async function createWindow() {
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
+// A second launch (double click while the first is still starting or open) must not
+// fight over the ports and the database: focus the running window and exit.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  });
+}
+
 app.whenReady().then(async () => {
   logFilePath = resolveLogPath();
   writeLog("app ready");
@@ -270,7 +283,18 @@ app.whenReady().then(async () => {
   await createWindow();
 });
 
-app.on("window-all-closed", () => {
-  if (postgrestChild) postgrestChild.kill();
-  app.quit();
+app.on("window-all-closed", () => { app.quit(); });
+
+let closed = false;
+app.on("before-quit", (event) => {
+  quitting = true;
+  if (closed) return;
+  event.preventDefault();
+  closed = true;
+  try { if (postgrestChild) postgrestChild.kill(); } catch (_e) { /* already gone */ }
+  // Let the local database finish writing before the process ends.
+  Promise.race([
+    dbHandle ? dbHandle.close().catch(() => {}) : Promise.resolve(),
+    new Promise((r) => setTimeout(r, 5000)),
+  ]).then(() => app.exit(0));
 });
