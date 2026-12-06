@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const R = path.join(root, "device/electron/dist/win-unpacked/resources");
@@ -55,6 +56,24 @@ if (stamp !== pkgVersion) fail.push(`version stamp ${JSON.stringify(stamp)} does
 for (const rel of ["next-standalone/server.js", "next-standalone/.next/BUILD_ID", "next-standalone/.next/static", "bin", "app.asar", "version.txt", "app.asar.unpacked/device/seed/cloud-sync.json"])
   if (!fs.existsSync(path.join(R, rel))) fail.push(`missing file: ${rel}`);
 if (fs.existsSync(path.join(unpacked, "device/seed/bartika-seed.json"))) fail.push("seed file must not ship in the public installer");
+
+// 3. native dependency audit: every DLL postgrest.exe loads must ship beside it,
+//    unless Windows itself provides it. This is what 0xC0000135 was.
+const SYS_DLLS = new Set(("kernel32 user32 advapi32 shell32 ole32 rpcrt4 gdi32 winmm ws2_32 ntdll secur32 wldap32 crypt32 bcrypt dbghelp msvcrt ucrtbase normaliz iphlpapi userenv netapi32 psapi version shlwapi comctl32 comdlg32 imm32 dwmapi setupapi cfgmgr32 powrprof winhttp sechost mswsock dnsapi credui oleaut32 propsys wtsapi32 mpr authz gdiplus shcore kernelbase msimg32 oleacc uxtheme").split(" "));
+const binDir = path.join(R, "bin");
+const present = new Set(fs.readdirSync(binDir).map((f) => f.toLowerCase()));
+for (const f of fs.readdirSync(binDir)) {
+  if (!/\.(exe|dll)$/i.test(f)) continue;
+  let out = "";
+  try { out = execFileSync("objdump", ["-p", path.join(binDir, f)], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); }
+  catch (_e) { fail.push(`could not read imports of bin/${f} (objdump missing?)`); continue; }
+  for (const m of out.matchAll(/DLL Name:\s*(\S+)/g)) {
+    const dep = m[1];
+    const base = dep.toLowerCase().replace(/\.dll$/, "");
+    if (SYS_DLLS.has(base) || base.startsWith("api-ms-win-") || base.startsWith("ext-ms-")) continue;
+    if (!present.has(dep.toLowerCase())) fail.push(`bin/${f} needs ${dep}, which is not shipped in bin/`);
+  }
+}
 
 if (fail.length) { console.error("PACKAGE AUDIT FAILED:\n - " + fail.join("\n - ")); process.exit(1); }
 console.log(`package audit ok: ${seen.size} module links resolved inside the installer tree, path audit ok`);

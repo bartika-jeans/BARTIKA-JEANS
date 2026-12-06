@@ -23,7 +23,9 @@ a { color: inherit; text-decoration: none; }
 ::selection { background: #12744c; color: #fff; }
 :focus-visible { outline: 3px solid var(--bartika-gold); outline-offset: 2px; }
 .panel { background: #fff; border: 1px solid var(--bartika-line); border-radius: 18px; box-shadow: 0 10px 32px rgba(7,56,36,.07); }
-.field { width: 100%; border: 1px solid #c3d9cb; border-radius: 11px; padding: 11px 13px; background: #fff; color: var(--bartika-ink); outline: none; }
+.field { width: 100%; border: 1.5px solid #7ea392; border-radius: 11px; padding: 11px 13px; background: #fff; color: var(--bartika-ink); outline: none; }
+.field::placeholder { color: #8aa196; }
+.field-password { padding-left: 4.5rem; }
 .field:focus { border-color: var(--bartika-gold); box-shadow: 0 0 0 3px rgba(249,216,137,.38); }
 .btn { border-radius: 11px; padding: 10px 16px; font-weight: 700; transition: transform .15s ease, filter .15s ease; }
 .btn:hover { filter: brightness(1.06); }

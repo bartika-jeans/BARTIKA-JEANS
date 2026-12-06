@@ -49,6 +49,19 @@ function resolveLogPath() {
 }
 
 let fatalReported = false;
+// A native binary that cannot load one of its DLLs exits with a Windows NTSTATUS code.
+// A bare number told nobody anything, so translate the ones that actually happen.
+function explainExitCode(code) {
+  const hex = code === null || code === undefined ? "غير معروف" : "0x" + (code >>> 0).toString(16).toUpperCase();
+  const known = {
+    "0xC0000135": "البرنامج مش لاقي مكتبة مطلوبة (DLL ناقصة).",
+    "0xC000007B": "فيه تعارض في نسخة مكتبة (32/64 بت أو إصدار مختلف).",
+    "0xC0000142": "مكتبة موجودة بس فشلت في التحميل.",
+    "0x80070005": "صلاحيات غير كافية.",
+  };
+  return `${hex} — ${known[hex] || "خرج لسبب غير معروف."}`;
+}
+
 function reportFatal(stage, error) {
   const detail = error && error.message ? error.message : String(error || "unknown error");
   writeLog(`FATAL ${stage}: ${detail}`);
@@ -197,7 +210,19 @@ async function startStack() {
   postgrestChild = spawn(postgrestBin, [confPath], { stdio: ["ignore", "pipe", "pipe"] });
   postgrestChild.stdout.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
   postgrestChild.stderr.on("data", (d) => writeLog(`postgrest: ${String(d).trim()}`));
-  postgrestChild.on("exit", (code) => { if (!quitting) reportFatal("تشغيل قاعدة البيانات (PostgREST)", `exited ${code}`); });
+  postgrestChild.on("error", (e) => {
+    if (!quitting) reportFatal("تشغيل قاعدة البيانات (PostgREST)", `تعذر تشغيل الملف: ${e && e.message ? e.message : String(e)}`);
+  });
+  postgrestChild.on("exit", (code) => {
+    if (quitting) return;
+    const why = explainExitCode(code);
+    writeLog(`postgrest exited: ${why}`);
+    reportFatal(
+      "تشغيل قاعدة البيانات (PostgREST)",
+      `${why}\n\nمكتبات التشغيل لازم تكون في نفس مجلد postgrest.exe داخل مجلد التثبيت.\n` +
+        "ابعت صورة الرسالة دي مع ملف startup.log من مجلد بيانات البرنامج.",
+    );
+  });
   writeLog("postgrest spawned");
 
   // Next.js production server, same process. Packaged uses the standalone build;

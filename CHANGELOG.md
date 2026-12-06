@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.15 (2026-12-06)
+- Fixed the launch failure on his Windows machine: postgrest.exe exited with 0xC0000135 (STATUS_DLL_NOT_FOUND). The official PostgREST Windows build needs libpq and its libraries, and a clean Windows has no VC++ runtime either. The package now ships libpq.dll, libcrypto-3-x64.dll, libssl-3-x64.dll, libintl-9.dll, libiconv-2.dll, libwinpthread-1.dll, vcruntime140.dll and vcruntime140_1.dll next to postgrest.exe, so it needs nothing installed on the machine.
+- The build audit now walks the import table of every exe and dll in the package and fails if a dependency is neither shipped nor a Windows system library. Removing libpq.dll on purpose makes it fail with `bin/postgrest.exe needs LIBPQ.dll`.
+- A native binary that dies at startup is reported in Arabic with its hex code and a hint, and the code is written to startup.log, instead of a bare number.
+- Login form: visible placeholders, a border that reads as an input, and a show/hide password toggle. Every field in the app gets the stronger border and placeholder colour.
+- Verified on the packaged build with the network cut: login screen renders the new fields, sign-in works, 17 admin screens load, a sale is recorded, /shop redirects to /dashboard.
+- Windows exe is unsigned. SHA-256 e25e0619f1a4c3b6d84cb8976b3437d684b688fb829b179c9ac194f3b1382bcd, 161920607 bytes.
+
 ## 1.9.14 (2026-12-06)
 - Updating no longer leaves yesterday's app in place. The installer remembers the folder it installed to (`InstallDirRegKey` + `InstallLocation`), so an update lands on the same copy instead of starting a second one somewhere else.
 - Before updating it stops the running app and its database process (`taskkill`), which is what left the old exe and app.asar locked and undeletable in 1.9.13's attempt, and then clears any known leftovers in the install folder before writing the new files.

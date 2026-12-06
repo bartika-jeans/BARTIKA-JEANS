@@ -1,6 +1,6 @@
 {
   "name": "shop-device",
-  "version": "1.9.14",
+  "version": "1.9.15",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
@@ -45,7 +45,8 @@
         "from": "../bin",
         "to": "bin",
         "filter": [
-          "postgrest.exe"
+          "postgrest.exe",
+          "*.dll"
         ]
       },
       {

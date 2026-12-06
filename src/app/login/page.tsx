@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { signIn } from "@/app/actions";
+import { PasswordField } from "@/components/password-field";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 
 
@@ -47,21 +48,17 @@ export default async function Login({
               className="field mt-2"
               name="email"
               type="email"
+              placeholder="اكتب بريدك الإلكتروني"
               autoComplete="username"
               required
               dir="ltr"
             />
           </label>
-          <label className="block text-sm font-bold">
-            كلمة المرور
-            <input
-              className="field mt-2"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          <PasswordField
+            name="password"
+            label="كلمة المرور"
+            placeholder="اكتب كلمة المرور"
+          />
           <button className="btn btn-primary w-full">تسجيل الدخول</button>
         </form>
 
