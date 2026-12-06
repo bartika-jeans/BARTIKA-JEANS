@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.13 (2026-12-06)
+- Fixed the Windows launch failure `Received protocol 'd:'`: every device module is now loaded through `pathToFileURL`, so the app starts from any drive and any folder, including paths with spaces.
+- Fixed a second launch defect found while testing the installed layout: the installer left out the server's `node_modules` (electron-builder drops them from extraResources), so the app could not have started even after the path fix. `scripts/finish-win-unpacked.sh` copies them in.
+- Permanent build gate `scripts/audit-device-package.mjs`: fails the build if a module the app loads is missing from the installer, if a dynamic import uses a raw path, or if the seed file ships.
+- Single instance: a second launch focuses the open window instead of fighting for the ports. Quitting now stops the local database cleanly.
+- The storefront entry points are gone from the app: no "رؤية الموقع" menu item and no public-shop link on the login page.
+- Verified on the installed layout (a folder with spaces, non-C style root, loopback only for the offline steps): first launch with cloud snapshot, sign-in, offline cold start, offline sign-in, 17 admin screens, /shop redirecting to /dashboard, a sale, restart with data kept, sync when the network came back (6 rows applied, 0 rejected, cloud sale and stock correct). Test rows were removed from the cloud afterwards.
+- Not verifiable here: real Windows (NSIS install/uninstall, maximised window, printing). Windows exe is unsigned. SHA-256 b352e7f6d659929aaf83ddafb69b700c6bbef1550e2f14d5ce01118313b26354, 158657892 bytes.
+
 ## 1.9.12 (2026-12-05)
 - The device app is the admin and the website is the store: the device build redirects `/shop`, `/store`, `/site-preview` and `/links` (and their subpaths) to `/dashboard`, so the till can never open the storefront.
 - Sign-in on a new laptop: the account is checked once against the cloud (`/api/device/login`, device-token protected), and the laptop then stores its own password hash, so every later sign-in works with the network cut.
