@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.17 (2026-12-07)
+- The database process no longer collides with itself. PostgREST keeps prepared statements on its session; the bundled Postgres (PGlite) runs several queries on one shared session, so a second query with the same statement name failed with `42P05 prepared statement "0" already exists` and the app died after the login screen. The app now writes `db-prepared-statements = false` into postgrest.conf.
+- "cannot execute UPDATE in a read-only transaction" on the sync-state write is handled: a query that comes back aborted (`25P02`) or read-only (`25006`) gets one `rollback` and one retry, so the shared session recovers instead of failing the write.
+- The startup log no longer carries the harmless `WARNING: there is no transaction in progress` line.
+- Verified on the packaged build with the network cut: window 1366x820, login reaches /dashboard, all 17 routes render, /shop redirects to /dashboard, a sale records through `create_sale` (HTTP 200, invoice 335), the conf file the app writes contains `db-prepared-statements = false`, and the postgrest log shows the schema cache loading with no 42P05 and no read-only error. Restart offline reaches the dashboard again.
+- Still open, found in this round: a sale recorded offline is rejected by the cloud when its shift (cash session) was created on the device and never reached the cloud - the cloud sale trigger only accepts a cash_session_id that already exists there. Fix belongs on the server side.
+- Windows exe is unsigned. SHA-256 e793b0cdff24862a3b2493a46536fba27568f265ac16b4c938ae1f15d2b25a7e, 161921827 bytes.
+
 ## 1.9.16 (2026-12-06)
 - Stale database process: a postgrest left running by an earlier session (or an older install) held port 3001, and the new one died with `resource busy` and exit code 1. The app now stops any postgrest before starting its own and waits for the port, since the single-instance lock means any postgrest belongs to a dead session.
 - Failures are readable: the app writes postgrest's own output and its exit code to startup.log, and the dialog is one sentence plus one action instead of a bare number. `0x1` now says the port is busy or the config is invalid; `0xC0000135` says a library is missing.

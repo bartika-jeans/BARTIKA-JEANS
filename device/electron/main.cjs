@@ -221,6 +221,9 @@ async function startStack() {
     `db-schemas = "public"`,
     `db-anon-role = "anon"`,
     `db-pool = 1`,
+    // PGlite is a single session: PostgREST's prepared statements collide on it
+    // ("prepared statement \"0\" already exists", 42P05) and it then loses the config.
+    `db-prepared-statements = false`,
     `db-channel-enabled = false`,
     `jwt-secret = "${JWT_SECRET}"`,
     `server-port = 3001`,
@@ -233,6 +236,9 @@ async function startStack() {
   const onPgOutput = (d) => {
     const text = String(d).trim();
     if (!text) return;
+    // Our own cleanup issues a ROLLBACK when a probe left a transaction open; Postgres
+    // warns "there is no transaction in progress" when there was nothing to roll back.
+    if (/WARNING:\s+there is no transaction in progress/i.test(text)) return;
     pgErrors.push(text);
     if (pgErrors.length > 40) pgErrors.shift();
     writeLog(`postgrest: ${text}`);

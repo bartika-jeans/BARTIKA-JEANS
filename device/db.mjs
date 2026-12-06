@@ -101,6 +101,32 @@ export async function startDb(dataDir, migrationsDir, deviceMigrationsDir) {
   }
   console.log(`[db] ready in ${Date.now() - started} ms; ${files.length} migrations, ${fresh} newly applied`);
 
+  // PostgREST and the app share one PGlite session. A PostgREST startup probe can leave
+  // that session inside an aborted or read-only transaction, and then every later write
+  // from the app fails with 25P02 ("current transaction is aborted") or 25006
+  // ("cannot execute UPDATE in a read-only transaction"). Roll back once and retry, so a
+  // bad probe cannot make the till look broken.
+  const rawQuery = db.query.bind(db);
+  const rawExec = db.exec.bind(db);
+  const isBroken = (e) => !!e && (e.code === "25P02" || e.code === "25006");
+  let repairing = null;
+  const repair = () => {
+    if (!repairing) {
+      repairing = rawExec("rollback")
+        .catch(() => {})
+        .then(() => { repairing = null; });
+    }
+    return repairing;
+  };
+  db.query = async (...args) => {
+    try { return await rawQuery(...args); }
+    catch (e) { if (!isBroken(e)) throw e; await repair(); return rawQuery(...args); }
+  };
+  db.exec = async (...args) => {
+    try { return await rawExec(...args); }
+    catch (e) { if (!isBroken(e)) throw e; await repair(); return rawExec(...args); }
+  };
+
   const socket = new PGLiteSocketServer({ db, port: PGLITE_PORT, host: HOST });
   await socket.start();
   console.log(`[db] postgres wire socket on ${HOST}:${PGLITE_PORT}`);
