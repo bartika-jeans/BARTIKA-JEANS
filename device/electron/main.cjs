@@ -10,6 +10,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, BrowserWindow, dialog, shell } = require("electron");
+const { pathToFileURL } = require("node:url");
+
+// Windows hands us paths like D:\\BartikaJeans\\... and ESM import() only accepts
+// file:, data:, node: and electron: URLs - a bare Windows path throws
+// "Received protocol 'd:'". Every module below is loaded through this.
+function importFile(filePath) {
+  return import(pathToFileURL(filePath).href);
+}
 
 const NEXT_PORT = 3100;
 const APP_ORIGIN = `http://127.0.0.1:${NEXT_PORT}`;
@@ -94,9 +102,9 @@ async function startStack() {
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
 
-  const { startDb } = await import(path.join(deviceDir, "db.mjs"));
-  const { startDeviceServer } = await import(path.join(deviceDir, "server.mjs"));
-  const { JWT_SECRET } = await import(path.join(deviceDir, "config.mjs"));
+  const { startDb } = await importFile(path.join(deviceDir, "db.mjs"));
+  const { startDeviceServer } = await importFile(path.join(deviceDir, "server.mjs"));
+  const { JWT_SECRET } = await importFile(path.join(deviceDir, "config.mjs"));
 
   const deviceMigrationsDir = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "migrations")
@@ -107,7 +115,7 @@ async function startStack() {
   // Bartika build only: the installer carries the shop's real data and it loads once,
   // into a fresh database, so the app opens with the real catalog, invoices and accounts.
   try {
-    const { seedIfEmpty } = await import(path.join(deviceDir, "seed.mjs"));
+    const { seedIfEmpty } = await importFile(path.join(deviceDir, "seed.mjs"));
     const seedDir = app.isPackaged
       ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
       : path.join(__dirname, "..", "seed");
@@ -121,7 +129,7 @@ async function startStack() {
   // A public build carries no shop data. If the database is still empty, pull the shop
   // snapshot from the cloud once (and keep trying if the first run has no internet).
   try {
-    const { bootstrapFromCloud, startBootstrapRetry } = await import(path.join(deviceDir, "bootstrap.mjs"));
+    const { bootstrapFromCloud, startBootstrapRetry } = await importFile(path.join(deviceDir, "bootstrap.mjs"));
     const cloudSeed = app.isPackaged
       ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
       : path.join(__dirname, "..", "seed");
@@ -136,7 +144,7 @@ async function startStack() {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
   const cloudSeedForLogin = path.join(deviceDir, "seed", "cloud-sync.json");
-  const { ensureDeviceToken } = await import(path.join(deviceDir, "sync.mjs"));
+  const { ensureDeviceToken } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
     const cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
     if (!cfg || !cfg.token) return null;
@@ -160,7 +168,7 @@ async function startStack() {
 
   // Outbox -> cloud sync. Offline it simply retries; the till never waits for it.
   try {
-    const { startSync } = await import(path.join(deviceDir, "sync.mjs"));
+    const { startSync } = await importFile(path.join(deviceDir, "sync.mjs"));
     const cloudSeedDir = app.isPackaged
       ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
       : path.join(__dirname, "..", "seed");
@@ -194,7 +202,7 @@ async function startStack() {
   process.env.DEVICE_LOCAL = "1";
   process.env.PORT = String(NEXT_PORT);
   process.env.HOSTNAME = "127.0.0.1";
-  const { anonKey } = await import(path.join(deviceDir, "config.mjs"));
+  const { anonKey } = await importFile(path.join(deviceDir, "config.mjs"));
   process.env.NEXT_PUBLIC_SUPABASE_URL = APP_ORIGIN;
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = anonKey();
 
