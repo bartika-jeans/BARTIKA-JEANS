@@ -528,27 +528,17 @@ export async function addCustomer(
   if (!parsed.success) return actionFail("راجع بيانات العميل وحد الائتمان");
 
   const values = parsed.data;
-  const { data: customer, error } = await supabase
-    .from("customers")
-    .insert({
-      name: values.name,
-      phone: values.phone || null,
-      email: values.email || null,
-      address: values.address || null,
-      notes: values.notes || null,
-    })
-    .select("id")
-    .single();
-
+  // One call: the file and its credit limit are written in a single transaction, so a
+  // failure cannot leave a customer behind without the limit that was asked for.
+  const { error } = await supabase.rpc("create_customer", {
+    p_name: values.name,
+    p_phone: values.phone || null,
+    p_email: values.email || null,
+    p_address: values.address || null,
+    p_notes: values.notes || null,
+    p_credit_limit: values.credit_limit,
+  });
   if (error) return actionFail(dbMessage(error));
-
-  const { error: creditError } = await supabase
-    .from("customer_credit_accounts")
-    .upsert({
-      customer_id: customer.id,
-      credit_limit: values.credit_limit,
-    });
-  if (creditError) return actionFail(dbMessage(creditError));
 
   revalidatePath("/customers");
   return actionOk();

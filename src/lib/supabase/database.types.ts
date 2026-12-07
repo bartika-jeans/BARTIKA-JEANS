@@ -1738,6 +1738,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_customer: {
+        Args: {
+          p_address?: string | null
+          p_credit_limit?: number
+          p_email?: string | null
+          p_name: string
+          p_notes?: string | null
+          p_phone?: string | null
+        }
+        Returns: string
+      }
       create_online_order: {
         Args: {
           p_customer_name: string
