@@ -27,3 +27,4 @@ android/.gradle/
 android/build/
 android/app/build/
 .gradle/
+tsconfig.tsbuildinfo
