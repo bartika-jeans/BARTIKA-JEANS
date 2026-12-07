@@ -19,7 +19,7 @@ const payloadSchema = z.object({
   discount_percent: z.number().finite().min(0).max(100),
   customer_phone: z.string().trim().optional(),
   customer_name: z.string().trim().max(120).optional(),
-  offline_ref: z.string().regex(/^OFF-[A-Z0-9]{1,4}-\d{4,}$/).optional(),
+  offline_ref: z.string().regex(/^OFF-(?:[A-Z0-9]{1,4}-)?\d{4,}$/).optional(),
   invoice_number: z.number().int().positive().optional(),
 });
 
@@ -63,6 +63,9 @@ export async function POST(request: NextRequest) {
     p_discount_percent: parsed.data.discount_percent,
     p_customer_phone: parsed.data.customer_phone || undefined,
     p_invoice_number: parsed.data.invoice_number,
+    // The code this machine reserved its block under, so the number is checked against
+    // this device's own block and not just any block in the shop.
+    p_device_code: process.env.DEVICE_CODE || undefined,
   });
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 409 });

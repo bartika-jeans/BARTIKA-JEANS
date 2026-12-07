@@ -135,23 +135,17 @@
   // Real invoice numbers reserved for this device while it was online (migration 0052).
   // Taken inside one transaction so a crash or a double tap can never hand out the same number twice.
   async function takeReservedNumber() {
-    const db = await openDb();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction("catalog", "readwrite");
-      const st = tx.objectStore("catalog");
-      let num = null;
-      const getBlock = st.get("block");
-      getBlock.onsuccess = () => {
-        const b = getBlock.result;
-        if (!b || !Number(b.to_no)) return;
-        const next = Number(b.next_no || b.from_no || 0);
-        if (!next || next > Number(b.to_no)) return;
-        num = next;
-        st.put({ key: "block", device_code: b.device_code || "A", from_no: Number(b.from_no) || next, to_no: Number(b.to_no), next_no: next + 1 });
-      };
-      tx.oncomplete = () => resolve(num);
-      tx.onerror = () => reject(tx.error);
-    });
+    // The number comes from the block this device reserved from the cloud. The database hands
+    // out each number once, so a double tap or a crash can never print the same number twice.
+    try {
+      const response = await fetch("/api/device/invoice-number", { method: "POST", credentials: "same-origin" });
+      if (!response.ok) return null;
+      const body = await response.json().catch(() => null);
+      const number = body && Number(body.invoice_number);
+      return number ? number : null;
+    } catch {
+      return null;
+    }
   }
 
   const money = (n) => Number(n || 0).toFixed(2) + " ج.م";

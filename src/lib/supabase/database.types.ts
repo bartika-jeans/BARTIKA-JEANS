@@ -1756,6 +1756,7 @@ export type Database = {
         Args: {
           p_customer_phone?: string
           p_discount_percent?: number
+          p_device_code?: string | null
           p_idempotency_key: string
           p_invoice_number?: number
           p_items: Json

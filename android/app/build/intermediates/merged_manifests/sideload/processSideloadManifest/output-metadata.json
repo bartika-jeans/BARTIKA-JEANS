@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 10909,
-      "versionName": "1.9.9",
+      "versionCode": 10912,
+      "versionName": "1.9.12",
       "outputFile": "AndroidManifest.xml"
     }
   ],

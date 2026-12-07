@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readDeviceCode, readInvoiceBlock, type InvoiceBlock } from "@/lib/offline-pos";
+type InvoiceBlock = { device_code: string; from_no: number; to_no: number; next_no: number };
 
 /**
  * The reserved invoice numbers on this device, so "why am I being asked to connect"
@@ -15,10 +15,11 @@ export function InvoiceBlockStatus() {
     let cancelled = false;
     (async () => {
       try {
-        const [current, code] = await Promise.all([readInvoiceBlock(), readDeviceCode()]);
+        const response = await fetch("/api/device/invoice-number", { credentials: "same-origin" });
+        const current = response.ok ? ((await response.json()) as InvoiceBlock | null) : null;
         if (!cancelled) {
           setBlock(current);
-          setDevice(code);
+          setDevice(current?.device_code || "");
         }
       } catch {
         // The status line is informational; never break settings because of it.

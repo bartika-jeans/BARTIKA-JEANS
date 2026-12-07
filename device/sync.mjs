@@ -178,12 +178,46 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
     return { pushed: applied.length, pending: await pendingCount(), online: true };
   }
 
+  // The block of invoice numbers this till prints comes from the cloud, so every till in the
+  // shop draws from one sequence. Top up while there is still runway; the till never waits.
+  async function ensureInvoiceBlock() {
+    try {
+      const r = await db.query(
+        "select from_no, to_no, next_no from public.invoice_number_blocks where next_no <= to_no order by created_at desc, id desc limit 1",
+      );
+      const row = r.rows[0];
+      const left = row ? Number(row.to_no) - Number(row.next_no) + 1 : 0;
+      if (left > 100) return;
+      const code = installId(dataDir).replace(/-/g, "").slice(0, 20);
+      const res = await fetch(`${config.url}/api/device/invoice-block`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-device-token": config.token },
+        body: JSON.stringify({ device_code: code, size: 500 }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) {
+        log(`invoice block not reserved: cloud answered ${res.status}`);
+        return;
+      }
+      const block = await res.json().catch(() => null);
+      if (!block || !Number(block.to_no)) return;
+      await db.query(
+        "insert into public.invoice_number_blocks(device_code, from_no, to_no, next_no) values ($1,$2,$3,$4)",
+        [String(block.device_code || code).slice(0, 20), Number(block.from_no), Number(block.to_no), Number(block.next_no)],
+      );
+      log(`invoice block reserved: ${block.from_no}-${block.to_no}`);
+    } catch (e) {
+      log(`invoice block reservation failed: ${e && e.message ? e.message : e}`);
+    }
+  }
+
   async function tick() {
     if (stopped || running) return;
     running = true;
     try {
       if (!config) config = await ensureDeviceToken({ configPath, dataDir, log });
       if (!config || !config.token) return;
+      await ensureInvoiceBlock();
       await pushOnce();
       await db.query(
         "delete from public.device_outbox where synced_at is not null and synced_at < now() - ($1 || ' days')::interval",

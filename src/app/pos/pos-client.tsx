@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
-import { checkoutSale, lookupCustomerByPhone, reserveInvoiceBlock } from "@/app/actions";
+import { checkoutSale, lookupCustomerByPhone } from "@/app/actions";
 import { switchCartVariant, variantAlternatives } from "@/lib/pos-variants";
 import {
   cachePosCatalog,
@@ -224,25 +224,8 @@ export default function POSClient({
 
   syncOfflineQueueRef.current = syncOfflineQueue;
 
-  // Keep a block of real invoice numbers on the device so an offline sale prints its final number.
-  // Without a block (no internet yet, or a non-admin account) sales still work with a temporary number.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        if (!navigator.onLine) return;
-        const current = await readInvoiceBlock();
-        if (current && current.next_no > 0 && current.to_no - current.next_no + 1 > 100) return;
-        const result = await reserveInvoiceBlock(await readDeviceCode(), 500);
-        if (!cancelled && result.ok && result.block) await saveInvoiceBlock(result.block);
-      } catch {
-        // The reserved block is an optimisation only; never block selling because of it.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // The invoice-number block is reserved by the sync worker from the cloud, so every till in
+  // the shop draws from one sequence. The till only consumes it, at the moment of the sale.
 
   const filtered = useMemo(
     () =>

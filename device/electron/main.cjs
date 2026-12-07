@@ -263,6 +263,15 @@ async function startStack() {
 
   // Next.js production server, same process. Packaged uses the standalone build;
   // dev uses next's programmatic API against the repo.
+  // The code this machine reserves invoice blocks under (same value the sync loop sends), so a
+  // sale pushed from this device can be checked against this device's own block.
+  try {
+    const idFile = path.join(dataDir, "install-id.txt");
+    let id = "";
+    try { if (fs.existsSync(idFile)) id = fs.readFileSync(idFile, "utf8").trim(); } catch (_e) { id = ""; }
+    if (!id) { id = require("node:crypto").randomUUID(); fs.writeFileSync(idFile, id, { mode: 0o600 }); }
+    process.env.DEVICE_CODE = id.replace(/-/g, "").slice(0, 20);
+  } catch (_e) { /* unset: create_sale then only checks the number belongs to a shop block */ }
   process.env.DEVICE_LOCAL = "1";
   process.env.PORT = String(NEXT_PORT);
   process.env.HOSTNAME = "127.0.0.1";
