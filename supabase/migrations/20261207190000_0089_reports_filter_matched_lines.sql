@@ -77,8 +77,10 @@ begin
   from public.sales s
   join matched m on m.id = s.id;
 
-  -- Matching lines only: what the filtered products actually sold, with their
-  -- share of the invoice-level discount taken off pro rata by line value.
+  -- Matching lines only: what the filtered products actually sold. Each sale's
+  -- goods value (its total less shipping) is split across its lines by line
+  -- value, so with no filter the matching total equals the invoice total and
+  -- a mixed basket is not counted whole under two styles.
   with matched as (
     select s.id
     from public.sales s
@@ -100,25 +102,30 @@ begin
       )
   ),
   per_sale as (
-    select s.id, s.subtotal, s.discount_amount,
-           sum(i.line_total - coalesce(i.discount_amount, 0)) as line_net,
-           count(*) as line_count
+    select s.id,
+           coalesce(s.total, 0) - coalesce(s.shipping_amount, 0) as base_total,
+           coalesce(sum(i.line_total - coalesce(i.discount_amount, 0)), 0) as all_line_net,
+           coalesce(sum(
+             case when (v_cat is null or pr.category = v_cat)
+                   and (v_type is null or pr.product_type = v_type)
+                   and (v_style is null or pr.style = v_style)
+                  then i.line_total - coalesce(i.discount_amount, 0)
+                  else 0 end), 0) as matched_line_net,
+           count(*) filter (where (v_cat is null or pr.category = v_cat)
+                   and (v_type is null or pr.product_type = v_type)
+                   and (v_style is null or pr.style = v_style)) as matched_lines
     from public.sales s
     join matched m on m.id = s.id
     join public.sale_items i on i.sale_id = s.id
     join public.product_variants v on v.id = i.variant_id
     join public.products pr on pr.id = v.product_id
-    where (v_cat is null or pr.category = v_cat)
-      and (v_type is null or pr.product_type = v_type)
-      and (v_style is null or pr.style = v_style)
-    group by s.id, s.subtotal, s.discount_amount
+    group by s.id, s.total, s.shipping_amount
   )
-  select coalesce(sum(line_count), 0),
+  select coalesce(sum(matched_lines), 0),
          coalesce(sum(
-           case when coalesce(subtotal, 0) > 0
-                then line_net * (1 - coalesce(discount_amount, 0) / subtotal)
-                else line_net
-           end), 0)
+           case when all_line_net > 0
+                then base_total * matched_line_net / all_line_net
+                else 0 end), 0)
   into v_matched_lines, v_matched_total
   from per_sale;
 
