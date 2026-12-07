@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.20 (2026-12-07)
+- Reports: filter by section, trouser type and style, on /reports and on the daily close. The invoice totals stay the cash that came in; beside them the screen now shows what the filtered products actually sold, with their cost and profit, and states the difference so a mixed basket is not read as one style's sales (migration 0089).
+- Reports: the unfiltered numbers are unchanged - verified against the previous function on the live database, field by field.
+- Inventory: search plus section, type and style filters, kept in the link.
+- Reports: explicit from/to dates beside the 7/30/90 presets.
+- Products carry a type and a style, filled for all 16 products in one transaction.
+- Device apps rebuilt from this source.
+
 ## 1.9.19 (2026-12-07)
 - Refusals in products, purchases, shipping, staff, settings, orders, stocktake, the deposit and the credit limit now come back as a message on the form instead of a crash page.
 - Add customer writes the customer file and its credit limit in one database transaction (migration 0087).
