@@ -1,8 +1,0 @@
-com.bartika.jeans.app-pngs-0 /tmp/bjm/android/app/build/generated/res/pngs/sideload
-com.bartika.jeans.app-resValues-1 /tmp/bjm/android/app/build/generated/res/resValues/sideload
-com.bartika.jeans.app-updated_navigation_xml-2 /tmp/bjm/android/app/build/generated/updated_navigation_xml/sideload
-com.bartika.jeans.app-packageSideloadResources-3 /tmp/bjm/android/app/build/intermediates/incremental/sideload/packageSideloadResources/merged.dir
-com.bartika.jeans.app-packageSideloadResources-4 /tmp/bjm/android/app/build/intermediates/incremental/sideload/packageSideloadResources/stripped.dir
-com.bartika.jeans.app-sideload-5 /tmp/bjm/android/app/build/intermediates/merged_res/sideload/mergeSideloadResources
-com.bartika.jeans.app-main-6 /tmp/bjm/android/app/src/main/res
-com.bartika.jeans.app-sideload-7 /tmp/bjm/android/app/src/sideload/res

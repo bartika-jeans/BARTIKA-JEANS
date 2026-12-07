@@ -21,3 +21,9 @@ device/bin/
 .device-fresh/
 .device-seedtest/
 FIRST-LOGIN.txt
+
+# Android build outputs and caches (never commit)
+android/.gradle/
+android/build/
+android/app/build/
+.gradle/

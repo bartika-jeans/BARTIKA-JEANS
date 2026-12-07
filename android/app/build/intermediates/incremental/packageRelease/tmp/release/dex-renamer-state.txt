@@ -1,4 +1,0 @@
-#Mon Dec 07 06:30:10 EET 2026
-base.0=/tmp/bjm/android/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
-renamed.0=classes.dex
-path.0=classes.dex
