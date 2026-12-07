@@ -2,6 +2,12 @@ import Link from "next/link";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
+import {
+  isSaleFilterActive,
+  readSaleFilter,
+  resolveFilteredSaleIds,
+  saleFilterOptions,
+} from "@/lib/sale-filter";
 import { PrintButton } from "./print-button";
 import { SavePanel } from "./save-panel";
 
@@ -11,29 +17,56 @@ const methodNames: Record<string, string> = { cash: "كاش", instapay: "InstaPa
 export default async function DailyReport({
   searchParams,
 }: {
-  searchParams: Promise<{ day?: string }>;
+  searchParams: Promise<{ day?: string; category?: string; type?: string; style?: string }>;
 }) {
   const { supabase, user, profile } = await requirePermission("reports.read");
   const q = await searchParams;
   const day = isValidDay(q.day) ? q.day : cairoToday();
   const { from, to } = cairoDayRange(day);
   const canReadExpenses = await hasPermission(supabase, profile.role, "expenses.read");
+  const filter = readSaleFilter(q);
+  const filterActive = isSaleFilterActive(filter);
+  const options = await saleFilterOptions(supabase);
+  const matchedSaleIds = await resolveFilteredSaleIds(supabase, filter);
+  // An empty match set must yield no sales, not every sale.
+  const saleIdScope =
+    matchedSaleIds && matchedSaleIds.length === 0
+      ? ["00000000-0000-0000-0000-000000000000"]
+      : matchedSaleIds;
 
   const [sales, pays, exp, setl] = await Promise.all([
-    supabase
-      .from("sales")
-      .select("id,total,paid,due,discount_amount,status")
-      .neq("status", "void")
-      .gte("created_at", from)
-      .lt("created_at", to)
-      .limit(5000),
-    supabase
-      .from("payments")
-      .select("method,amount,sales!inner(status)")
-      .neq("sales.status", "void")
-      .gte("created_at", from)
-      .lt("created_at", to)
-      .limit(10000),
+    (saleIdScope
+      ? supabase
+          .from("sales")
+          .select("id,total,paid,due,discount_amount,status")
+          .neq("status", "void")
+          .gte("created_at", from)
+          .lt("created_at", to)
+          .in("id", saleIdScope)
+          .limit(5000)
+      : supabase
+          .from("sales")
+          .select("id,total,paid,due,discount_amount,status")
+          .neq("status", "void")
+          .gte("created_at", from)
+          .lt("created_at", to)
+          .limit(5000)),
+    (saleIdScope
+      ? supabase
+          .from("payments")
+          .select("method,amount,sales!inner(status)")
+          .neq("sales.status", "void")
+          .gte("created_at", from)
+          .lt("created_at", to)
+          .in("sale_id", saleIdScope)
+          .limit(10000)
+      : supabase
+          .from("payments")
+          .select("method,amount,sales!inner(status)")
+          .neq("sales.status", "void")
+          .gte("created_at", from)
+          .lt("created_at", to)
+          .limit(10000)),
     canReadExpenses
       ? supabase
           .from("expenses")
@@ -89,17 +122,58 @@ export default async function DailyReport({
     <Shell user={user.email || ""} role={profile.role}>
       <div className="no-print mb-5 flex flex-wrap items-end gap-3">
         <h2 className="text-2xl font-black">ملخص إغلاق اليوم (Z)</h2>
-        <form className="flex items-end gap-2" method="get">
+        <form className="flex flex-wrap items-end gap-2" method="get">
           <input className="field" type="date" name="day" defaultValue={day} />
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="muted">القسم</span>
+            <select name="category" defaultValue={filter.category} className="field">
+              <option value="">كل الأقسام</option>
+              {options.categories.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="muted">النوع</span>
+            <select name="type" defaultValue={filter.type} className="field">
+              <option value="">كل الأنواع</option>
+              {options.types.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="muted">الستايل</span>
+            <select name="style" defaultValue={filter.style} className="field">
+              <option value="">كل الستايلات</option>
+              {options.styles.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </label>
           <button className="btn btn-gold">عرض</button>
         </form>
         <PrintButton />
         <Link className="btn" href="/reports">التقارير</Link>
       </div>
       {profile.role === "admin" ? <SavePanel day={day} /> : null}
+      {filterActive ? (
+        <p className="panel mx-auto mb-3 max-w-md p-3 text-xs">
+          الأرقام محسوبة على الفواتير اللي فيها منتجات من الفلتر المختار
+          {filter.category ? ` · القسم: ${filter.category}` : ""}
+          {filter.type ? ` · النوع: ${filter.type}` : ""}
+          {filter.style ? ` · الستايل: ${filter.style}` : ""}
+          . المصروفات كلها لليوم، مش مربوطة بالفلتر.
+        </p>
+      ) : null}
       <div id="bartika-z-print" className="panel mx-auto max-w-md p-5">
         <h3 className="mb-1 text-center text-lg font-black">بارتيكا جينز</h3>
         <p className="muted mb-3 text-center text-sm">إغلاق يوم {day}</p>
+        {filterActive ? (
+          <p className="muted mb-2 text-center text-xs">
+            فلتر: {[filter.category, filter.type, filter.style].filter(Boolean).join(" / ")}
+          </p>
+        ) : null}
         {line("عدد الفواتير", String(rows.length))}
         {line("إجمالي المبيعات", money(sum("total")), true)}
         {line("إجمالي الخصومات", money(sum("discount_amount")))}

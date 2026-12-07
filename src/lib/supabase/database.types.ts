@@ -944,6 +944,8 @@ export type Database = {
       products: {
         Row: {
           category: string
+          product_type: string | null
+          style: string | null
           created_at: string
           description: string | null
           description_en: string | null
@@ -959,6 +961,8 @@ export type Database = {
         }
         Insert: {
           category?: string
+          product_type?: string | null
+          style?: string | null
           created_at?: string
           description?: string | null
           description_en?: string | null
@@ -974,6 +978,8 @@ export type Database = {
         }
         Update: {
           category?: string
+          product_type?: string | null
+          style?: string | null
           created_at?: string
           description?: string | null
           description_en?: string | null
@@ -1820,11 +1826,23 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      get_financial_report_filtered: {
+        Args: {
+          p_from: string
+          p_to: string
+          p_category?: string | null
+          p_type?: string | null
+          p_style?: string | null
+        }
+        Returns: Json
+      }
       get_public_catalog: {
         Args: never
         Returns: {
           availability: string
           category: string
+          product_type: string | null
+          style: string | null
           color: string | null
           image_url: string | null
           product_id: string
