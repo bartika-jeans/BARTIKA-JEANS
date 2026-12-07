@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { updateCustomerCreditLimit } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
 import { CustomerCollectionForm } from "../customer-collection-form";
 
 export default async function CustomerDetail({
@@ -140,7 +141,11 @@ export default async function CustomerDetail({
       </section>
 
       {isAdmin ? (
-        <form action={updateCustomerCreditLimit} className="panel mb-5 flex flex-wrap items-end gap-3 p-5">
+        <ActionForm
+          action={updateCustomerCreditLimit}
+          successMessage="تم حفظ حد الائتمان"
+          className="panel mb-5 flex flex-wrap items-end gap-3 p-5"
+        >
           <input type="hidden" name="customer_id" value={id} />
           <label className="min-w-56 flex-1 text-sm font-bold">
             تعديل حد الائتمان (ج.م)
@@ -159,7 +164,7 @@ export default async function CustomerDetail({
           <p className="muted w-full text-xs">
             لا يمكن خفض الحد إلى أقل من الرصيد المستحق الحالي.
           </p>
-        </form>
+        </ActionForm>
       ) : null}
 
       <section className="panel table-wrap p-4">

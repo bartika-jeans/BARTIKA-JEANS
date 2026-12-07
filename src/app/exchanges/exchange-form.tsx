@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { processSaleExchange } from "@/app/actions";
+import { initialActionState } from "@/lib/action-result";
 
 type SaleItemOption = {
   id: string;
@@ -117,6 +118,8 @@ export function ExchangeForm({
     reason.trim().length >= 4 &&
     settlementValid;
 
+  const [state, formAction, pending] = useActionState(processSaleExchange, initialActionState);
+
   function updateLine(id: string, patch: Partial<ExchangeLine>) {
     setLines((current) =>
       current.map((line) => (line.id === id ? { ...line, ...patch } : line)),
@@ -143,7 +146,7 @@ export function ExchangeForm({
   );
 
   return (
-    <form action={processSaleExchange} className="panel space-y-4 p-5">
+    <form action={formAction} className="panel space-y-4 p-5">
       <input type="hidden" name="original_sale_id" value={saleId} />
       <input type="hidden" name="invoice_number" value={invoiceNumber} />
       <input type="hidden" name="items_json" value={itemsJson} />
@@ -368,7 +371,15 @@ export function ExchangeForm({
         </p>
       )}
 
-      <button className="btn btn-primary w-full sm:w-auto" disabled={!ready}>
+      {state.message ? (
+        <p
+          role="alert"
+          className="w-full rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-800"
+        >
+          {state.message}
+        </p>
+      ) : null}
+      <button className="btn btn-primary w-full sm:w-auto" disabled={!ready || pending}>
         اعتماد الاستبدال وتحديث المخزون
       </button>
       <p className="muted text-xs">

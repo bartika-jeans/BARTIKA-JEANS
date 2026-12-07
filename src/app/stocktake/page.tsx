@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { startStocktake } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
 
 export default async function Stocktake() {
   const { supabase, user, profile } = await requirePermission("stocktake.read");
@@ -19,10 +20,10 @@ export default async function Stocktake() {
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 className="text-2xl font-black">الجرد الفعلي</h2>
         {isAdmin ? (
-          <form action={startStocktake} className="flex gap-2">
+          <ActionForm action={startStocktake} className="flex gap-2">
             <input className="field" name="notes" placeholder="ملاحظات الجرد" />
             <button className="btn btn-primary whitespace-nowrap">بدء جلسة جرد</button>
-          </form>
+          </ActionForm>
         ) : (
           <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
             عرض فقط — إنشاء واعتماد الجرد للأدمن

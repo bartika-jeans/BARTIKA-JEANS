@@ -1,4 +1,5 @@
-import { randomUUID } from "crypto";
+import { ActionForm } from "@/components/action-form";
+import { IdempotencyKeyField } from "@/components/idempotency-key";
 import { collectSaleDue } from "@/app/actions";
 
 export function CustomerCollectionForm({
@@ -8,12 +9,13 @@ export function CustomerCollectionForm({
   saleId: string;
   due: number;
 }) {
-  const idempotencyKey = randomUUID();
-
   return (
-    <form action={collectSaleDue} className="mt-3 grid min-w-[18rem] gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
+    <ActionForm
+      action={collectSaleDue}
+      successMessage="تم تحصيل المبلغ"
+      className="mt-3 grid min-w-[18rem] gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
       <input type="hidden" name="sale_id" value={saleId} />
-      <input type="hidden" name="idempotency_key" value={idempotencyKey} />
+      <IdempotencyKeyField />
       <label className="text-xs font-bold">
         المبلغ (ج.م)
         <input
@@ -42,6 +44,6 @@ export function CustomerCollectionForm({
       <div className="flex items-end">
         <button className="btn btn-primary w-full">تحصيل الرصيد</button>
       </div>
-    </form>
+    </ActionForm>
   );
 }

@@ -56,6 +56,11 @@ export function DepositForm({
         try {
           const ext = receipt.type === "image/png" ? "png" : receipt.type === "image/webp" ? "webp" : "jpg";
           const signed = await signDepositProofUpload(idempotencyKey, ext);
+          if (!signed.ok) {
+            setNote("");
+            setError(signed.message);
+            return;
+          }
           const body = new FormData();
           for (const [key, value] of Object.entries(signed.params)) body.append(key, value);
           body.append("api_key", signed.apiKey);

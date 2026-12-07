@@ -437,51 +437,58 @@ const exchangeItemInputSchema = z.object({
   replacement_variant_id: z.union([z.string().uuid(), z.literal("")]),
 });
 
-export async function processSaleExchange(formData: FormData) {
+export async function processSaleExchange(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const { supabase, profile } = await requireUser();
   if (profile.role !== "admin" && profile.role !== "seller") {
-    throw new Error("تنفيذ الاستبدال متاح للأدمن والبائعين فقط");
+    return actionFail("تنفيذ الاستبدال متاح للأدمن والبائعين فقط");
   }
 
   const originalSaleId = String(formData.get("original_sale_id") || "");
   const invoiceNumber = String(formData.get("invoice_number") || "");
   const reason = String(formData.get("reason") || "").trim();
-  const exchangeType = z.enum(["voluntary", "defect", "nonconforming"]).parse(
+  const parsedType = z.enum(["voluntary", "defect", "nonconforming"]).safeParse(
     String(formData.get("exchange_type") || "voluntary"),
   );
+  if (!parsedType.success) return actionFail("نوع الاستبدال غير صحيح");
+  const exchangeType = parsedType.data;
   const rawItems = String(formData.get("items_json") || "");
   const settlementMethodValue = String(formData.get("settlement_method") || "");
   const settlementReference = String(formData.get("settlement_reference") || "").trim();
 
   if (!z.string().uuid().safeParse(originalSaleId).success) {
-    throw new Error("الفاتورة الأصلية غير صحيحة");
+    return actionFail("الفاتورة الأصلية غير صحيحة");
   }
   if (reason.length < 4 || reason.length > 500) {
-    throw new Error("اكتب سبب الاستبدال بصورة صحيحة");
+    return actionFail("اكتب سبب الاستبدال بصورة صحيحة");
   }
 
   let decodedItems: unknown;
   try {
     decodedItems = JSON.parse(rawItems);
   } catch {
-    throw new Error("تفاصيل أصناف الاستبدال غير صالحة");
+    return actionFail("تفاصيل أصناف الاستبدال غير صالحة");
   }
 
   const parsedItems = z.array(exchangeItemInputSchema).min(1).max(50).safeParse(decodedItems);
   if (!parsedItems.success) {
-    throw new Error("راجع القطع المرتجعة والكميات والبدائل");
+    return actionFail("راجع القطع المرتجعة والكميات والبدائل");
   }
 
   if (new Set(parsedItems.data.map((item) => item.sale_item_id)).size !== parsedItems.data.length) {
-    throw new Error("لا تكرر بند الفاتورة نفسه؛ اجمع الكمية في سطر واحد");
+    return actionFail("لا تكرر بند الفاتورة نفسه؛ اجمع الكمية في سطر واحد");
   }
 
-  const settlementMethod = settlementMethodValue
-    ? z.enum(["cash", "instapay", "visa"]).parse(settlementMethodValue)
+  const parsedSettlement = settlementMethodValue
+    ? z.enum(["cash", "instapay", "visa"]).safeParse(settlementMethodValue)
     : null;
+  if (parsedSettlement && !parsedSettlement.success) return actionFail("طريقة التسوية غير صحيحة");
+  const settlementMethod = parsedSettlement ? parsedSettlement.data : null;
 
   if (settlementMethod && settlementMethod !== "cash" && settlementReference.length < 3) {
-    throw new Error("أدخل مرجع التحويل أو الفيزا لتوثيق التسوية");
+    return actionFail("أدخل مرجع التحويل أو الفيزا لتوثيق التسوية");
   }
 
   const { error } = await supabase.rpc("process_sale_exchange", {
@@ -492,7 +499,7 @@ export async function processSaleExchange(formData: FormData) {
     p_settlement_method: settlementMethod ?? undefined,
     p_settlement_reference: settlementReference || undefined,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/exchanges");
   revalidatePath("/inventory");
@@ -512,10 +519,13 @@ const customerInputSchema = z.object({
   credit_limit: z.coerce.number().finite().min(0).max(100000000),
 });
 
-export async function addCustomer(formData: FormData) {
+export async function addCustomer(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const parsed = customerInputSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) throw new Error("راجع بيانات العميل وحد الائتمان");
+  if (!parsed.success) return actionFail("راجع بيانات العميل وحد الائتمان");
 
   const values = parsed.data;
   const { data: customer, error } = await supabase
@@ -530,7 +540,7 @@ export async function addCustomer(formData: FormData) {
     .select("id")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   const { error: creditError } = await supabase
     .from("customer_credit_accounts")
@@ -538,21 +548,25 @@ export async function addCustomer(formData: FormData) {
       customer_id: customer.id,
       credit_limit: values.credit_limit,
     });
-  if (creditError) throw new Error(creditError.message);
+  if (creditError) return actionFail(dbMessage(creditError));
 
   revalidatePath("/customers");
+  return actionOk();
 }
 
-export async function updateCustomerCreditLimit(formData: FormData) {
+export async function updateCustomerCreditLimit(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const customerId = String(formData.get("customer_id") || "");
   const creditLimit = Number(formData.get("credit_limit"));
 
   if (!z.string().uuid().safeParse(customerId).success) {
-    throw new Error("ملف العميل غير صحيح");
+    return actionFail("ملف العميل غير صحيح");
   }
   if (!Number.isFinite(creditLimit) || creditLimit < 0 || creditLimit > 100000000) {
-    throw new Error("حد الائتمان غير صحيح");
+    return actionFail("حد الائتمان غير صحيح");
   }
 
   const { data: dueRows, error: dueError } = await supabase
@@ -560,14 +574,14 @@ export async function updateCustomerCreditLimit(formData: FormData) {
     .select("due")
     .eq("customer_id", customerId)
     .eq("status", "completed");
-  if (dueError) throw new Error(dueError.message);
+  if (dueError) return actionFail(dbMessage(dueError));
 
   const outstanding = (dueRows || []).reduce(
     (sum, sale) => sum + Number(sale.due),
     0,
   );
   if (creditLimit < outstanding) {
-    throw new Error(
+    return actionFail(
       "لا يمكن خفض حد الائتمان عن الرصيد المستحق الحالي: " +
         outstanding.toFixed(2) +
         " ج.م",
@@ -580,37 +594,43 @@ export async function updateCustomerCreditLimit(formData: FormData) {
       customer_id: customerId,
       credit_limit: creditLimit,
     });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/customers");
   revalidatePath("/customers/" + customerId);
+  return actionOk();
 }
 
-export async function collectSaleDue(formData: FormData) {
+export async function collectSaleDue(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const { supabase, profile } = await requireUser();
   if (profile.role !== "admin" && profile.role !== "seller") {
-    throw new Error("تحصيل الأرصدة متاح للأدمن والبائعين فقط");
+    return actionFail("تحصيل الأرصدة متاح للأدمن والبائعين فقط");
   }
 
   const saleId = String(formData.get("sale_id") || "");
   const amount = Number(formData.get("amount"));
-  const method = z.enum(["cash", "instapay", "visa"]).parse(
+  const parsedMethod = z.enum(["cash", "instapay", "visa"]).safeParse(
     String(formData.get("method") || ""),
   );
+  if (!parsedMethod.success) return actionFail("طريقة التحصيل غير صحيحة");
+  const method = parsedMethod.data;
   const reference = String(formData.get("reference") || "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") || "");
 
   if (!z.string().uuid().safeParse(saleId).success) {
-    throw new Error("الفاتورة غير صحيحة");
+    return actionFail("الفاتورة غير صحيحة");
   }
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error("مبلغ التحصيل غير صحيح");
+    return actionFail("مبلغ التحصيل غير صحيح");
   }
   if (!z.string().uuid().safeParse(idempotencyKey).success) {
-    throw new Error("معرّف التحصيل غير صالح؛ حدّث الصفحة وأعد المحاولة");
+    return actionFail("معرّف التحصيل غير صالح؛ حدّث الصفحة وأعد المحاولة");
   }
   if (method !== "cash" && reference.length < 3) {
-    throw new Error("مرجع التحويل أو الفيزا مطلوب");
+    return actionFail("مرجع التحويل أو الفيزا مطلوب");
   }
 
   const { error } = await supabase.rpc("collect_sale_due", {
@@ -620,12 +640,13 @@ export async function collectSaleDue(formData: FormData) {
     p_reference: reference,
     p_idempotency_key: idempotencyKey,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/customers");
   revalidatePath("/invoices");
   revalidatePath("/cash");
   revalidatePath("/reports");
+  return actionOk();
 }
 
 export async function recordSupplierPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -798,10 +819,29 @@ export async function createOnlineOrder(formData: FormData) {
  * The file goes from the customer's browser straight to Cloudinary as a private
  * (authenticated) asset; the server only signs the exact public id for this order.
  */
-export async function signDepositProofUpload(orderKey: string, ext: string) {
+export type DepositProofUpload =
+  | {
+      ok: true;
+      cloudName: string;
+      apiKey: string;
+      timestamp: string;
+      publicId: string;
+      signature: string;
+      params: Record<string, string>;
+    }
+  | { ok: false; message: string };
+
+export async function signDepositProofUpload(
+  orderKey: string,
+  ext: string,
+): Promise<DepositProofUpload> {
   const env = cloudinaryEnv();
-  if (!env) throw new Error("رفع الصور غير مهيأ على السيرفر؛ أدخل رقم التحويل فقط");
-  if (!z.string().uuid().safeParse(orderKey).success) throw new Error("رابط الطلب غير صالح");
+  if (!env) {
+    return { ok: false, message: "رفع الصور غير مهيأ على السيرفر؛ أدخل رقم التحويل فقط" };
+  }
+  if (!z.string().uuid().safeParse(orderKey).success) {
+    return { ok: false, message: "رابط الطلب غير صالح" };
+  }
   const clean = ext === "png" ? "png" : ext === "webp" ? "webp" : "jpg";
   const publicId = `${PROOFS_FOLDER}/deposit-${orderKey}.${clean}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -811,7 +851,7 @@ export async function signDepositProofUpload(orderKey: string, ext: string) {
     folderMode: env.folderMode,
     folder: PROOFS_FOLDER,
   });
-  return { cloudName: env.cloudName, apiKey: env.apiKey, timestamp, publicId, signature, params };
+  return { ok: true, cloudName: env.cloudName, apiKey: env.apiKey, timestamp, publicId, signature, params };
 }
 
 export async function submitOnlineOrderDeposit(
@@ -1056,12 +1096,15 @@ export async function recordOnlineOrderRefund(_prev: ActionState, formData: Form
   return actionOk();
 }
 
-export async function startStocktake(formData: FormData) {
+export async function startStocktake(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.rpc("start_stocktake", {
     p_notes: String(formData.get("notes") || ""),
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   redirect("/stocktake/" + data);
 }
 

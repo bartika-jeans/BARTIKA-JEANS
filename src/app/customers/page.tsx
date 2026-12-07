@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { addCustomer } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
 
 type SearchParams = { q?: string };
 
@@ -63,7 +64,11 @@ export default async function Customers({
       </div>
 
       {isAdmin ? (
-        <form action={addCustomer} className="panel mb-5 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ActionForm
+          action={addCustomer}
+          successMessage="تم حفظ ملف العميل"
+          className="panel mb-5 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3"
+        >
           <h3 className="font-black sm:col-span-2 xl:col-span-3">إضافة ملف عميل جديد</h3>
           <input className="field" name="name" placeholder="اسم العميل" required minLength={2} maxLength={160} />
           <input className="field" name="phone" placeholder="رقم الهاتف" type="tel" dir="ltr" maxLength={30} />
@@ -75,7 +80,7 @@ export default async function Customers({
             <input className="field mt-1" name="credit_limit" type="number" min="0" max="100000000" step="0.01" defaultValue="0" required />
           </label>
           <button className="btn btn-primary sm:col-span-2 xl:col-span-3">حفظ ملف العميل</button>
-        </form>
+        </ActionForm>
       ) : null}
 
       <div className="panel table-wrap p-4">
