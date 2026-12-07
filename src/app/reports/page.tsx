@@ -16,6 +16,13 @@ type ReportJson = {
   gross_profit?: number | null;
   expenses_total?: number | null;
   net_profit?: number | null;
+  filter_active?: boolean | null;
+  matched_items_count?: number | null;
+  matched_total?: number | null;
+  matched_cogs_total?: number | null;
+  matched_cogs_complete?: boolean | null;
+  matched_cost_snapshot_missing_items?: number | null;
+  matched_gross_profit?: number | null;
 };
 
 const money = (value: number) =>
@@ -140,6 +147,16 @@ export default async function Reports({
   const paidTotal = Number(raw.paid_total || 0);
   const dueTotal = Number(raw.due_total || 0);
   const discountTotal = Number(raw.discount_total || 0);
+  const matchedItems = Number(raw.matched_items_count || 0);
+  const matchedTotal = Number(raw.matched_total || 0);
+  const matchedCogs = raw.matched_cogs_total === null || raw.matched_cogs_total === undefined
+    ? null
+    : Number(raw.matched_cogs_total);
+  const matchedGross = raw.matched_gross_profit === null || raw.matched_gross_profit === undefined
+    ? null
+    : Number(raw.matched_gross_profit);
+  const matchedCostMissing = Number(raw.matched_cost_snapshot_missing_items || 0);
+  const matchedDifference = salesTotal - matchedTotal;
   const canSeeProfit = profile.role === "admin" && raw.is_admin === true;
   const canShowProfit = canSeeProfit && raw.cogs_complete === true;
   const missingCostSnapshots = Number(raw.cost_snapshot_missing_items || 0);
@@ -218,10 +235,48 @@ export default async function Reports({
             {salesCount.toLocaleString("ar-EG")}
           </b>
         </div>
-        {metric("إجمالي المبيعات بعد الخصم", salesTotal)}
+        {metric(
+          isFiltered ? "إجمالي الفواتير المطابقة (كاش الفواتير كاملة)" : "إجمالي المبيعات بعد الخصم",
+          salesTotal,
+          isFiltered ? "ده كاش الفواتير اللي فيها بند واحد على الأقل من الفلتر، بالفاتورة كاملة" : undefined,
+        )}
         {metric("المبالغ المحصلة", paidTotal)}
         {metric("المتبقي على العملاء", dueTotal)}
       </div>
+
+      {isFiltered ? (
+        <div className="mt-5">
+          <h3 className="mb-2 text-lg font-black">بنود الفلتر: اللي المنتجات المختارة باعته فعلاً</h3>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="panel p-5">
+              <p className="muted text-sm">عدد البنود المطابقة</p>
+              <b className="mt-3 block text-2xl font-black text-emerald-950">
+                {matchedItems.toLocaleString("ar-EG")}
+              </b>
+            </div>
+            {metric("قيمة بنود الفلتر", matchedTotal, "بنود المنتجات المختارة بس، بعد خصم سطرها ونصيبها من خصم الفاتورة")}
+            {canSeeProfit && matchedCogs !== null ? metric("تكلفة بنود الفلتر", matchedCogs) : null}
+            {canSeeProfit && matchedGross !== null ? metric("ربح بنود الفلتر", matchedGross) : null}
+          </div>
+          {canSeeProfit && matchedCogs === null && matchedCostMissing > 0 ? (
+            <p className="muted mt-2 text-xs">
+              فيه {matchedCostMissing.toLocaleString("ar-EG")} بند مطابق من غير لقطة تكلفة، فتكلفة وربح البنود مخفيين
+              بدل ما يتحسبوا بصفر.
+            </p>
+          ) : null}
+          {Math.abs(matchedDifference) >= 0.01 ? (
+            <p className="panel mt-3 p-4 text-sm">
+              الفرق بين إجمالي الفواتير ({money(salesTotal)}) وقيمة بنود الفلتر ({money(matchedTotal)}) ={" "}
+              <b>{money(matchedDifference)}</b>. الفرق ده كاش فواتير فيها بنود تانية مش من الفلتر، فما ينفعش تقرأه
+              على إنه مبيعات الستايل ده.
+            </p>
+          ) : (
+            <p className="muted mt-2 text-xs">
+              إجمالي الفواتير وقيمة بنود الفلتر متساويين هنا، يعني كل الفواتير في الفترة كل بنودها من الفلتر.
+            </p>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {metric("إجمالي الخصومات", discountTotal)}

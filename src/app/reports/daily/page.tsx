@@ -89,6 +89,35 @@ export default async function DailyReport({
   }
 
   const rows = sales.data || [];
+  const matchedReport = filterActive
+    ? await supabase.rpc("get_financial_report_filtered", {
+        p_from: from,
+        p_to: to,
+        p_category: filter.category || null,
+        p_type: filter.type || null,
+        p_style: filter.style || null,
+      })
+    : null;
+  if (matchedReport?.error) throw new Error(matchedReport.error.message);
+  const matchedJson = (matchedReport?.data || null) as {
+    matched_items_count?: number | null;
+    matched_total?: number | null;
+    matched_cogs_total?: number | null;
+    matched_gross_profit?: number | null;
+    matched_cost_snapshot_missing_items?: number | null;
+  } | null;
+  const matchedItems = Number(matchedJson?.matched_items_count || 0);
+  const matchedTotal = Number(matchedJson?.matched_total || 0);
+  const matchedCogs =
+    matchedJson?.matched_cogs_total === null || matchedJson?.matched_cogs_total === undefined
+      ? null
+      : Number(matchedJson.matched_cogs_total);
+  const matchedGross =
+    matchedJson?.matched_gross_profit === null || matchedJson?.matched_gross_profit === undefined
+      ? null
+      : Number(matchedJson.matched_gross_profit);
+  const matchedCostMissing = Number(matchedJson?.matched_cost_snapshot_missing_items || 0);
+  const invoiceTotal = (sales.data || []).reduce((a, r) => a + Number(r.total || 0), 0);
   const sum = (k: "total" | "paid" | "due" | "discount_amount") =>
     rows.reduce((a, r) => a + Number(r[k] || 0), 0);
   const byMethod: Record<string, number> = {};
@@ -175,7 +204,21 @@ export default async function DailyReport({
           </p>
         ) : null}
         {line("عدد الفواتير", String(rows.length))}
-        {line("إجمالي المبيعات", money(sum("total")), true)}
+        {line(filterActive ? "إجمالي الفواتير (كاش الفواتير كاملة)" : "إجمالي المبيعات", money(sum("total")), true)}
+        {filterActive ? line("منها بنود الفلتر", money(matchedTotal), true) : null}
+        {filterActive ? line("عدد بنود الفلتر", String(matchedItems)) : null}
+        {filterActive && profile.role === "admin" && matchedCogs !== null
+          ? line("تكلفة بنود الفلتر", money(matchedCogs))
+          : null}
+        {filterActive && profile.role === "admin" && matchedGross !== null
+          ? line("ربح بنود الفلتر", money(matchedGross))
+          : null}
+        {filterActive && Math.abs(invoiceTotal - matchedTotal) >= 0.01
+          ? line("بنود مش من الفلتر", money(invoiceTotal - matchedTotal))
+          : null}
+        {filterActive && profile.role === "admin" && matchedCogs === null && matchedCostMissing > 0
+          ? line("تكلفة بنود الفلتر", "مخفية: فيه بنود من غير لقطة تكلفة")
+          : null}
         {line("إجمالي الخصومات", money(sum("discount_amount")))}
         {line("المدفوع", money(sum("paid")))}
         {line("المتبقي (آجل)", money(sum("due")))}
