@@ -1738,6 +1738,10 @@ export type Database = {
         }
         Returns: Json
       }
+      set_customer_credit_limit: {
+        Args: { p_customer_id: string; p_credit_limit: number }
+        Returns: number
+      }
       create_customer: {
         Args: {
           p_address?: string | null

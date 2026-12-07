@@ -559,31 +559,12 @@ export async function updateCustomerCreditLimit(
     return actionFail("حد الائتمان غير صحيح");
   }
 
-  const { data: dueRows, error: dueError } = await supabase
-    .from("sales")
-    .select("due")
-    .eq("customer_id", customerId)
-    .eq("status", "completed");
-  if (dueError) return actionFail(dbMessage(dueError));
-
-  const outstanding = (dueRows || []).reduce(
-    (sum, sale) => sum + Number(sale.due),
-    0,
-  );
-  if (creditLimit < outstanding) {
-    return actionFail(
-      "لا يمكن خفض حد الائتمان عن الرصيد المستحق الحالي: " +
-        outstanding.toFixed(2) +
-        " ج.م",
-    );
-  }
-
-  const { error } = await supabase
-    .from("customer_credit_accounts")
-    .upsert({
-      customer_id: customerId,
-      credit_limit: creditLimit,
-    });
+  // One call: the balance check and the write share a transaction and a row lock, so a sale
+  // cannot move the outstanding balance between them.
+  const { error } = await supabase.rpc("set_customer_credit_limit", {
+    p_customer_id: customerId,
+    p_credit_limit: creditLimit,
+  });
   if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/customers");
