@@ -1,12 +1,17 @@
 # Changelog
 
 ## 1.9.17 (2026-12-07)
+- Invoice numbers on the device now come from a block the device reserves from the cloud with its own credential: 500 numbers, stored in the device database, spent one at a time by the till, so a number prints once and never changes. The cloud refuses a number outside this device's own block and a number already used; nothing is renumbered. When the block runs out the sale does not complete with a temporary number.
+- The service worker served the till page cache-first, so a device kept the old till code after an update. Cache version bumped.
+- The offline reference accepts any digit count (OFF-4): the shop's sequence is at 3, so the first block starts single-digit.
+- create_sale refuses a sale from an account that is not an active admin or seller, so the device writing straight to its own database runs the same check as the API path.
+- Verified on the packaged app: two independent devices reserved 1-500 and 501-1000 from one stand-in cloud, each sold offline and printed its own number, sync in reverse order was accepted, a replay returned the same sale, and a number from another device's block and an already-used number were both refused.
 - The database process no longer collides with itself. PostgREST keeps prepared statements on its session; the bundled Postgres (PGlite) runs several queries on one shared session, so a second query with the same statement name failed with `42P05 prepared statement "0" already exists` and the app died after the login screen. The app now writes `db-prepared-statements = false` into postgrest.conf.
 - "cannot execute UPDATE in a read-only transaction" on the sync-state write is handled: a query that comes back aborted (`25P02`) or read-only (`25006`) gets one `rollback` and one retry, so the shared session recovers instead of failing the write.
 - The startup log no longer carries the harmless `WARNING: there is no transaction in progress` line.
 - Verified on the packaged build with the network cut: window 1366x820, login reaches /dashboard, all 17 routes render, /shop redirects to /dashboard, a sale records through `create_sale` (HTTP 200, invoice 335), the conf file the app writes contains `db-prepared-statements = false`, and the postgrest log shows the schema cache loading with no 42P05 and no read-only error. Restart offline reaches the dashboard again.
 - Still open, found in this round: a sale recorded offline is rejected by the cloud when its shift (cash session) was created on the device and never reached the cloud - the cloud sale trigger only accepts a cash_session_id that already exists there. Fix belongs on the server side.
-- Windows exe is unsigned. SHA-256 e793b0cdff24862a3b2493a46536fba27568f265ac16b4c938ae1f15d2b25a7e, 161921827 bytes.
+- Windows exe is unsigned. SHA-256 409384b99b196a44cbf0b9e3c15d2642aab7ffdcd73f7ced10c5b8777f2cd3e6, 123288463 bytes.
 
 ## 1.9.16 (2026-12-06)
 - Stale database process: a postgrest left running by an earlier session (or an older install) held port 3001, and the new one died with `resource busy` and exit code 1. The app now stops any postgrest before starting its own and waits for the port, since the single-instance lock means any postgrest belongs to a dead session.
