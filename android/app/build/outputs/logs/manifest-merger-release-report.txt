@@ -1,0 +1,67 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:2:1-23:12
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:2:1-23:12
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:2:1-23:12
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:2:1-23:12
+	package
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:3:5-67
+	android:name
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:3:22-64
+uses-permission#android.permission.ACCESS_NETWORK_STATE
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:4:5-79
+	android:name
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:4:22-76
+application
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:5:5-22:19
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:5:5-22:19
+	android:extractNativeLibs
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	android:supportsRtl
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:11:9-35
+	android:label
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:9:9-38
+	android:roundIcon
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:8:9-54
+	android:icon
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:7:9-43
+	android:allowBackup
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:6:9-36
+	android:theme
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:12:9-40
+	android:usesCleartextTraffic
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:10:9-45
+activity#com.bartika.jeans.MainActivity
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:13:9-21:20
+	android:exported
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:16:13-36
+	android:configChanges
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:15:13-74
+	android:name
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:14:13-41
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:17:13-20:29
+action#android.intent.action.MAIN
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:18:17-69
+	android:name
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:18:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:19:17-77
+	android:name
+		ADDED from /tmp/bjm/android/app/src/main/AndroidManifest.xml:19:27-74
+uses-sdk
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /tmp/bjm/android/app/src/main/AndroidManifest.xml

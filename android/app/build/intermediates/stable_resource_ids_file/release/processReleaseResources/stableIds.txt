@@ -1,0 +1,5 @@
+com.bartika.jeans:style/AppTheme = 0x7f030000
+com.bartika.jeans:mipmap/ic_launcher_round = 0x7f020002
+com.bartika.jeans:mipmap/ic_launcher_foreground = 0x7f020001
+com.bartika.jeans:mipmap/ic_launcher = 0x7f020000
+com.bartika.jeans:color/ic_launcher_background = 0x7f010000
