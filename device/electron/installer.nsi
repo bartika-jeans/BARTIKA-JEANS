@@ -3,7 +3,7 @@
 ; outside the install dir, so uninstall never deletes the store's data.
 !define APP_NAME "BARTIKA JEANS"
 !define APP_DIR_NAME "BartikaJeans"
-!define VERSION "1.9.17"
+!define VERSION "1.9.18"
 !define SOURCE_DIR "dist/win-unpacked"
 
 Name "${APP_NAME}"

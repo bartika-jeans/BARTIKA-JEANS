@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.18 (2026-12-07)
+- Android: the till bundled in the app is loaded from `file:///android_asset`, where there is no server to ask for a number, so it now takes the number from the block this device reserved, spent atomically from the page's own database. The number is printed once and the cloud checks it belongs to a reserved block when the sale syncs.
+- Android: the bundled till files shipped in the app were older than `public/`. They are generated from `public/` again and the service worker cache is bumped to v33.
+- Device: if the cloud answers 401 when the app asks for its next block, the app registers this install again with its own install id, keeps the new token and asks once more, so a stale token no longer leaves the shop with no numbers to sell.
+- Verified on the packaged Windows app: two independent devices reserved 1-500 and 501-1000, each sold offline and printed its own number, sync in reverse order was accepted, a replay returned the same sale, and the cloud held exactly two sales.
+- Verified with the till files that ship inside the Android APK, run from a local file path the way the app runs them: two offline sales took 9001 and 9002 from the stored block, both were accepted by the cloud with the same numbers, and a replay of the first returned the same sale. Not yet run on a physical Android phone.
+- Windows exe is unsigned. SHA-256 889c650d618f821ccd0c6711cec76b280c9fcf08af80973bda55284ba8b73ca3, 161990403 bytes.
+- Android APK 1.9.18, versionCode 10918, SHA-256 ce8b1c11889d0a9fe84ac27b0c3416666d762dda48398bd6902ef4115d06cfce, 427929 bytes.
+
 ## 1.9.17 (2026-12-07)
 - Invoice numbers on the device now come from a block the device reserves from the cloud with its own credential: 500 numbers, stored in the device database, spent one at a time by the till, so a number prints once and never changes. The cloud refuses a number outside this device's own block and a number already used; nothing is renumbered. When the block runs out the sale does not complete with a temporary number.
 - The service worker served the till page cache-first, so a device kept the old till code after an update. Cache version bumped.
