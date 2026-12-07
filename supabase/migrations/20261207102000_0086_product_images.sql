@@ -12,7 +12,7 @@ create table if not exists public.product_images (
   created_at timestamptz not null default now()
 );
 
-create index if not exists product_images_product_id_position_idx
+create index if not exists product_images_product_id_idx
   on public.product_images (product_id, position);
 
 alter table public.product_images enable row level security;
