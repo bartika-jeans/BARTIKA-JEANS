@@ -136,7 +136,7 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
 
       <section className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
         {shown.map((product) => (
-          <Link key={product.id} href={`/store/p/${product.sku}`} className="group block">
+          <Link key={product.id} href={`/shop/p/${product.sku}`} className="group block">
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
               {product.image ? (
                 <Image

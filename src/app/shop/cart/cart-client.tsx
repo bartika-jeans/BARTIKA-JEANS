@@ -64,7 +64,7 @@ export function CartClient({
     return (
       <div className="mt-6 rounded-2xl bg-white p-8 text-center shadow-[0_1px_2px_rgba(3,20,11,.06)]">
         <p className="text-sm font-bold text-emerald-950">السلة فاضية</p>
-        <Link href="/store" className="mt-4 inline-block rounded-xl bg-emerald-900 px-5 py-3 text-sm font-black text-white">
+        <Link href="/shop" className="mt-4 inline-block rounded-xl bg-emerald-900 px-5 py-3 text-sm font-black text-white">
           تسوق الموديلات
         </Link>
       </div>

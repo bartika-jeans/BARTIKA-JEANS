@@ -1,6 +1,7 @@
 import { hasPermission, requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { openCashSession, closeCashSession, addExpense } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
 
 export default async function Cash() {
   const { supabase, user, profile } = await requireUser();
@@ -35,7 +36,7 @@ export default async function Cash() {
     <Shell user={user.email || ""} role={profile.role}>
       <h2 className="mb-5 text-2xl font-black">الخزينة والورديات</h2>
 
-      <form action={openCashSession} className="panel mb-5 flex flex-wrap items-end gap-3 p-5">
+      <ActionForm action={openCashSession} className="panel mb-5 flex flex-wrap items-end gap-3 p-5">
         <label className="min-w-52 flex-1 text-sm">
           رصيد بداية الوردية
           <input
@@ -48,7 +49,7 @@ export default async function Cash() {
           />
         </label>
         <button className="btn btn-primary">فتح وردية جديدة</button>
-      </form>
+      </ActionForm>
 
       <div className="panel table-wrap p-4">
         <h3 className="mb-3 font-black">الورديات</h3>
@@ -75,7 +76,7 @@ export default async function Cash() {
                 <td>{session.status === "open" ? "مفتوحة" : "مغلقة"}</td>
                 <td>
                   {session.status === "open" && (session.seller_id === user.id || isAdmin) ? (
-                    <form action={closeCashSession} className="flex gap-2">
+                    <ActionForm action={closeCashSession} className="flex gap-2">
                       <input type="hidden" name="session_id" value={session.id} />
                       <input
                         className="field w-28"
@@ -87,7 +88,7 @@ export default async function Cash() {
                         required
                       />
                       <button className="btn btn-gold">إغلاق</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </td>
               </tr>
@@ -102,7 +103,7 @@ export default async function Cash() {
       </div>
 
       {isAdmin && (
-        <form action={addExpense} className="panel my-5 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
+        <ActionForm action={addExpense} className="panel my-5 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
           <h3 className="font-black sm:col-span-2 xl:col-span-4">تسجيل مصروف</h3>
           <input className="field" name="category" placeholder="التصنيف" required />
           <input className="field" name="description" placeholder="وصف المصروف" required />
@@ -126,7 +127,7 @@ export default async function Cash() {
             المصروف العام لا يُخصم من درج أي بائع. اربط المصروف النقدي بورديّة محددة فقط عندما يكون المبلغ خارجًا من درجها.
           </p>
           <button className="btn btn-primary">حفظ المصروف</button>
-        </form>
+        </ActionForm>
       )}
 
       {canReadExpenses && (

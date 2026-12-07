@@ -1,6 +1,6 @@
 import { loadCatalog } from "@/lib/storefront/catalog";
 import { BRAND_LOGO_URL } from "@/lib/brand";
-import { StoreHeader } from "../store-header";
+import { StoreHeader } from "@/components/store-header";
 import { ShopGrid } from "./shop-grid";
 
 export const revalidate = 60;

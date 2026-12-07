@@ -20,6 +20,22 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
   // The Electron shell serves the standalone server.js from resources.
   ...(isDevice ? { output: "standalone" } : {}),
+  // One storefront: /shop. The old /store tree moved under /shop, so its public links
+  // (shared on Instagram and WhatsApp) keep working and land on the same model page.
+  ...(isDevice
+    ? {}
+    : {
+        async redirects() {
+          return [
+            { source: "/store", destination: "/shop", permanent: true },
+            { source: "/store/shop", destination: "/shop/catalog", permanent: true },
+            { source: "/store/p/:sku", destination: "/shop/p/:sku", permanent: true },
+            { source: "/store/cart", destination: "/shop/cart", permanent: true },
+            { source: "/store/:path*", destination: "/shop", permanent: false },
+          ];
+        },
+      }),
+
   ...(isDevice
     ? {
         async redirects() {

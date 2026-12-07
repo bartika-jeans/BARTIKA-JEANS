@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { BRAND_LOGO_URL } from "@/lib/brand";
-import { StoreHeader } from "../store-header";
+import { StoreHeader } from "@/components/store-header";
 import { CartClient } from "./cart-client";
 
 export const dynamic = "force-dynamic";

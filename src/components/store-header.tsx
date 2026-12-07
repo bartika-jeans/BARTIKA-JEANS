@@ -13,8 +13,8 @@ export function StoreHeader({ logo }: { logo: string }) {
         </Link>
         <nav className="flex items-center gap-4 text-sm font-bold text-emerald-900">
           <Link href="/">الرئيسية</Link>
-          <Link href="/store/shop">المتجر</Link>
-          <Link href="/store/cart">السلة</Link>
+          <Link href="/shop/catalog">المتجر</Link>
+          <Link href="/shop/cart">السلة</Link>
         </nav>
       </div>
     </header>

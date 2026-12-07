@@ -112,7 +112,7 @@ export function AddToCart({
       {message ? (
         <p className="mt-2 text-center text-sm font-bold text-emerald-800">
           {message} —{" "}
-          <Link href="/store/cart" className="underline">
+          <Link href="/shop/cart" className="underline">
             افتح السلة
           </Link>
         </p>

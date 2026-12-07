@@ -690,21 +690,21 @@ export async function createOnlineOrder(formData: FormData) {
   const idempotencyKey = String(formData.get("idempotency_key") || "");
 
   if (customerName.length < 2 || customerName.length > 160) {
-    redirect("/store/cart?error=" + encodeURIComponent("أدخل اسمًا صحيحًا"));
+    redirect("/shop/cart?error=" + encodeURIComponent("أدخل اسمًا صحيحًا"));
   }
   if (!z.string().uuid().safeParse(idempotencyKey).success) {
-    redirect("/store/cart?error=" + encodeURIComponent("تعذر إنشاء رقم الطلب؛ حدّث الصفحة وحاول مرة أخرى"));
+    redirect("/shop/cart?error=" + encodeURIComponent("تعذر إنشاء رقم الطلب؛ حدّث الصفحة وحاول مرة أخرى"));
   }
   if (deliveryMethod === "delivery") {
-    if (address.length < 5) redirect("/store/cart?error=" + encodeURIComponent("عنوان التوصيل مطلوب"));
+    if (address.length < 5) redirect("/shop/cart?error=" + encodeURIComponent("عنوان التوصيل مطلوب"));
     if (!z.string().uuid().safeParse(shippingZoneId).success) {
-      redirect("/store/cart?error=" + encodeURIComponent("اختر منطقة التوصيل"));
+      redirect("/shop/cart?error=" + encodeURIComponent("اختر منطقة التوصيل"));
     }
     if (paymentPreference === "pickup_cash") {
-      redirect("/store/cart?error=" + encodeURIComponent("طريقة الدفع النقدي عند الفرع لا تتوافق مع التوصيل"));
+      redirect("/shop/cart?error=" + encodeURIComponent("طريقة الدفع النقدي عند الفرع لا تتوافق مع التوصيل"));
     }
   } else if (paymentPreference === "cod") {
-    redirect("/store/cart?error=" + encodeURIComponent("اختر الدفع نقدًا عند الاستلام من الفرع"));
+    redirect("/shop/cart?error=" + encodeURIComponent("اختر الدفع نقدًا عند الاستلام من الفرع"));
   }
 
   const itemsSchema = z.array(z.object({
@@ -712,9 +712,9 @@ export async function createOnlineOrder(formData: FormData) {
     quantity: z.number().int().min(1).max(10),
   })).min(1).max(20);
   let raw: unknown;
-  try { raw = JSON.parse(rawItems); } catch { redirect("/store/cart?error=" + encodeURIComponent("بيانات السلة غير صحيحة")); }
+  try { raw = JSON.parse(rawItems); } catch { redirect("/shop/cart?error=" + encodeURIComponent("بيانات السلة غير صحيحة")); }
   const parsedItems = itemsSchema.safeParse(raw);
-  if (!parsedItems.success) redirect("/store/cart?error=" + encodeURIComponent("راجع أصناف وكميات الطلب"));
+  if (!parsedItems.success) redirect("/shop/cart?error=" + encodeURIComponent("راجع أصناف وكميات الطلب"));
 
   const { data, error } = await supabase.rpc("create_online_order", {
     p_customer_name: customerName,
@@ -727,10 +727,10 @@ export async function createOnlineOrder(formData: FormData) {
     p_shipping_zone_id: shippingZoneId,
     p_payment_preference: paymentPreference,
   });
-  if (error) redirect("/store/cart?error=" + encodeURIComponent(error.message));
+  if (error) redirect("/shop/cart?error=" + encodeURIComponent(error.message));
 
   const result = data as { order_number?: number; total?: number; shipping_amount?: number };
-  if (!result?.order_number) redirect("/store/cart?error=" + encodeURIComponent("تم إرسال الطلب لكن تعذر قراءة رقم الطلب"));
+  if (!result?.order_number) redirect("/shop/cart?error=" + encodeURIComponent("تم إرسال الطلب لكن تعذر قراءة رقم الطلب"));
 
   // Deposit + delivery location + customer link. Best effort: if the additive SQL
   // (0049) has not been run yet the order still exists and the page keeps working.

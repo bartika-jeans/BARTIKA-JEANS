@@ -85,6 +85,10 @@ export default function POSClient({
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
   const [busy, start] = useTransition();
+  // One sale per cart: the key is made once and reused, and a second tap while the first
+  // request is still in flight does nothing. Without this a double tap made two invoices.
+  const saleKey = useRef<string>(crypto.randomUUID());
+  const inFlight = useRef(false);
   const [isOnline, setIsOnline] = useState(true);
   const [offlineRecords, setOfflineRecords] = useState<OfflineSaleRecord[]>([]);
   const [syncingOffline, setSyncingOffline] = useState(false);
@@ -412,8 +416,11 @@ export default function POSClient({
       return setMessage("أدخل رقم هاتف العميل عند وجود مبلغ متبقٍ");
     }
 
+    if (inFlight.current) return;
+    inFlight.current = true;
+
     const payload: OfflineSalePayload = {
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: saleKey.current,
       items: cart.map((item) => ({
         variant_id: item.variant_id,
         quantity: item.qty,
@@ -460,6 +467,7 @@ export default function POSClient({
         setCustomerName("");
         setReference("");
         setDiscount(0);
+        saleKey.current = crypto.randomUUID();
       } catch (error) {
         if (!navigator.onLine || error instanceof TypeError) {
           // Same idempotency key: if the server did get the sale, the sync cannot duplicate it.
@@ -470,6 +478,8 @@ export default function POSClient({
         } else {
           setMessage(error instanceof Error ? error.message : "تعذر إتمام البيع");
         }
+      } finally {
+        inFlight.current = false;
       }
     });
   }

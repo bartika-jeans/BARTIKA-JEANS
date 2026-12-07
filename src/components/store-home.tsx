@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { loadCatalog } from "@/lib/storefront/catalog";
-import { StoreHeader } from "@/app/store/store-header";
+import { StoreHeader } from "@/components/store-header";
 
 export const revalidate = 60;
 
@@ -17,7 +17,7 @@ export async function StoreHome() {
 
       {hero ? (
         <section className="relative">
-          <Link href={`/store/p/${hero.sku}`} className="block">
+          <Link href={`/shop/p/${hero.sku}`} className="block">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9]">
               {hero.image ? (
                 <Image src={hero.image} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
@@ -38,13 +38,13 @@ export async function StoreHome() {
       <section className="px-4 pt-8">
         <div className="mx-auto flex max-w-6xl items-end justify-between">
           <h2 className="text-lg font-black text-emerald-950">أحدث الموديلات</h2>
-          <Link href="/store/shop" className="text-sm font-bold text-emerald-800">
+          <Link href="/shop/catalog" className="text-sm font-bold text-emerald-800">
             كل الموديلات →
           </Link>
         </div>
         <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
           {featured.map((product) => (
-            <Link key={product.id} href={`/store/p/${product.sku}`} className="group block">
+            <Link key={product.id} href={`/shop/p/${product.sku}`} className="group block">
               <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
                 {product.image ? (
                   <Image
@@ -70,7 +70,7 @@ export async function StoreHome() {
           <p className="mt-2 text-xs leading-6 text-emerald-100">
             اختار الموديل والمقاس، ضيفه للسلة، وحدد توصيل أو حجز. الديبوزيت بيتم تأكيده بصورة الإيداع.
           </p>
-          <Link href="/store/shop" className="mt-4 inline-block rounded-xl bg-gold-400 px-5 py-2.5 text-sm font-black text-emerald-950">
+          <Link href="/shop/catalog" className="mt-4 inline-block rounded-xl bg-gold-400 px-5 py-2.5 text-sm font-black text-emerald-950">
             ابدأ التسوق
           </Link>
         </div>

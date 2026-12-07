@@ -7,7 +7,7 @@ function refresh(productId: string) {
   revalidatePath("/products");
   revalidatePath("/products/" + productId);
   revalidatePath("/shop");
-  revalidatePath("/store");
+  revalidatePath("/shop");
 }
 
 /** Adds one extra photo to the product gallery, after the ones already saved. */

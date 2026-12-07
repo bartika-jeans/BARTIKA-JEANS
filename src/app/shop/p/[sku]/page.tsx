@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { colorsOf, loadProduct, loadProductImages, sizesOf } from "@/lib/storefront/catalog";
-import { StoreHeader } from "../../store-header";
+import { StoreHeader } from "@/components/store-header";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
@@ -23,7 +23,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
     <main className="min-h-screen bg-[#faf8f4] pb-16">
       <StoreHeader logo={BRAND_LOGO_URL} />
       <div className="mx-auto max-w-3xl px-4 pt-4">
-        <Link href="/store" className="text-sm font-bold text-emerald-800">
+        <Link href="/shop" className="text-sm font-bold text-emerald-800">
           → رجوع للمتجر
         </Link>
         <ProductGallery main={product.image} photos={photos} alt={product.name} />
