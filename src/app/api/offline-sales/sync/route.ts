@@ -19,7 +19,7 @@ const payloadSchema = z.object({
   discount_percent: z.number().finite().min(0).max(100),
   customer_phone: z.string().trim().optional(),
   customer_name: z.string().trim().max(120).optional(),
-  offline_ref: z.string().regex(/^OFF-(?:[A-Z0-9]{1,4}-)?\d{4,}$/).optional(),
+  offline_ref: z.string().regex(/^OFF-(?:[A-Z0-9]{1,4}-)?\d+$/).optional(),
   invoice_number: z.number().int().positive().optional(),
 });
 
