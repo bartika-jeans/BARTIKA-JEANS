@@ -2,14 +2,81 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 
-export default async function Inventory() {
+type Row = {
+  quantity: number;
+  reserved_quantity: number;
+  variant: { barcode: string | null; size: string | null; color: string | null } | null;
+  product: {
+    name: string | null;
+    sku: string | null;
+    category: string | null;
+    product_type: string | null;
+    style: string | null;
+    image_url: string | null;
+  } | null;
+};
+
+export default async function Inventory({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string; type?: string; style?: string }>;
+}) {
   const { supabase, user, profile } = await requirePermission("inventory.read");
+  const params = await searchParams;
+  const q = (params.q || "").trim();
+  const category = (params.category || "").trim();
+  const type = (params.type || "").trim();
+  const style = (params.style || "").trim();
+
   const { data, error } = await supabase
     .from("inventory")
-    .select("quantity,reserved_quantity,product_variants(barcode,size,color,products(name,sku,image_url))")
+    .select("quantity,reserved_quantity,product_variants(barcode,size,color,products(name,sku,category,product_type,style,image_url))")
     .order("updated_at", { ascending: false });
 
   if (error) throw new Error(error.message);
+
+  const all: Row[] = (data || []).map((row) => {
+    const variant = Array.isArray(row.product_variants) ? row.product_variants[0] : row.product_variants;
+    const product = Array.isArray(variant?.products) ? variant.products[0] : variant?.products;
+    return {
+      quantity: Number(row.quantity || 0),
+      reserved_quantity: Number(row.reserved_quantity || 0),
+      variant: variant || null,
+      product: product || null,
+    };
+  });
+
+  const uniq = (values: (string | null | undefined)[]) =>
+    Array.from(new Set(values.filter((value): value is string => Boolean(value)))).sort((a, b) =>
+      a.localeCompare(b, "ar"),
+    );
+  const categories = uniq(all.map((row) => row.product?.category));
+  const types = uniq(all.map((row) => row.product?.product_type));
+  const styles = uniq(all.map((row) => row.product?.style));
+
+  const needle = q.toLowerCase();
+  const rows = all.filter((row) => {
+    if (category && row.product?.category !== category) return false;
+    if (type && row.product?.product_type !== type) return false;
+    if (style && row.product?.style !== style) return false;
+    if (!needle) return true;
+    const haystack = [
+      row.product?.name,
+      row.product?.sku,
+      row.product?.style,
+      row.product?.product_type,
+      row.variant?.barcode,
+      row.variant?.color,
+      row.variant?.size,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(needle);
+  });
+
+  const hasFilter = Boolean(q || category || type || style);
+  const available = rows.reduce((sum, row) => sum + Math.max(0, row.quantity - row.reserved_quantity), 0);
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
@@ -17,12 +84,67 @@ export default async function Inventory() {
         <h2 className="text-2xl font-black">المخزون والجرد</h2>
         <Link href="/inventory/matrix" className="btn btn-gold text-sm">مصفوفة المقاسات والنواقص</Link>
       </div>
+
+      <form method="get" className="panel mb-4 flex flex-wrap items-end gap-3 p-4" role="search">
+        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm">
+          <span className="muted">بحث بالاسم أو الكود أو الباركود</span>
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="اكتب اسم الموديل أو الـSKU أو الباركود"
+            className="field"
+          />
+        </label>
+        <label className="flex min-w-[180px] flex-col gap-1 text-sm">
+          <span className="muted">القسم</span>
+          <select name="category" defaultValue={category} className="field">
+            <option value="">كل الأقسام</option>
+            {categories.map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-[160px] flex-col gap-1 text-sm">
+          <span className="muted">النوع</span>
+          <select name="type" defaultValue={type} className="field">
+            <option value="">كل الأنواع</option>
+            {types.map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-[160px] flex-col gap-1 text-sm">
+          <span className="muted">الستايل</span>
+          <select name="style" defaultValue={style} className="field">
+            <option value="">كل الستايلات</option>
+            {styles.map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="btn btn-primary">تطبيق</button>
+        {hasFilter ? <Link href="/inventory" className="btn border border-slate-200 bg-white text-slate-700">مسح</Link> : null}
+      </form>
+
+      <p className="muted mb-3 text-sm">
+        عرض {rows.length.toLocaleString("ar-EG")} من {all.length.toLocaleString("ar-EG")} صف
+        {category ? ` · القسم: ${category}` : ""}
+        {type ? ` · النوع: ${type}` : ""}
+        {style ? ` · الستايل: ${style}` : ""}
+        {q ? ` · بحث: ${q}` : ""}
+        {" · "}المتاح للبيع في الصفوف المعروضة {available.toLocaleString("ar-EG")} قطعة
+      </p>
+
       <div className="panel table-wrap p-4">
         <table>
           <thead>
             <tr>
               <th>الصورة</th>
               <th>الصنف</th>
+              <th>القسم</th>
+              <th>النوع</th>
+              <th>الستايل</th>
               <th>SKU</th>
               <th>باركود</th>
               <th>المقاس</th>
@@ -33,13 +155,9 @@ export default async function Inventory() {
             </tr>
           </thead>
           <tbody>
-            {(data || []).map((row, index) => {
-              const variant = Array.isArray(row.product_variants)
-                ? row.product_variants[0]
-                : row.product_variants;
-              const product = Array.isArray(variant?.products)
-                ? variant.products[0]
-                : variant?.products;
+            {rows.map((row, index) => {
+              const variant = row.variant;
+              const product = row.product;
 
               return (
                 <tr key={index}>
@@ -52,6 +170,9 @@ export default async function Inventory() {
                     ) : "—"}
                   </td>
                   <td>{product?.name || "—"}</td>
+                  <td>{product?.category || "—"}</td>
+                  <td>{product?.product_type || "—"}</td>
+                  <td>{product?.style || "—"}</td>
                   <td>{product?.sku || "—"}</td>
                   <td>{variant?.barcode || "—"}</td>
                   <td>{variant?.size || "—"}</td>
@@ -62,6 +183,13 @@ export default async function Inventory() {
                 </tr>
               );
             })}
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={12} className="py-6 text-center">
+                  مفيش صفوف مطابقة. جرب كلمة تانية أو امسح الفلتر.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

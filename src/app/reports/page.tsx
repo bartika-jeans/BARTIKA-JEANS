@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
 
 type ReportJson = {
   sales_count?: number;
@@ -39,26 +40,34 @@ function metric(title: string, value: number, note?: string) {
 export default async function Reports({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; from?: string; to?: string }>;
 }) {
   const { supabase, user, profile } = await requirePermission("reports.read");
   const query = await searchParams;
   const days = query.days === "7" || query.days === "90" ? Number(query.days) : 30;
+  const today = cairoToday();
+  const fromDay = isValidDay(query.from) ? query.from : "";
+  const toDay = isValidDay(query.to) ? query.to : "";
   const now = new Date();
-  const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const from = fromDay
+    ? new Date(cairoDayRange(fromDay).from)
+    : new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const to = toDay ? new Date(cairoDayRange(toDay).to) : now;
+  const rangeFromDay = fromDay || from.toISOString().slice(0, 10);
+  const rangeToDay = toDay || today;
 
   const [{ data: reportData, error: reportError }, { data: sales, error: salesError }] =
     await Promise.all([
       supabase.rpc("get_financial_report", {
         p_from: from.toISOString(),
-        p_to: now.toISOString(),
+        p_to: to.toISOString(),
       }),
       supabase
         .from("sales")
         .select("id,invoice_number,total,paid,due,discount_amount,created_at,status")
         .neq("status", "void")
         .gte("created_at", from.toISOString())
-        .lt("created_at", now.toISOString())
+        .lte("created_at", to.toISOString())
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
@@ -87,8 +96,20 @@ export default async function Reports({
         <div>
           <h2 className="text-2xl font-black">التقارير المالية</h2>
           <p className="muted mt-1 text-sm">
-            الفترة من {from.toLocaleDateString("ar-EG")} إلى {now.toLocaleDateString("ar-EG")}
+            الفترة من {from.toLocaleDateString("ar-EG")} إلى {to.toLocaleDateString("ar-EG")}
           </p>
+          <form method="get" className="mt-3 flex flex-wrap items-end gap-2" role="search">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="muted">من تاريخ</span>
+              <input type="date" name="from" defaultValue={rangeFromDay} className="field" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="muted">إلى تاريخ</span>
+              <input type="date" name="to" defaultValue={rangeToDay} className="field" />
+            </label>
+            <button type="submit" className="btn btn-primary">اعرض الفترة</button>
+            <Link href="/reports" className="btn border border-slate-200 bg-white text-slate-700">آخر 30 يوم</Link>
+          </form>
         </div>
         <nav className="flex flex-wrap gap-2" aria-label="فترة التقرير">
           <Link className="btn btn-gold" href="/reports/daily">إغلاق اليوم (Z)</Link>
