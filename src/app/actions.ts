@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { actionError, actionFail, actionOk, dbMessage, type ActionState } from "@/lib/action-result";
 import { redirect } from "next/navigation";
 import { receiptConfigSchema, RECEIPT_TOGGLES } from "@/lib/receipt-config";
 import { z } from "zod";
@@ -734,6 +735,7 @@ export async function createOnlineOrder(formData: FormData) {
   // Deposit + delivery location + customer link. Best effort: if the additive SQL
   // (0049) has not been run yet the order still exists and the page keeps working.
   let depositPercent = 0;
+  let depositMinimum = 0;
   let depositRequired = 0;
   try {
     const { data: checkoutSettings } = await supabase
@@ -742,7 +744,10 @@ export async function createOnlineOrder(formData: FormData) {
     depositPercent = Number(
       (checkoutSettings as { deposit_percent?: number } | null)?.deposit_percent || 0,
     );
-    depositRequired = computeDeposit(Number(result.total || 0), depositPercent);
+    depositMinimum = Number(
+      (checkoutSettings as { deposit_minimum?: number } | null)?.deposit_minimum || 0,
+    );
+    depositRequired = computeDeposit(Number(result.total || 0), depositPercent, depositMinimum);
   } catch {
     depositPercent = 0;
     depositRequired = 0;
@@ -976,6 +981,9 @@ export async function recordOnlineOrderPayment(formData: FormData) {
   if (cashSessionId && (!z.string().uuid().safeParse(cashSessionId).success || method !== "cash")) {
     throw new Error("درج النقدية المحدد غير صالح");
   }
+  if (method === "cash" && !cashSessionId) {
+    throw new Error("اختر وردية مفتوحة أولًا: تحصيل النقدية لازم يكون مرتبط بدرج");
+  }
 
   const { error } = await supabase.rpc("record_online_order_payment", {
     p_order_id: orderId,
@@ -1006,6 +1014,9 @@ export async function recordOnlineOrderRefund(formData: FormData) {
   if (method !== "cash" && reference.length < 3) throw new Error("مرجع رد التحويل مطلوب");
   if (cashSessionId && (!z.string().uuid().safeParse(cashSessionId).success || method !== "cash")) {
     throw new Error("درج النقدية المحدد غير صالح");
+  }
+  if (method === "cash" && !cashSessionId) {
+    throw new Error("اختر وردية مفتوحة أولًا: رد النقدية لازم يكون مرتبط بدرج");
   }
 
   const { error } = await supabase.rpc("record_online_order_refund", {
@@ -1056,67 +1067,56 @@ export async function approveStocktake(formData: FormData) {
   redirect("/stocktake");
 }
 
-export async function openCashSession(formData: FormData) {
+export async function openCashSession(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireUser();
-  const openingCash = Number(formData.get("opening_cash") || 0);
-  if (!Number.isFinite(openingCash) || openingCash < 0) {
-    throw new Error("رصيد بداية الوردية غير صحيح");
-  }
-  const { error } = await supabase.rpc("open_cash_session", {
-    p_opening_cash: openingCash,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/cash");
+  try {
+    const openingCash = Number(formData.get("opening_cash") || 0);
+    if (!Number.isFinite(openingCash) || openingCash < 0) return actionFail("رصيد بداية الوردية غير صحيح");
+    const { error } = await supabase.rpc("open_cash_session", { p_opening_cash: openingCash });
+    if (error) return actionFail(dbMessage(error));
+    revalidatePath("/cash");
+    return { ...actionOk(), message: "تم فتح الوردية." };
+  } catch (e) { return actionError(e); }
 }
 
-export async function closeCashSession(formData: FormData) {
+export async function closeCashSession(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireUser();
-  const countedCash = Number(formData.get("counted_cash"));
-  if (!Number.isFinite(countedCash) || countedCash < 0) {
-    throw new Error("النقدية الفعلية غير صحيحة");
-  }
-  const { error } = await supabase.rpc("close_cash_session", {
-    p_session_id: String(formData.get("session_id")),
-    p_counted_cash: countedCash,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/cash");
+  try {
+    const countedCash = Number(formData.get("counted_cash"));
+    if (!Number.isFinite(countedCash) || countedCash < 0) return actionFail("النقدية الفعلية غير صحيحة");
+    const { error } = await supabase.rpc("close_cash_session", {
+      p_session_id: String(formData.get("session_id")),
+      p_counted_cash: countedCash,
+    });
+    if (error) return actionFail(dbMessage(error));
+    revalidatePath("/cash");
+    return { ...actionOk(), message: "تم إغلاق الوردية." };
+  } catch (e) { return actionError(e); }
 }
 
-export async function addExpense(formData: FormData) {
+export async function addExpense(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
-  const cashSessionValue = String(formData.get("cash_session_id") || "").trim();
-  const cashSessionId = cashSessionValue || null;
-  const method = z.enum(["cash", "instapay", "visa"]).parse(
-    String(formData.get("method") || "cash"),
-  );
-
-  if (cashSessionId && !z.string().uuid().safeParse(cashSessionId).success) {
-    throw new Error("اختيار الوردية غير صحيح");
-  }
-  if (cashSessionId && method !== "cash") {
-    throw new Error("لا يمكن ربط مصروف InstaPay أو الفيزا بدرج الكاش");
-  }
-
-  const common = {
-    p_category: String(formData.get("category") || "").trim(),
-    p_description: String(formData.get("description") || "").trim(),
-    p_amount: Number(formData.get("amount")),
-    p_method: method,
-  };
-
-  const result = cashSessionId
-    ? await supabase.rpc("add_expense", {
-        ...common,
-        p_cash_session_id: cashSessionId,
-      })
-    : await supabase.rpc("add_expense", common);
-
-  if (result.error) throw new Error(result.error.message);
-  revalidatePath("/cash");
-  revalidatePath("/reports");
+  try {
+    const cashSessionValue = String(formData.get("cash_session_id") || "").trim();
+    const cashSessionId = cashSessionValue || null;
+    const method = z.enum(["cash", "instapay", "visa"]).parse(String(formData.get("method") || "cash"));
+    if (cashSessionId && !z.string().uuid().safeParse(cashSessionId).success) return actionFail("اختيار الوردية غير صحيح");
+    if (cashSessionId && method !== "cash") return actionFail("لا يمكن ربط مصروف InstaPay أو الفيزا بدرج الكاش");
+    const common = {
+      p_category: String(formData.get("category") || "").trim(),
+      p_description: String(formData.get("description") || "").trim(),
+      p_amount: Number(formData.get("amount")),
+      p_method: method,
+    };
+    const result = cashSessionId
+      ? await supabase.rpc("add_expense", { ...common, p_cash_session_id: cashSessionId })
+      : await supabase.rpc("add_expense", common);
+    if (result.error) return actionFail(dbMessage(result.error));
+    revalidatePath("/cash");
+    revalidatePath("/reports");
+    return { ...actionOk(), message: "تم حفظ المصروف." };
+  } catch (e) { return actionError(e); }
 }
-
 
 export async function addShippingCompany(formData: FormData) {
   const { supabase } = await requireAdmin();

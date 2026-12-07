@@ -48,6 +48,7 @@ export default async function PublicShop() {
           catalog={(catalog || []) as never}
           shippingOptions={(shippingOptions || []) as never}
           depositPercent={Number((checkoutSettings as { deposit_percent?: number } | null)?.deposit_percent || 0)}
+          depositMinimum={Number((checkoutSettings as { deposit_minimum?: number } | null)?.deposit_minimum || 0)}
         />
       </div>
       <footer className="mt-12 bg-emerald-950 px-4 py-8 text-center text-sm text-emerald-100">

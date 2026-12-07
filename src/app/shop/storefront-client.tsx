@@ -46,10 +46,12 @@ export function StorefrontClient({
   catalog,
   shippingOptions,
   depositPercent,
+  depositMinimum,
 }: {
   catalog: CatalogRow[];
   shippingOptions: ShippingOption[];
   depositPercent: number;
+  depositMinimum: number;
 }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   // The catalog is stored in Arabic; the English name is used only when the visitor's browser asks
@@ -101,7 +103,7 @@ export function StorefrontClient({
     } : null,
   );
   const total = Math.round((subtotal + shippingAmount) * 100) / 100;
-  const deposit = computeDeposit(total, depositPercent);
+  const deposit = computeDeposit(total, depositPercent, depositMinimum);
   const cartPayload = JSON.stringify(cart.map((line) => ({
     variant_id: line.variant_id,
     quantity: line.quantity,
