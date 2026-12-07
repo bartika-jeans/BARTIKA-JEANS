@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.19 (2026-12-07)
+- Refusals in products, purchases, shipping, staff, settings, orders, stocktake, the deposit and the credit limit now come back as a message on the form instead of a crash page.
+- Add customer writes the customer file and its credit limit in one database transaction (migration 0087).
+- The credit limit check and the write happen in one transaction, so two screens cannot pass the same limit twice (migration 0088).
+- Storefront: one shop page at /shop; the deposit is back and cash goes in a drawer.
+- Online orders: fixed the invalid nesting that broke hydration on the screen.
+- Device apps rebuilt from this source; the Android till keeps the reserved-block invoice number from 1.9.18.
+
 ## 1.9.18 (2026-12-07)
 - Android: the till bundled in the app is loaded from `file:///android_asset`, where there is no server to ask for a number, so it now takes the number from the block this device reserved, spent atomically from the page's own database. The number is printed once and the cloud checks it belongs to a reserved block when the sale syncs.
 - Android: the bundled till files shipped in the app were older than `public/`. They are generated from `public/` again and the service worker cache is bumped to v33.
