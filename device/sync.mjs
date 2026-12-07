@@ -57,13 +57,9 @@ function installId(dataDir) {
   return fresh;
 }
 
-/** Returns {url, token} for this machine, registering it once if it has no token yet. */
-export async function ensureDeviceToken({ configPath, dataDir, log = () => {} }) {
+/** Registers this install with the cloud and keeps the token it answers with. */
+export async function registerInstall({ config, dataDir, log = () => {} }) {
   const tokenPath = path.join(dataDir, "cloud-token.json");
-  const config = readCloudConfig(configPath, tokenPath);
-  if (!config) return null;
-  if (config.token) return config;
-
   try {
     const res = await fetch(`${config.url}/api/device/register`, {
       method: "POST",
@@ -73,12 +69,12 @@ export async function ensureDeviceToken({ configPath, dataDir, log = () => {} })
     });
     if (!res.ok) {
       log(`register failed: cloud answered ${res.status}`);
-      return { ...config, token: "" };
+      return "";
     }
     const data = await res.json().catch(() => null);
     if (!data || !data.token) {
       log("register failed: no token in the answer");
-      return { ...config, token: "" };
+      return "";
     }
     fs.writeFileSync(
       tokenPath,
@@ -86,11 +82,21 @@ export async function ensureDeviceToken({ configPath, dataDir, log = () => {} })
       { mode: 0o600 },
     );
     log("registered this install with the cloud");
-    return { ...config, token: String(data.token) };
+    return String(data.token);
   } catch (e) {
     log(`register offline: ${e && e.message ? e.message : e}`);
-    return { ...config, token: "" };
+    return "";
   }
+}
+
+/** Returns {url, token} for this machine, registering it once if it has no token yet. */
+export async function ensureDeviceToken({ configPath, dataDir, log = () => {} }) {
+  const tokenPath = path.join(dataDir, "cloud-token.json");
+  const config = readCloudConfig(configPath, tokenPath);
+  if (!config) return null;
+  if (config.token) return config;
+  const token = await registerInstall({ config, dataDir, log });
+  return { ...config, token };
 }
 
 export function startSync({ db, configPath, dataDir, log = () => {} }) {
@@ -189,12 +195,24 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
       const left = row ? Number(row.to_no) - Number(row.next_no) + 1 : 0;
       if (left > 100) return;
       const code = installId(dataDir).replace(/-/g, "").slice(0, 20);
-      const res = await fetch(`${config.url}/api/device/invoice-block`, {
+      const reserve = () => fetch(`${config.url}/api/device/invoice-block`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-device-token": config.token },
         body: JSON.stringify({ device_code: code, size: 500 }),
         signal: AbortSignal.timeout(20000),
       });
+      let res = await reserve();
+      if (res.status === 401) {
+        // The token this machine stored no longer matches a live registration. The machine is
+        // signed in, so it registers itself again and asks once more instead of leaving the
+        // shop with no numbers to sell.
+        log("invoice block not reserved: cloud answered 401; registering this install again");
+        const fresh = await registerInstall({ config, dataDir, log });
+        if (fresh) {
+          config = { ...config, token: fresh };
+          res = await reserve();
+        }
+      }
       if (!res.ok) {
         log(`invoice block not reserved: cloud answered ${res.status}`);
         return;

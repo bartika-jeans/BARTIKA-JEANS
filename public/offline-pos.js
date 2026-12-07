@@ -132,11 +132,14 @@
     });
   }
 
-  // Real invoice numbers reserved for this device while it was online (migration 0052).
-  // Taken inside one transaction so a crash or a double tap can never hand out the same number twice.
+  // Real invoice numbers reserved for this device while it was online.
+  // Two ways to spend them, decided by where this page is running. A page the device app serves
+  // over http asks the app's own server, whose database hands out each number once. A page bundled
+  // inside the Android app has no server to ask (it is loaded from file://), so it spends the block
+  // it keeps in this page's own database. The website's own page always uses its server, so a stale
+  // local block can never hand out a number twice.
   async function takeReservedNumber() {
-    // The number comes from the block this device reserved from the cloud. The database hands
-    // out each number once, so a double tap or a crash can never print the same number twice.
+    if (!isHostedPage && !isLocalDatabase) return takeNumberFromStoredBlock();
     try {
       const response = await fetch("/api/device/invoice-number", { method: "POST", credentials: "same-origin" });
       if (!response.ok) return null;
@@ -146,6 +149,30 @@
     } catch {
       return null;
     }
+  }
+
+  // Bundled page with no server: the block reserved while online sits in the catalog store.
+  // One transaction reads the next number and advances it, so a crash or a double tap cannot
+  // print the same number twice. Nothing is reserved here; the cloud checks the number belongs
+  // to a block when the sale is sent.
+  async function takeNumberFromStoredBlock() {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("catalog", "readwrite");
+      const st = tx.objectStore("catalog");
+      let number = null;
+      const getBlock = st.get("block");
+      getBlock.onsuccess = () => {
+        const block = getBlock.result;
+        if (!block || !Number(block.to_no)) return;
+        const next = Number(block.next_no || block.from_no || 0);
+        if (!next || next > Number(block.to_no)) return;
+        number = next;
+        st.put({ ...block, next_no: next + 1 });
+      };
+      tx.oncomplete = () => resolve(number);
+      tx.onerror = () => reject(tx.error);
+    });
   }
 
   const money = (n) => Number(n || 0).toFixed(2) + " ج.م";
