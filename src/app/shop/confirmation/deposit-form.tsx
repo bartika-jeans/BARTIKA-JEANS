@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { signDepositProofUpload, submitOnlineOrderDeposit } from "@/app/actions";
+import { initialActionState } from "@/lib/action-result";
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -75,7 +76,11 @@ export function DepositForm({
       }
       setNote("جاري الإرسال…");
       try {
-        await submitOnlineOrderDeposit(formData);
+        const result = await submitOnlineOrderDeposit(initialActionState, formData);
+        if (!result.ok) {
+          setNote("");
+          setError(result.message || "البيانات مابعتتش. حدّث الصفحة وحاول تاني.");
+        }
       } catch (error) {
         setNote("");
         const message = error instanceof Error ? error.message : "";

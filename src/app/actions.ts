@@ -814,7 +814,10 @@ export async function signDepositProofUpload(orderKey: string, ext: string) {
   return { cloudName: env.cloudName, apiKey: env.apiKey, timestamp, publicId, signature, params };
 }
 
-export async function submitOnlineOrderDeposit(formData: FormData) {
+export async function submitOnlineOrderDeposit(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const supabase = await createClient();
   const idempotencyKey = String(formData.get("idempotency_key") || "").trim();
   const orderNumber = String(formData.get("order_number") || "").trim();
@@ -822,12 +825,12 @@ export async function submitOnlineOrderDeposit(formData: FormData) {
   const file = formData.get("deposit_proof");
 
   if (!z.string().uuid().safeParse(idempotencyKey).success) {
-    throw new Error("رابط الطلب غير صالح؛ افتح صفحة التأكيد من جديد");
+    return actionFail("رابط الطلب غير صالح؛ افتح صفحة التأكيد من جديد");
   }
-  if (reference.length > 120) throw new Error("مرجع التحويل طويل جدًا");
+  if (reference.length > 120) return actionFail("مرجع التحويل طويل جدًا");
   const hasFile = file instanceof File && file.size > 0;
   if (reference.length < 3 && !hasFile) {
-    throw new Error("أدخل رقم عملية التحويل أو أرفق صورة الإيصال");
+    return actionFail("أدخل رقم عملية التحويل أو أرفق صورة الإيصال");
   }
 
   let proofUrl: string | null = null;
@@ -835,14 +838,14 @@ export async function submitOnlineOrderDeposit(formData: FormData) {
   const uploadedProofId = String(formData.get("deposit_proof_id") || "").trim();
   if (uploadedProofId) {
     const expected = new RegExp(`^${PROOFS_FOLDER}/deposit-${idempotencyKey}(\\.(jpg|png|webp))?$`);
-    if (!expected.test(uploadedProofId)) throw new Error("ملف الإيصال غير صحيح؛ أعد رفعه");
+    if (!expected.test(uploadedProofId)) return actionFail("ملف الإيصال غير صحيح؛ أعد رفعه");
     proofUrl = "cld:" + uploadedProofId;
   } else if (hasFile) {
     const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) throw new Error("إيصال التحويل يجب أن يكون صورة JPG أو PNG أو WEBP");
-    if (file.size > 3 * 1024 * 1024) throw new Error("حجم صورة الإيصال يجب أن يكون أقل من 3 ميجابايت");
+    if (!allowed.includes(file.type)) return actionFail("إيصال التحويل يجب أن يكون صورة JPG أو PNG أو WEBP");
+    if (file.size > 3 * 1024 * 1024) return actionFail("حجم صورة الإيصال يجب أن يكون أقل من 3 ميجابايت");
     const env = cloudinaryEnv();
-    if (!env) throw new Error("رفع الصور غير مهيأ على السيرفر؛ أدخل رقم عملية التحويل فقط");
+    if (!env) return actionFail("رفع الصور غير مهيأ على السيرفر؛ أدخل رقم عملية التحويل فقط");
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     try {
       const uploaded = await uploadPrivateFile(env, {
@@ -861,7 +864,7 @@ export async function submitOnlineOrderDeposit(formData: FormData) {
   const declaredRaw = String(formData.get("deposit_declared") || "").trim();
   const declared = declaredRaw ? Number(declaredRaw) : null;
   if (declared !== null && (!Number.isFinite(declared) || declared <= 0)) {
-    throw new Error("المبلغ اللي هتحوله غير صحيح");
+    return actionFail("المبلغ اللي هتحوله غير صحيح");
   }
   const { error } = await supabase.rpc("attach_online_order_details", {
     p_idempotency_key: idempotencyKey,
@@ -872,7 +875,7 @@ export async function submitOnlineOrderDeposit(formData: FormData) {
     p_deposit_proof_url: proofUrl,
     p_deposit_declared: declared,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   const params = new URLSearchParams({ order: orderNumber, key: idempotencyKey, submitted: "1" });
   if (proofFailed) params.set("proof", "0");
