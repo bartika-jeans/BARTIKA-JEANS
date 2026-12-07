@@ -873,19 +873,19 @@ export async function submitOnlineOrderDeposit(formData: FormData) {
 }
 
 /** Admin: the deposit arrived. Records it in the payment ledger and marks it confirmed. */
-export async function confirmOnlineOrderDeposit(formData: FormData) {
+export async function confirmOnlineOrderDeposit(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const orderId = String(formData.get("order_id") || "");
   const method = z.enum(["cash", "instapay", "visa"]).parse(String(formData.get("method") || "instapay"));
   const reference = String(formData.get("reference") || "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") || "");
-  if (!z.string().uuid().safeParse(orderId).success) throw new Error("رقم الطلب غير صحيح");
-  if (!z.string().uuid().safeParse(idempotencyKey).success) throw new Error("معرف التأكيد غير صالح");
+  if (!z.string().uuid().safeParse(orderId).success) return actionFail("رقم الطلب غير صحيح");
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return actionFail("معرف التأكيد غير صالح");
 
   const receivedRaw = String(formData.get("received_amount") || "").trim();
   const received = receivedRaw ? Number(receivedRaw) : null;
   if (received !== null && (!Number.isFinite(received) || received <= 0)) {
-    throw new Error("المبلغ المستلم غير صحيح");
+    return actionFail("المبلغ المستلم غير صحيح");
   }
   const { error } = await supabase.rpc("confirm_online_order_deposit", {
     p_order_id: orderId,
@@ -894,26 +894,27 @@ export async function confirmOnlineOrderDeposit(formData: FormData) {
     p_idempotency_key: idempotencyKey,
     p_amount: received,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/online-orders");
   revalidatePath("/customers");
   revalidatePath("/reports");
   revalidatePath("/cash");
+  return actionOk();
 }
 
-export async function setOnlineOrderStatus(formData: FormData) {
+export async function setOnlineOrderStatus(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const orderId = String(formData.get("order_id") || "");
   const status = z.enum(["confirmed", "cancelled", "fulfilled"]).parse(
     String(formData.get("status") || ""),
   );
-  if (!z.string().uuid().safeParse(orderId).success) throw new Error("رقم الطلب غير صحيح");
+  if (!z.string().uuid().safeParse(orderId).success) return actionFail("رقم الطلب غير صحيح");
   const { error } = await supabase.rpc("set_online_order_status", {
     p_order_id: orderId,
     p_status: status,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/online-orders");
   revalidatePath("/shop");
   revalidatePath("/inventory");
@@ -921,16 +922,25 @@ export async function setOnlineOrderStatus(formData: FormData) {
   revalidatePath("/customers");
   revalidatePath("/reports");
   revalidatePath("/cash");
+  return {
+    ...actionOk(),
+    message:
+      status === "confirmed"
+        ? "تم تأكيد الطلب."
+        : status === "cancelled"
+          ? "تم إلغاء الطلب وإرجاع الكمية للحجز."
+          : "تم تسجيل تسليم الطلب.",
+  };
 }
 
 /**
  * Admin hands the order over: sets the final price and an order-level discount (cash amount or
  * percentage), collects whatever is still due, and issues the final sale invoice in one step.
  */
-export async function fulfillOnlineOrder(formData: FormData) {
+export async function fulfillOnlineOrder(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const orderId = String(formData.get("order_id") || "");
-  if (!z.string().uuid().safeParse(orderId).success) throw new Error("رقم الطلب غير صحيح");
+  if (!z.string().uuid().safeParse(orderId).success) return actionFail("رقم الطلب غير صحيح");
 
   const priceRaw = String(formData.get("price") || "").trim();
   const discountType = z.enum(["amount", "percent"]).parse(String(formData.get("discount_type") || "amount"));
@@ -939,11 +949,11 @@ export async function fulfillOnlineOrder(formData: FormData) {
   const collectMethod = z.enum(["cash", "instapay", "visa"]).parse(String(formData.get("collect_method") || "cash"));
   const collectReference = String(formData.get("collect_reference") || "").trim();
 
-  if (!Number.isFinite(discountValue) || discountValue < 0) throw new Error("قيمة الخصم غير صحيحة");
-  if (!Number.isFinite(collectAmount) || collectAmount < 0) throw new Error("مبلغ التحصيل غير صحيح");
+  if (!Number.isFinite(discountValue) || discountValue < 0) return actionFail("قيمة الخصم غير صحيحة");
+  if (!Number.isFinite(collectAmount) || collectAmount < 0) return actionFail("مبلغ التحصيل غير صحيح");
 
   const price = priceRaw ? Number(priceRaw) : null;
-  if (price !== null && (!Number.isFinite(price) || price < 0)) throw new Error("سعر البيع غير صحيح");
+  if (price !== null && (!Number.isFinite(price) || price < 0)) return actionFail("سعر البيع غير صحيح");
 
   const { error } = await supabase.rpc("fulfill_online_order", {
     p_order_id: orderId,
@@ -954,7 +964,7 @@ export async function fulfillOnlineOrder(formData: FormData) {
     p_collect_method: collectMethod,
     p_collect_reference: collectReference || null,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/online-orders");
   revalidatePath("/shop");
@@ -963,9 +973,10 @@ export async function fulfillOnlineOrder(formData: FormData) {
   revalidatePath("/customers");
   revalidatePath("/reports");
   revalidatePath("/cash");
+  return actionOk();
 }
 
-export async function recordOnlineOrderPayment(formData: FormData) {
+export async function recordOnlineOrderPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const orderId = String(formData.get("order_id") || "");
   const amount = Number(formData.get("amount"));
@@ -974,15 +985,15 @@ export async function recordOnlineOrderPayment(formData: FormData) {
   const cashSessionId = String(formData.get("cash_session_id") || "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") || "");
 
-  if (!z.string().uuid().safeParse(orderId).success) throw new Error("رقم الطلب غير صحيح");
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("قيمة التحصيل غير صحيحة");
-  if (!z.string().uuid().safeParse(idempotencyKey).success) throw new Error("معرف التحصيل غير صالح");
-  if (method !== "cash" && reference.length < 3) throw new Error("مرجع التحويل أو الفيزا مطلوب");
+  if (!z.string().uuid().safeParse(orderId).success) return actionFail("رقم الطلب غير صحيح");
+  if (!Number.isFinite(amount) || amount <= 0) return actionFail("قيمة التحصيل غير صحيحة");
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return actionFail("معرف التحصيل غير صالح");
+  if (method !== "cash" && reference.length < 3) return actionFail("مرجع التحويل أو الفيزا مطلوب");
   if (cashSessionId && (!z.string().uuid().safeParse(cashSessionId).success || method !== "cash")) {
-    throw new Error("درج النقدية المحدد غير صالح");
+    return actionFail("درج النقدية المحدد غير صالح");
   }
   if (method === "cash" && !cashSessionId) {
-    throw new Error("اختر وردية مفتوحة أولًا: تحصيل النقدية لازم يكون مرتبط بدرج");
+    return actionFail("اختر وردية مفتوحة أولًا: تحصيل النقدية لازم يكون مرتبط بدرج");
   }
 
   const { error } = await supabase.rpc("record_online_order_payment", {
@@ -993,13 +1004,14 @@ export async function recordOnlineOrderPayment(formData: FormData) {
     ...(cashSessionId ? { p_cash_session_id: cashSessionId } : {}),
     p_idempotency_key: idempotencyKey,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/online-orders");
   revalidatePath("/cash");
   revalidatePath("/reports");
+  return actionOk();
 }
 
-export async function recordOnlineOrderRefund(formData: FormData) {
+export async function recordOnlineOrderRefund(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const orderId = String(formData.get("order_id") || "");
   const amount = Number(formData.get("amount"));
@@ -1008,15 +1020,15 @@ export async function recordOnlineOrderRefund(formData: FormData) {
   const cashSessionId = String(formData.get("cash_session_id") || "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") || "");
 
-  if (!z.string().uuid().safeParse(orderId).success) throw new Error("رقم الطلب غير صحيح");
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("قيمة الرد غير صحيحة");
-  if (!z.string().uuid().safeParse(idempotencyKey).success) throw new Error("معرف الرد غير صالح");
-  if (method !== "cash" && reference.length < 3) throw new Error("مرجع رد التحويل مطلوب");
+  if (!z.string().uuid().safeParse(orderId).success) return actionFail("رقم الطلب غير صحيح");
+  if (!Number.isFinite(amount) || amount <= 0) return actionFail("قيمة الرد غير صحيحة");
+  if (!z.string().uuid().safeParse(idempotencyKey).success) return actionFail("معرف الرد غير صالح");
+  if (method !== "cash" && reference.length < 3) return actionFail("مرجع رد التحويل مطلوب");
   if (cashSessionId && (!z.string().uuid().safeParse(cashSessionId).success || method !== "cash")) {
-    throw new Error("درج النقدية المحدد غير صالح");
+    return actionFail("درج النقدية المحدد غير صالح");
   }
   if (method === "cash" && !cashSessionId) {
-    throw new Error("اختر وردية مفتوحة أولًا: رد النقدية لازم يكون مرتبط بدرج");
+    return actionFail("اختر وردية مفتوحة أولًا: رد النقدية لازم يكون مرتبط بدرج");
   }
 
   const { error } = await supabase.rpc("record_online_order_refund", {
@@ -1027,10 +1039,11 @@ export async function recordOnlineOrderRefund(formData: FormData) {
     ...(cashSessionId ? { p_cash_session_id: cashSessionId } : {}),
     p_idempotency_key: idempotencyKey,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/online-orders");
   revalidatePath("/cash");
   revalidatePath("/reports");
+  return actionOk();
 }
 
 export async function startStocktake(formData: FormData) {
@@ -1042,7 +1055,7 @@ export async function startStocktake(formData: FormData) {
   redirect("/stocktake/" + data);
 }
 
-export async function setStocktakeCount(formData: FormData) {
+export async function setStocktakeCount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const stocktakeId = String(formData.get("stocktake_id"));
   const { error } = await supabase.rpc("set_stocktake_count", {
@@ -1051,20 +1064,21 @@ export async function setStocktakeCount(formData: FormData) {
     p_actual_quantity: Number(formData.get("actual_quantity")),
     p_reason: String(formData.get("reason") || ""),
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/stocktake/" + stocktakeId);
+  return actionOk();
 }
 
-export async function approveStocktake(formData: FormData) {
+export async function approveStocktake(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const id = String(formData.get("stocktake_id"));
   const { error } = await supabase.rpc("approve_stocktake", {
     p_stocktake_id: id,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/stocktake");
   revalidatePath("/inventory");
-  redirect("/stocktake");
+  return { ...actionOk(), message: "تم اعتماد الجرد وتحديث المخزون." };
 }
 
 export async function openCashSession(_prev: ActionState, formData: FormData): Promise<ActionState> {

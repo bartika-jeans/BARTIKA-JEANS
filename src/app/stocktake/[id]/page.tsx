@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -39,10 +40,10 @@ export default async function StocktakeDetail({
           <p className="muted mt-1">{session.id} · {session.status}</p>
         </div>
         {isAdmin && session.status !== "approved" ? (
-          <form action={approveStocktake}>
+          <ActionForm action={approveStocktake}>
             <input type="hidden" name="stocktake_id" value={id} />
             <button className="btn btn-gold">اعتماد الجرد وتحديث المخزون</button>
-          </form>
+          </ActionForm>
         ) : null}
       </div>
 
@@ -86,7 +87,7 @@ export default async function StocktakeDetail({
                   {isAdmin ? (
                     <td>
                       {session.status !== "approved" ? (
-                        <form action={setStocktakeCount} className="flex min-w-64 gap-2">
+                        <ActionForm action={setStocktakeCount} className="flex min-w-64 gap-2">
                           <input type="hidden" name="stocktake_id" value={id} />
                           <input type="hidden" name="variant_id" value={item.variant_id} />
                           <input
@@ -98,7 +99,7 @@ export default async function StocktakeDetail({
                           />
                           <input className="field w-28" name="reason" placeholder="سبب الفرق" />
                           <button className="btn btn-primary">حفظ</button>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </td>
                   ) : null}

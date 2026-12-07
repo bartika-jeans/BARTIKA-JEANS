@@ -1,5 +1,6 @@
+import { ActionForm } from "@/components/action-form";
+import { IdempotencyKeyField } from "@/components/idempotency-key";
 import Link from "next/link";
-import { randomUUID } from "crypto";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { setOnlineOrderStatus, recordOnlineOrderPayment, recordOnlineOrderRefund, confirmOnlineOrderDeposit, fulfillOnlineOrder } from "@/app/actions";
@@ -224,9 +225,9 @@ export default async function OnlineOrders() {
                     )
                   ) : null}
                   {depositStatus !== "confirmed" && (order.status === "pending" || order.status === "confirmed") ? (
-                    <form action={confirmOnlineOrderDeposit} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <ActionForm action={confirmOnlineOrderDeposit} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                       <input type="hidden" name="order_id" value={order.id} />
-                      <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                      <IdempotencyKeyField />
                       <label className="text-xs font-bold">طريقة وصول العربون
                         <select className="field mt-1" name="method" defaultValue="instapay">
                           <option value="instapay">InstaPay</option><option value="cash">كاش</option><option value="visa">Visa</option>
@@ -249,7 +250,7 @@ export default async function OnlineOrders() {
                         <input className="field mt-1" name="reference" maxLength={120} defaultValue={extra.deposit_reference || ""} dir="ltr" />
                       </label>
                       <button className="btn btn-primary">تأكيد وصول العربون</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </div>
               ) : null}
@@ -280,10 +281,10 @@ export default async function OnlineOrders() {
               {canPay ? (
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">
                   {Number(order.due) > 0.009 ? (
-                    <form action={recordOnlineOrderPayment} className="rounded-xl border border-emerald-100 p-3">
+                    <ActionForm action={recordOnlineOrderPayment} className="rounded-xl border border-emerald-100 p-3">
                       <h4 className="mb-2 text-sm font-black">تسجيل تحصيل</h4>
                       <input type="hidden" name="order_id" value={order.id} />
-                      <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                      <IdempotencyKeyField />
                       <label className="block text-xs font-bold">المبلغ
                         <input className="field mt-1" name="amount" type="number" min="0.01" max={Number(order.due)} step="0.01" defaultValue={Number(order.due).toFixed(2)} required />
                       </label>
@@ -304,14 +305,14 @@ export default async function OnlineOrders() {
                         <input className="field mt-1" name="reference" maxLength={120} />
                       </label>
                       <button className="btn btn-primary mt-3 w-full">حفظ التحصيل</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
 
                   {canRefund ? (
-                    <form action={recordOnlineOrderRefund} className="rounded-xl border border-red-100 p-3">
+                    <ActionForm action={recordOnlineOrderRefund} className="rounded-xl border border-red-100 p-3">
                       <h4 className="mb-2 text-sm font-black text-red-800">رد مبلغ للعميل</h4>
                       <input type="hidden" name="order_id" value={order.id} />
-                      <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                      <IdempotencyKeyField />
                       <label className="block text-xs font-bold">المبلغ
                         <input className="field mt-1" name="amount" type="number" min="0.01" max={Number(order.paid)} step="0.01" defaultValue={Number(order.paid).toFixed(2)} required />
                       </label>
@@ -332,13 +333,13 @@ export default async function OnlineOrders() {
                         <input className="field mt-1" name="reference" maxLength={120} />
                       </label>
                       <button className="btn mt-3 w-full border border-red-200 text-red-800">تسجيل الرد</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </div>
               ) : null}
 
               {canHandover ? (
-                <form action={fulfillOnlineOrder} className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                <ActionForm action={fulfillOnlineOrder} className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
                   <h4 className="text-sm font-black">تسليم العميل وإصدار فاتورة البيع النهائية</h4>
                   <p className="muted mt-1 text-xs leading-6">
                     عدّل سعر البيع لو حبيت، وخصم مبلغ أو نسبة من نفس السعر. الفاتورة والتقارير والمكسب هيتحسبوا على السعر النهائي بعد الخصم.
@@ -375,7 +376,7 @@ export default async function OnlineOrders() {
                     الشحن {money(handoverShipping)} محسوب في الإجمالي. المتبقي الحالي على الطلب {money(Number(order.due))}.
                   </p>
                   <button className="btn btn-primary mt-3">إصدار فاتورة بيع نهائية وإنهاء الطلب</button>
-                </form>
+                </ActionForm>
               ) : null}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -396,16 +397,16 @@ export default async function OnlineOrders() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {order.status === "pending" ? (
-                    <form action={setOnlineOrderStatus}>
+                    <ActionForm action={setOnlineOrderStatus}>
                       <input type="hidden" name="order_id" value={order.id} /><input type="hidden" name="status" value="confirmed" />
                       <button className="btn btn-primary">تأكيد الطلب</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                   {canPay && Number(order.paid) <= 0.009 ? (
-                    <form action={setOnlineOrderStatus}>
+                    <ActionForm action={setOnlineOrderStatus}>
                       <input type="hidden" name="order_id" value={order.id} /><input type="hidden" name="status" value="cancelled" />
                       <button className="btn border border-red-200 text-red-700">إلغاء الطلب</button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                   {canPay && Number(order.paid) > 0.009 ? <span className="muted self-center text-xs">رد المبلغ أولًا قبل الإلغاء</span> : null}
                 </div>

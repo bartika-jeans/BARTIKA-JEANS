@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { IdempotencyKeyField } from "@/components/idempotency-key";
 import { recordSupplierPayment } from "@/app/actions";
 
 type TillOption = { id: string; label: string };
@@ -15,7 +15,7 @@ export function SupplierPaymentForm({
   return (
     <form action={recordSupplierPayment} className="grid min-w-[19rem] gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
       <input type="hidden" name="purchase_invoice_id" value={invoiceId} />
-      <input type="hidden" name="idempotency_key" value={randomUUID()} />
+      <IdempotencyKeyField />
       <label className="text-xs font-bold">
         مبلغ السداد (ج.م)
         <input
