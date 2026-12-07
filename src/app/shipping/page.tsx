@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import {
@@ -26,7 +27,7 @@ export default async function ShippingSettings() {
         </p>
       </div>
 
-      <form action={addShippingCompany} className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2">
+      <ActionForm action={addShippingCompany} className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2">
         <h3 className="font-black sm:col-span-2">إضافة شركة شحن</h3>
         <label className="text-sm font-bold">اسم الشركة
           <input className="field mt-1" name="name" required minLength={2} maxLength={120} placeholder="اسم شركة الشحن" />
@@ -38,9 +39,9 @@ export default async function ShippingSettings() {
           <input className="field mt-1" name="tracking_url_template" dir="ltr" maxLength={500} placeholder="https://carrier.example/track/" />
         </label>
         <button className="btn btn-primary sm:col-span-2">حفظ شركة الشحن</button>
-      </form>
+      </ActionForm>
 
-      <form action={addShippingZone} className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
+      <ActionForm action={addShippingZone} className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3">
         <h3 className="font-black sm:col-span-2 xl:col-span-3">إضافة منطقة ورسوم التوصيل</h3>
         <label className="text-sm font-bold">شركة الشحن
           <select className="field mt-1" name="company_id" required defaultValue="">
@@ -63,7 +64,7 @@ export default async function ShippingSettings() {
           <input className="field mt-1" name="sort_order" type="number" step="1" defaultValue="0" />
         </label>
         <button className="btn btn-primary">حفظ المنطقة</button>
-      </form>
+      </ActionForm>
 
       <section className="panel mb-6 overflow-hidden">
         <div className="border-b p-5"><h3 className="font-black">شركات الشحن المسجلة</h3></div>
@@ -75,13 +76,13 @@ export default async function ShippingSettings() {
                 <p className="muted mt-1 text-xs">{company.contact_phone || "بدون هاتف"} · {(zones || []).filter((zone) => zone.company_id === company.id).length} منطقة</p>
                 {company.tracking_url_template ? <p className="muted mt-1 break-all text-xs" dir="ltr">{company.tracking_url_template}</p> : null}
               </div>
-              <form action={setShippingCompanyActive}>
+              <ActionForm action={setShippingCompanyActive}>
                 <input type="hidden" name="company_id" value={company.id} />
                 <input type="hidden" name="is_active" value={String(!company.is_active)} />
                 <button className={company.is_active ? "btn border border-amber-200 text-amber-900" : "btn btn-primary"}>
                   {company.is_active ? "إيقاف الشركة" : "تفعيل الشركة"}
                 </button>
-              </form>
+              </ActionForm>
             </div>
           ))}
           {!companies?.length ? <p className="muted p-5 text-sm">لم تتم إضافة شركات شحن بعد.</p> : null}
@@ -92,7 +93,7 @@ export default async function ShippingSettings() {
         <div className="border-b p-5"><h3 className="font-black">مناطق التوصيل والأسعار</h3></div>
         <div className="divide-y">
           {(zones || []).map((zone) => (
-            <form key={zone.id} action={updateShippingZone} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
+            <ActionForm key={zone.id} action={updateShippingZone} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
               <input type="hidden" name="zone_id" value={zone.id} />
               <div className="sm:col-span-2 xl:col-span-5">
                 <b>{zone.shipping_companies?.name || "شركة غير معروفة"}</b>
@@ -113,7 +114,7 @@ export default async function ShippingSettings() {
                 </select>
               </label>
               <button className="btn btn-primary self-end">حفظ التعديلات</button>
-            </form>
+            </ActionForm>
           ))}
           {!zones?.length ? <p className="muted p-5 text-sm">أضف شركة شحن ومنطقة واحدة على الأقل حتى يظهر خيار التوصيل في المتجر.</p> : null}
         </div>

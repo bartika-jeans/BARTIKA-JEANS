@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import { IdempotencyKeyField } from "@/components/idempotency-key";
 import { recordSupplierPayment } from "@/app/actions";
 
@@ -13,7 +14,7 @@ export function SupplierPaymentForm({
   tills: TillOption[];
 }) {
   return (
-    <form action={recordSupplierPayment} className="grid min-w-[19rem] gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+    <ActionForm action={recordSupplierPayment} className="grid min-w-[19rem] gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
       <input type="hidden" name="purchase_invoice_id" value={invoiceId} />
       <IdempotencyKeyField />
       <label className="text-xs font-bold">
@@ -54,6 +55,6 @@ export function SupplierPaymentForm({
       <p className="muted text-[11px] sm:col-span-2">
         اترك مصدر النقدية على الخزينة المركزية ما لم يكن المبلغ خارجًا فعليًا من درج وردية محددة.
       </p>
-    </form>
+    </ActionForm>
   );
 }

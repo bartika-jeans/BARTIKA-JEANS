@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -82,7 +83,7 @@ export default async function Purchases() {
 
       {isAdmin ? (
         <>
-          <form
+          <ActionForm
             action={addSupplier}
             className="panel mb-5 grid gap-3 p-5 sm:grid-cols-3"
           >
@@ -102,7 +103,7 @@ export default async function Purchases() {
               maxLength={30}
             />
             <button className="btn btn-primary">حفظ المورد</button>
-          </form>
+          </ActionForm>
 
           <PurchaseInvoiceForm
             suppliers={supplierOptions}

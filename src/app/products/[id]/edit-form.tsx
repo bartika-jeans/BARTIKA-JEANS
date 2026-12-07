@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { useState } from "react";
 import { addProductVariants, updateProduct } from "@/app/actions";
 
@@ -30,7 +31,7 @@ export function EditProductForm({ product }: { product: P }) {
 
   return (
     <>
-      <form action={updateProduct} className="panel grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
+      <ActionForm action={updateProduct} className="panel grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
         <input type="hidden" name="product_id" value={product.id} />
         <input type="hidden" name="variants_json" value={JSON.stringify(variants.map(({ id, barcode, size, color, availability }) => ({ id, barcode, size, color, availability })))} />
         <label className="text-sm">اسم الصنف<input className="field mt-1" name="name" defaultValue={product.name} required /></label>
@@ -69,9 +70,9 @@ export function EditProductForm({ product }: { product: P }) {
           </div>
         </div>
         <button className="btn btn-primary self-end">حفظ التعديلات</button>
-      </form>
+      </ActionForm>
 
-      <form action={addProductVariants} className="panel mt-5 grid gap-3 p-5">
+      <ActionForm action={addProductVariants} className="panel mt-5 grid gap-3 p-5">
         <input type="hidden" name="product_id" value={product.id} />
         <input type="hidden" name="variants_json" value={JSON.stringify(newVariants)} />
         <div>
@@ -116,7 +117,7 @@ export function EditProductForm({ product }: { product: P }) {
           </button>
           {!newVariants.length ? <span className="muted text-xs">املأ مقاسًا أو لونًا أولًا.</span> : null}
         </div>
-      </form>
+      </ActionForm>
     </>
   );
 }

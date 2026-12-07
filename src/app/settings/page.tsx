@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import { BackupToCloudinaryButton } from "./backup-button";
 import { InvoiceBlockStatus } from "./invoice-block";
 import { BRAND_LOGO_URL } from "@/lib/brand";
@@ -28,7 +29,7 @@ export default async function Settings() {
     <Shell user={user.email || ""} role="admin">
       <h2 className="mb-5 text-2xl font-black">إعدادات المتجر</h2>
 
-      <form action={updateStoreSettings} className="space-y-5">
+      <ActionForm action={updateStoreSettings} className="space-y-5">
         <section className="panel grid gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2 flex items-center gap-4">
             {BRAND_LOGO_URL ? (
@@ -143,9 +144,9 @@ export default async function Settings() {
         </section>
 
         <button className="btn btn-primary">حفظ إعدادات المتجر</button>
-      </form>
+      </ActionForm>
 
-      <form action={updateReceiptConfig} className="panel mt-5 space-y-4 p-5">
+      <ActionForm action={updateReceiptConfig} className="panel mt-5 space-y-4 p-5">
         <h3 className="font-black">تصميم الفاتورة / الإيصال</h3>
         {receiptColumnMissing ? (
           <p className="rounded-lg border border-amber-400 p-3 text-sm">
@@ -190,14 +191,16 @@ export default async function Settings() {
         </label>
         <p className="muted text-xs">اسم المتجر والهاتف والعنوان والشعار تُعدَّل من الأعلى. الإجماليات والمدفوع والمتبقي تظهر دائمًا.</p>
         <button className="btn btn-primary">حفظ تصميم الفاتورة</button>
-      </form>
+      </ActionForm>
 
       <section className="panel mt-5 space-y-3 p-5">
         <h3 className="font-black">نسخة احتياطية وتصدير البيانات</h3>
         <p className="muted text-sm leading-6">
           حمّل نسخة كاملة من بيانات المحل (منتجات، مخزون، مبيعات، عملاء، موردين، خزينة) كملف واحد، واحفظها خارج هذا الجهاز مثل فلاشة أو Google Drive. الملف يحتوي بيانات العملاء والمبيعات فلا تشاركه مع أحد.
         </p>
-        <InvoiceBlockStatus />
+        {/* Reserved invoice numbers belong to the till machine; the hosted website has no
+            device route, so the panel would only show a 404-backed "connect first" message. */}
+        {process.env.DEVICE_LOCAL === "1" ? <InvoiceBlockStatus /> : null}
         <BackupToCloudinaryButton />
         <p className="muted text-xs leading-5">النسخة على Cloudinary مضغوطة وخاصة (لا رابط عام)، ويُحتفظ بآخر 30 نسخة. حمّل النسخة المحلية أيضًا بالزر التالي.</p>
         <div className="flex flex-wrap gap-2">

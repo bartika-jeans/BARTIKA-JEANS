@@ -45,11 +45,11 @@ const storeSettingsSchema = z.object({
   deposit_minimum: z.coerce.number().finite().min(0).optional(),
 });
 
-export async function updateStoreSettings(formData: FormData) {
+export async function updateStoreSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const parsed = storeSettingsSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    throw new Error("راجع بيانات المتجر والروابط قبل الحفظ");
+    return actionFail("راجع بيانات المتجر والروابط قبل الحفظ");
   }
 
   const values = parsed.data;
@@ -75,16 +75,17 @@ export async function updateStoreSettings(formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("لم يتم العثور على سجل إعدادات المتجر");
+  if (error) return actionFail(dbMessage(error));
+  if (!data) return actionFail("لم يتم العثور على سجل إعدادات المتجر");
 
   revalidatePath("/settings");
   revalidatePath("/");
   revalidatePath("/login");
   revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
-export async function updateReceiptConfig(formData: FormData) {
+export async function updateReceiptConfig(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const raw: Record<string, unknown> = {};
   for (const { key } of RECEIPT_TOGGLES) raw[key] = formData.get(key) === "on";
@@ -96,7 +97,7 @@ export async function updateReceiptConfig(formData: FormData) {
   raw.paper_width = "80";
   raw.receipt_language = formData.get("receipt_language") === "en" ? "en" : "ar";
   const parsed = receiptConfigSchema.safeParse(raw);
-  if (!parsed.success) throw new Error("راجع بيانات تصميم الفاتورة قبل الحفظ");
+  if (!parsed.success) return actionFail("راجع بيانات تصميم الفاتورة قبل الحفظ");
 
   const { error } = await supabase
     .from("store_settings")
@@ -104,12 +105,13 @@ export async function updateReceiptConfig(formData: FormData) {
     .eq("id", 1);
   if (error) {
     if (/receipt_config/.test(error.message)) {
-      throw new Error("عمود تصميم الفاتورة غير موجود في قاعدة البيانات بعد. شغّل ملف SQL الخاص به من Supabase أولًا.");
+      return actionFail("عمود تصميم الفاتورة غير موجود في قاعدة البيانات بعد. شغّل ملف SQL الخاص به من Supabase أولًا.");
     }
-    throw new Error(error.message);
+    return actionFail(error.message);
   }
   revalidatePath("/settings");
   revalidatePath("/invoices");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 const productSchema = z.object({
@@ -132,22 +134,22 @@ const productVariantSchema = z.object({
   opening_quantity: z.number().int().min(0),
 });
 
-export async function addProduct(formData: FormData): Promise<void> {
+export async function addProduct(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const parsed = productSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) throw new Error("راجع بيانات المنتج والسعر");
+  if (!parsed.success) return actionFail("راجع بيانات المنتج والسعر");
 
   const product = parsed.data;
   let decodedVariants: unknown;
   try {
     decodedVariants = JSON.parse(product.variants_json);
   } catch {
-    throw new Error("بيانات المقاسات والألوان غير صالحة");
+    return actionFail("بيانات المقاسات والألوان غير صالحة");
   }
 
   const parsedVariants = z.array(productVariantSchema).min(1).max(100).safeParse(decodedVariants);
   if (!parsedVariants.success) {
-    throw new Error("راجع المقاسات والألوان والباركود والكميات الافتتاحية");
+    return actionFail("راجع المقاسات والألوان والباركود والكميات الافتتاحية");
   }
 
   const variants = normalizeVariantBarcodes(parsedVariants.data);
@@ -155,21 +157,21 @@ export async function addProduct(formData: FormData): Promise<void> {
     `${variant.size.normalize("NFKC").toLocaleLowerCase("ar")}::${variant.color.normalize("NFKC").toLocaleLowerCase("ar")}`,
   );
   if (new Set(optionKeys).size !== optionKeys.length) {
-    throw new Error("لا يمكن تكرار نفس تركيبة المقاس واللون داخل المنتج");
+    return actionFail("لا يمكن تكرار نفس تركيبة المقاس واللون داخل المنتج");
   }
 
   const explicitBarcodes = variants
     .map((variant) => variant.barcode.trim().toLocaleLowerCase("en"))
     .filter(Boolean);
   if (new Set(explicitBarcodes).size !== explicitBarcodes.length) {
-    throw new Error("لا يمكن تكرار الباركود داخل المنتج");
+    return actionFail("لا يمكن تكرار الباركود داخل المنتج");
   }
 
   const imageUrl = product.image_url || "";
   const imagePublicId = product.image_public_id || "";
 
   if (Boolean(imageUrl) !== Boolean(imagePublicId)) {
-    throw new Error("ارفع الصورة واحفظ رابطها ومعرّفها معًا");
+    return actionFail("ارفع الصورة واحفظ رابطها ومعرّفها معًا");
   }
 
   if (imageUrl) {
@@ -177,7 +179,7 @@ export async function addProduct(formData: FormData): Promise<void> {
     try {
       parsedImageUrl = new URL(imageUrl);
     } catch {
-      throw new Error("رابط صورة المنتج غير صالح");
+      return actionFail("رابط صورة المنتج غير صالح");
     }
 
     // Photos may live in Cloudinary or in the Supabase Storage bucket the upload route writes to.
@@ -197,7 +199,7 @@ export async function addProduct(formData: FormData): Promise<void> {
       imagePublicId.startsWith("products/");
 
     if (parsedImageUrl.protocol !== "https:" || (!fromCloudinary && !fromStorage)) {
-      throw new Error("صورة المنتج يجب أن تكون من مخزن صور المتجر المخصص");
+      return actionFail("صورة المنتج يجب أن تكون من مخزن صور المتجر المخصص");
     }
   }
 
@@ -210,7 +212,7 @@ export async function addProduct(formData: FormData): Promise<void> {
     p_variants: variants,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   if (imageUrl && imagePublicId) {
     const productResult =
@@ -221,7 +223,7 @@ export async function addProduct(formData: FormData): Promise<void> {
         : null;
 
     if (!productId) {
-      throw new Error("تم إنشاء المنتج لكن لم يرجع معرّف المنتج لحفظ الصورة");
+      return actionFail("تم إنشاء المنتج لكن لم يرجع معرّف المنتج لحفظ الصورة");
     }
 
     const { error: imageError } = await supabase
@@ -234,13 +236,14 @@ export async function addProduct(formData: FormData): Promise<void> {
       })
       .eq("id", productId);
     if (imageError) {
-      throw new Error("تم إنشاء المنتج لكن تعذر حفظ مرجع الصورة: " + imageError.message);
+      return actionFail("تم إنشاء المنتج لكن تعذر حفظ مرجع الصورة: " + imageError.message);
     }
   }
 
   revalidatePath("/products");
   revalidatePath("/inventory");
   revalidatePath("/pos");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 const saleSchema = z.object({
@@ -344,39 +347,41 @@ const managerPermissionKeys = [
   "reports.read",
 ] as const;
 
-export async function updateManagerPermissions(formData: FormData) {
+export async function updateManagerPermissions(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const managerId = String(formData.get("manager_id") || "");
   const requested = formData.getAll("permission").map(String);
   const uniquePermissions = [...new Set(requested)];
 
   if (!z.string().uuid().safeParse(managerId).success) {
-    throw new Error("اختر حساب المدير بصورة صحيحة");
+    return actionFail("اختر حساب المدير بصورة صحيحة");
   }
   if (uniquePermissions.some((key) => !managerPermissionKeys.includes(key as (typeof managerPermissionKeys)[number]))) {
-    throw new Error("توجد صلاحية غير معروفة");
+    return actionFail("توجد صلاحية غير معروفة");
   }
 
   const { error } = await supabase.rpc("set_manager_permissions", {
     p_manager_id: managerId,
     p_permission_keys: uniquePermissions,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/staff");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
-export async function addSupplier(formData: FormData) {
+export async function addSupplier(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
-  if (name.length < 2) throw new Error("اسم المورد مطلوب");
+  if (name.length < 2) return actionFail("اسم المورد مطلوب");
 
   const { error } = await supabase.from("suppliers").insert({
     name,
     phone: phone || null,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/purchases");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 const purchaseItemSchema = z.object({
@@ -385,31 +390,31 @@ const purchaseItemSchema = z.object({
   unit_cost: z.number().finite().min(0),
 });
 
-export async function receivePurchase(formData: FormData) {
+export async function receivePurchase(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const supplierId = String(formData.get("supplier_id") || "");
   const reference = String(formData.get("reference") || "").trim().slice(0, 120);
   const rawItems = String(formData.get("items_json") || "");
   if (!z.string().uuid().safeParse(supplierId).success) {
-    throw new Error("اختر المورد بصورة صحيحة");
+    return actionFail("اختر المورد بصورة صحيحة");
   }
 
   let decodedItems: unknown;
   try {
     decodedItems = JSON.parse(rawItems);
   } catch {
-    throw new Error("تفاصيل بنود فاتورة الشراء غير صالحة");
+    return actionFail("تفاصيل بنود فاتورة الشراء غير صالحة");
   }
 
   const parsedItems = z.array(purchaseItemSchema).min(1).max(100).safeParse(decodedItems);
   if (!parsedItems.success) {
-    throw new Error("راجع الأصناف والكميات وتكلفة كل قطعة");
+    return actionFail("راجع الأصناف والكميات وتكلفة كل قطعة");
   }
 
   const items = parsedItems.data;
   const variantIds = items.map((item) => item.variant_id);
   if (new Set(variantIds).size !== variantIds.length) {
-    throw new Error("لا تكرر نفس المقاس/اللون في أكثر من سطر داخل الفاتورة");
+    return actionFail("لا تكرر نفس المقاس/اللون في أكثر من سطر داخل الفاتورة");
   }
 
   const { error } = await supabase.rpc("receive_purchase", {
@@ -418,11 +423,12 @@ export async function receivePurchase(formData: FormData) {
     p_items: items,
     p_paid: 0,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/purchases");
   revalidatePath("/inventory");
   revalidatePath("/reports");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 const exchangeItemInputSchema = z.object({
@@ -622,7 +628,7 @@ export async function collectSaleDue(formData: FormData) {
   revalidatePath("/reports");
 }
 
-export async function recordSupplierPayment(formData: FormData) {
+export async function recordSupplierPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const invoiceId = String(formData.get("purchase_invoice_id") || "");
   const amount = Number(formData.get("amount"));
@@ -634,19 +640,19 @@ export async function recordSupplierPayment(formData: FormData) {
   const idempotencyKey = String(formData.get("idempotency_key") || "");
 
   if (!z.string().uuid().safeParse(invoiceId).success) {
-    throw new Error("فاتورة المورد غير صحيحة");
+    return actionFail("فاتورة المورد غير صحيحة");
   }
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error("قيمة السداد غير صحيحة");
+    return actionFail("قيمة السداد غير صحيحة");
   }
   if (!z.string().uuid().safeParse(idempotencyKey).success) {
-    throw new Error("معرّف السداد غير صالح؛ حدّث الصفحة وأعد المحاولة");
+    return actionFail("معرّف السداد غير صالح؛ حدّث الصفحة وأعد المحاولة");
   }
   if (method !== "cash" && reference.length < 3) {
-    throw new Error("مرجع التحويل أو الفيزا مطلوب");
+    return actionFail("مرجع التحويل أو الفيزا مطلوب");
   }
   if (cashSessionId && (!z.string().uuid().safeParse(cashSessionId).success || method !== "cash")) {
-    throw new Error("اختيار درج الكاش غير صالح");
+    return actionFail("اختيار درج الكاش غير صالح");
   }
 
   const { error } = await supabase.rpc("record_supplier_payment", {
@@ -657,12 +663,13 @@ export async function recordSupplierPayment(formData: FormData) {
     ...(cashSessionId ? { p_cash_session_id: cashSessionId } : {}),
     p_idempotency_key: idempotencyKey,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/purchases");
   revalidatePath("/suppliers");
   revalidatePath("/cash");
   revalidatePath("/reports");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 export async function createOnlineOrder(formData: FormData) {
@@ -1132,15 +1139,15 @@ export async function addExpense(_prev: ActionState, formData: FormData): Promis
   } catch (e) { return actionError(e); }
 }
 
-export async function addShippingCompany(formData: FormData) {
+export async function addShippingCompany(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("contact_phone") || "").trim();
   const trackingTemplate = String(formData.get("tracking_url_template") || "").trim();
-  if (name.length < 2 || name.length > 120) throw new Error("اسم شركة الشحن غير صحيح");
-  if (phone.length > 30 || trackingTemplate.length > 500) throw new Error("راجع بيانات التواصل أو رابط التتبع");
+  if (name.length < 2 || name.length > 120) return actionFail("اسم شركة الشحن غير صحيح");
+  if (phone.length > 30 || trackingTemplate.length > 500) return actionFail("راجع بيانات التواصل أو رابط التتبع");
   if (trackingTemplate && !/^https:\/\//i.test(trackingTemplate)) {
-    throw new Error("رابط التتبع يجب أن يبدأ بـ https://");
+    return actionFail("رابط التتبع يجب أن يبدأ بـ https://");
   }
   const { error } = await supabase.from("shipping_companies").insert({
     name,
@@ -1148,12 +1155,13 @@ export async function addShippingCompany(formData: FormData) {
     tracking_url_template: trackingTemplate || null,
     is_active: true,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/shipping");
   revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
-export async function addShippingZone(formData: FormData) {
+export async function addShippingZone(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const companyId = String(formData.get("company_id") || "");
   const name = String(formData.get("name") || "").trim();
@@ -1161,11 +1169,11 @@ export async function addShippingZone(formData: FormData) {
   const freeRaw = String(formData.get("free_shipping_threshold") || "").trim();
   const freeThreshold = freeRaw ? Number(freeRaw) : null;
   const sortOrder = Number(formData.get("sort_order") || 0);
-  if (!z.string().uuid().safeParse(companyId).success) throw new Error("اختر شركة شحن صحيحة");
-  if (name.length < 2 || name.length > 120) throw new Error("اسم المنطقة غير صحيح");
-  if (!Number.isFinite(fee) || fee < 0) throw new Error("رسوم الشحن غير صحيحة");
+  if (!z.string().uuid().safeParse(companyId).success) return actionFail("اختر شركة شحن صحيحة");
+  if (name.length < 2 || name.length > 120) return actionFail("اسم المنطقة غير صحيح");
+  if (!Number.isFinite(fee) || fee < 0) return actionFail("رسوم الشحن غير صحيحة");
   if (freeThreshold !== null && (!Number.isFinite(freeThreshold) || freeThreshold < 0)) {
-    throw new Error("حد الشحن المجاني غير صحيح");
+    return actionFail("حد الشحن المجاني غير صحيح");
   }
   const { error } = await supabase.from("shipping_zones").insert({
     company_id: companyId,
@@ -1175,12 +1183,13 @@ export async function addShippingZone(formData: FormData) {
     sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
     is_active: true,
   });
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/shipping");
   revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
-export async function updateShippingZone(formData: FormData) {
+export async function updateShippingZone(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const zoneId = String(formData.get("zone_id") || "");
   const name = String(formData.get("name") || "").trim();
@@ -1188,12 +1197,12 @@ export async function updateShippingZone(formData: FormData) {
   const freeRaw = String(formData.get("free_shipping_threshold") || "").trim();
   const freeThreshold = freeRaw ? Number(freeRaw) : null;
   const active = String(formData.get("is_active") || "true") === "true";
-  if (!z.string().uuid().safeParse(zoneId).success) throw new Error("منطقة الشحن غير صحيحة");
+  if (!z.string().uuid().safeParse(zoneId).success) return actionFail("منطقة الشحن غير صحيحة");
   if (name.length < 2 || name.length > 120 || !Number.isFinite(fee) || fee < 0) {
-    throw new Error("راجع اسم المنطقة ورسوم الشحن");
+    return actionFail("راجع اسم المنطقة ورسوم الشحن");
   }
   if (freeThreshold !== null && (!Number.isFinite(freeThreshold) || freeThreshold < 0)) {
-    throw new Error("حد الشحن المجاني غير صحيح");
+    return actionFail("حد الشحن المجاني غير صحيح");
   }
   const { error } = await supabase.from("shipping_zones").update({
     name,
@@ -1201,20 +1210,22 @@ export async function updateShippingZone(formData: FormData) {
     free_shipping_threshold: freeThreshold,
     is_active: active,
   }).eq("id", zoneId);
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/shipping");
   revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
-export async function setShippingCompanyActive(formData: FormData) {
+export async function setShippingCompanyActive(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const companyId = String(formData.get("company_id") || "");
   const active = String(formData.get("is_active") || "false") === "true";
-  if (!z.string().uuid().safeParse(companyId).success) throw new Error("شركة الشحن غير صحيحة");
+  if (!z.string().uuid().safeParse(companyId).success) return actionFail("شركة الشحن غير صحيحة");
   const { error } = await supabase.from("shipping_companies").update({ is_active: active }).eq("id", companyId);
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/shipping");
   revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
 }
 
 const productEditSchema = z.object({
@@ -1236,38 +1247,38 @@ const variantEditSchema = z.object({
 });
 
 /** Edit a model: name, SKU, category, prices and each variant's barcode/size/color. Stock quantities are not touched. */
-export async function updateProduct(formData: FormData): Promise<void> {
+export async function updateProduct(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const parsed = productEditSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) throw new Error("راجع بيانات المنتج والسعر");
+  if (!parsed.success) return actionFail("راجع بيانات المنتج والسعر");
   const p = parsed.data;
 
   let decoded: unknown;
   try {
     decoded = JSON.parse(p.variants_json);
   } catch {
-    throw new Error("بيانات المقاسات غير صالحة");
+    return actionFail("بيانات المقاسات غير صالحة");
   }
   const variants = z.array(variantEditSchema).min(1).max(100).safeParse(decoded);
-  if (!variants.success) throw new Error("راجع الباركود والمقاس واللون");
+  if (!variants.success) return actionFail("راجع الباركود والمقاس واللون");
 
   const barcodes = variants.data.map((v) => v.barcode.toLocaleLowerCase("en"));
-  if (new Set(barcodes).size !== barcodes.length) throw new Error("لا يمكن تكرار الباركود داخل المنتج");
+  if (new Set(barcodes).size !== barcodes.length) return actionFail("لا يمكن تكرار الباركود داخل المنتج");
   const combos = variants.data.map(
     (v) => `${v.size.normalize("NFKC").toLocaleLowerCase("ar")}::${v.color.normalize("NFKC").toLocaleLowerCase("ar")}`,
   );
-  if (new Set(combos).size !== combos.length) throw new Error("لا يمكن تكرار نفس المقاس واللون");
+  if (new Set(combos).size !== combos.length) return actionFail("لا يمكن تكرار نفس المقاس واللون");
 
   const { error: pe } = await supabase
     .from("products")
     .update({ name: p.name, sku: p.sku, category: p.category || "جينز", sale_price: p.price })
     .eq("id", p.product_id);
-  if (pe) throw new Error(pe.code === "23505" ? "كود SKU مستخدم لمنتج آخر" : pe.message);
+  if (pe) return actionFail(pe.code === "23505" ? "كود SKU مستخدم لمنتج آخر" : pe.message);
 
   const { error: ce } = await supabase
     .from("product_costs")
     .upsert({ product_id: p.product_id, cost_price: p.cost }, { onConflict: "product_id" });
-  if (ce) throw new Error(ce.message);
+  if (ce) return actionFail(ce.message);
 
   for (const v of variants.data) {
     const { error } = await supabase
@@ -1275,14 +1286,14 @@ export async function updateProduct(formData: FormData): Promise<void> {
       .update({ barcode: v.barcode, size: v.size || null, color: v.color || null, availability: v.availability })
       .eq("id", v.id)
       .eq("product_id", p.product_id);
-    if (error) throw new Error(error.code === "23505" ? `الباركود ${v.barcode} مستخدم في صنف آخر` : error.message);
+    if (error) return actionFail(error.code === "23505" ? `الباركود ${v.barcode} مستخدم في صنف آخر` : error.message);
   }
 
   revalidatePath("/products");
   revalidatePath("/inventory");
   revalidatePath("/pos");
   revalidatePath("/shop");
-  redirect("/products");
+  return { ...actionOk(), message: "تم حفظ المنتج." };
 }
 
 const variantAddSchema = z.object({
@@ -1319,48 +1330,48 @@ export async function reserveInvoiceBlock(deviceCode: string, size = 500): Promi
 }
 
 /** Add new size/color variants to an existing product. Existing variants are never changed or removed here. */
-export async function addProductVariants(formData: FormData): Promise<void> {
+export async function addProductVariants(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const productId = String(formData.get("product_id") || "");
-  if (!z.string().uuid().safeParse(productId).success) throw new Error("المنتج غير صحيح");
+  if (!z.string().uuid().safeParse(productId).success) return actionFail("المنتج غير صحيح");
 
   let decoded: unknown;
   try {
     decoded = JSON.parse(String(formData.get("variants_json") || ""));
   } catch {
-    throw new Error("بيانات المقاسات والألوان غير صالحة");
+    return actionFail("بيانات المقاسات والألوان غير صالحة");
   }
   const parsed = z.array(variantAddSchema).min(1).max(50).safeParse(decoded);
-  if (!parsed.success) throw new Error("راجع المقاس واللون والباركود والكمية");
+  if (!parsed.success) return actionFail("راجع المقاس واللون والباركود والكمية");
 
   const lines = parsed.data.filter((line) => line.size || line.color || line.barcode);
-  if (!lines.length) throw new Error("أضف مقاسًا أو لونًا واحدًا على الأقل");
+  if (!lines.length) return actionFail("أضف مقاسًا أو لونًا واحدًا على الأقل");
 
   const { error } = await supabase.rpc("add_product_variants", {
     p_product_id: productId,
     p_variants: lines,
   });
-  if (error) throw new Error(error.code === "23505" ? "الباركود مستخدم في صنف آخر" : error.message);
+  if (error) return actionFail(error.code === "23505" ? "الباركود مستخدم في صنف آخر" : error.message);
 
   revalidatePath("/products");
   revalidatePath(`/products/${productId}`);
   revalidatePath("/inventory");
   revalidatePath("/pos");
   revalidatePath("/shop");
-  redirect(`/products/${productId}`);
+  return { ...actionOk(), message: "تمت إضافة المقاسات." };
 }
 
 /** "Delete" a model: it is archived (is_active=false) so it leaves the POS and shop, while old invoices keep working. */
-export async function setProductActive(formData: FormData): Promise<void> {
+export async function setProductActive(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requireAdmin();
   const id = String(formData.get("product_id") || "");
   const active = String(formData.get("active") || "") === "true";
-  if (!z.string().uuid().safeParse(id).success) throw new Error("المنتج غير صحيح");
+  if (!z.string().uuid().safeParse(id).success) return actionFail("المنتج غير صحيح");
   const { error } = await supabase.from("products").update({ is_active: active }).eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) return actionFail(dbMessage(error));
   revalidatePath("/products");
   revalidatePath("/inventory");
   revalidatePath("/pos");
   revalidatePath("/shop");
-  redirect("/products");
+  return { ...actionOk(), message: "تم تحديث حالة المنتج." };
 }

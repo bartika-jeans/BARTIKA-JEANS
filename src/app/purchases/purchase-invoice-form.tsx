@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { useMemo, useState } from "react";
 import { receivePurchase } from "@/app/actions";
 
@@ -77,7 +78,7 @@ export function PurchaseInvoiceForm({
   }
 
   return (
-    <form action={receivePurchase} className="panel mb-5 space-y-4 p-5">
+    <ActionForm action={receivePurchase} className="panel mb-5 space-y-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-black">إنشاء فاتورة شراء متعددة البنود</h3>
@@ -223,6 +224,6 @@ export function PurchaseInvoiceForm({
       <button className="btn btn-primary w-full sm:w-auto" disabled={!ready}>
         اعتماد الفاتورة واستلام المخزون (السداد لاحقًا من كشف المورد)
       </button>
-    </form>
+    </ActionForm>
   );
 }

@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { addProduct } from "@/app/actions";
@@ -20,7 +21,7 @@ export default async function Products() {
   return (
     <Shell user={user.email || ""} role="admin">
       <h2 className="mb-5 text-2xl font-black">إدارة المنتجات</h2>
-      <form
+      <ActionForm
         action={addProduct}
         className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4"
       >
@@ -58,7 +59,7 @@ export default async function Products() {
         <ProductVariantsEditor />
         <CloudinaryProductImage />
         <button className="btn btn-primary self-end">حفظ الصنف</button>
-      </form>
+      </ActionForm>
 
       <div className="panel table-wrap p-4">
         <table>

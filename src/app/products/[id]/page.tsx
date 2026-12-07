@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/action-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -62,7 +63,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
           position: Number(image.position),
         }))}
       />
-      <form action={setProductActive} className="panel mt-5 p-5">
+      <ActionForm action={setProductActive} className="panel mt-5 p-5">
         <input type="hidden" name="product_id" value={product.id} />
         <input type="hidden" name="active" value={product.is_active ? "false" : "true"} />
         <h3 className="font-black">{product.is_active ? "حذف المنتج (أرشفة)" : "استرجاع المنتج"}</h3>
@@ -72,7 +73,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
             : "سيعود المنتج للكاشير والمتجر بنفس المخزون."}
         </p>
         <ConfirmButton active={product.is_active} />
-      </form>
+      </ActionForm>
     </Shell>
   );
 }

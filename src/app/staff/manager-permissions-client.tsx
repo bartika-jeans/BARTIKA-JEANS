@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { updateManagerPermissions } from "@/app/actions";
 
 const permissionOptions = [
@@ -26,7 +27,7 @@ export function ManagerPermissionsClient({
   granted: string[];
 }) {
   return (
-    <form action={updateManagerPermissions} className="panel p-5">
+    <ActionForm action={updateManagerPermissions} className="panel p-5">
       <input type="hidden" name="manager_id" value={managerId} />
       <div className="mb-4">
         <h3 className="font-black">صلاحيات {managerName || "مدير المحل"}</h3>
@@ -51,6 +52,6 @@ export function ManagerPermissionsClient({
       <button className="btn btn-primary mt-4" type="submit">
         حفظ صلاحيات المدير
       </button>
-    </form>
+    </ActionForm>
   );
 }
