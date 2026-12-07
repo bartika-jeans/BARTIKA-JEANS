@@ -5,6 +5,14 @@ import type { NextConfig } from "next";
 // the local device server. On Vercel nothing changes.
 const isDevice = process.env.DEVICE_LOCAL === "1";
 
+// The device marker relaxes one CSRF check to the device's own local origin. It must never be
+// present in a hosted build, so a deploy that has it set fails here instead of shipping.
+if (isDevice && (process.env.VERCEL || process.env.CI_DEPLOY_TARGET === "web")) {
+  throw new Error(
+    "DEVICE_LOCAL is set in a hosted build. The device-only origin rule must never reach the website.",
+  );
+}
+
 const config: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
