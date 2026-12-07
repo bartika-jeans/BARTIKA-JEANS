@@ -201,14 +201,14 @@ export default async function OnlineOrders() {
                     <h4 className="text-sm font-black">العربون: {money(depositRequired)} ({Number(extra.deposit_percent_snapshot || 0)}%)</h4>
                     <span className="rounded-full bg-white px-2 py-1 text-xs font-bold">{depositStatusLabel(depositStatus)}</span>
                   </div>
-                  <p className="muted mt-1 text-xs">
+                  <div className="muted mt-1 text-xs">
                     {extra.deposit_declared ? (
-                      <div className="mt-1">المبلغ المعلن من العميل: <b>{money(Number(extra.deposit_declared))}</b></div>
+                      <span className="mt-1 block">المبلغ المعلن من العميل: <b>{money(Number(extra.deposit_declared))}</b></span>
                     ) : null}
                     {extra.deposit_reference ? <>مرجع التحويل: <b dir="ltr">{extra.deposit_reference}</b></> : "لم يُدخل العميل مرجع تحويل بعد."}
                     {extra.deposit_submitted_at ? " · أُرسل في " + new Date(extra.deposit_submitted_at).toLocaleString("ar-EG") : ""}
                     {extra.deposit_confirmed_at ? " · أُكد في " + new Date(extra.deposit_confirmed_at).toLocaleString("ar-EG") : ""}
-                  </p>
+                  </div>
                   {extra.deposit_proof_url ? (
                     depositProof ? (
                       <>
