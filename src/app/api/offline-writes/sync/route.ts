@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/same-origin";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { decideCustomerWrite } from "@/lib/offline-writes";
@@ -62,8 +63,7 @@ const bodySchema = z.discriminatedUnion("kind", [customerSchema, stockSchema, pr
  * real name comes back as a conflict for a person to settle, and nothing is written.
  */
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== request.nextUrl.origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "مصدر الطلب غير مسموح" }, { status: 403 });
   }
 

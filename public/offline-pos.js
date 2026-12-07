@@ -11,7 +11,11 @@
   const CFG = Object.assign({ supabaseUrl: "", supabaseAnonKey: "", siteBaseUrl: "" }, window.BARTIKA_OFFLINE_CONFIG || {});
   const isHostedPage = location.protocol === "http:" || location.protocol === "https:";
   if (isHostedPage) CFG.siteBaseUrl = location.origin;
-  const isBundled = !isHostedPage;
+  // The device app also serves its pages over http (127.0.0.1), so the protocol alone cannot
+  // tell the two apart. A database address on this machine means this is the bundled device:
+  // it writes through its own PostgREST instead of the website API, which has no session for it.
+  const isLocalDatabase = /127\.0\.0\.1|localhost/.test(String(CFG.supabaseUrl || ""));
+  const isBundled = !isHostedPage || isLocalDatabase;
   const hasSupabase = Boolean(CFG.supabaseUrl && CFG.supabaseAnonKey);
   const AUTH_KEY = "bartika-offline-auth";
 

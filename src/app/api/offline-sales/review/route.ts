@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSameOriginRequest } from "@/lib/same-origin";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,8 +29,7 @@ const bodySchema = z.object({
  * reference, so two devices can never end up with the same official number.
  */
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== request.nextUrl.origin) {
+  if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "مصدر الطلب غير مسموح" }, { status: 403 });
   }
 
