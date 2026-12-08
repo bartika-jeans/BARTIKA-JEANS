@@ -22,17 +22,18 @@ export default async function Products() {
   return (
     <Shell user={user.email || ""} role="admin">
       <h2 className="mb-5 text-2xl font-black">إدارة المنتجات</h2>
+      <details className="mb-6">
+      <summary className="btn btn-gold mb-3 inline-block cursor-pointer text-sm">＋ إضافة صنف جديد</summary>
       <ActionForm
         action={addProduct}
-        className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4"
+        className="panel grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <h3 className="font-black sm:col-span-2 xl:col-span-4">
-          إضافة صنف / متغير
-        </h3>
+        <h3 className="font-black sm:col-span-2 xl:col-span-4">١. بيانات الصنف</h3>
         <input className="field" name="name" placeholder="اسم الصنف" required />
         <input className="field" name="name_en" placeholder="الاسم بالإنجليزية (اختياري)" />
         <input className="field" name="sku" placeholder="كود SKU" required />
         <input className="field" name="category" placeholder="القسم" />
+        <h3 className="mt-2 font-black sm:col-span-2 xl:col-span-4">٢. الأسعار</h3>
         <label className="text-sm">
           سعر التكلفة / الشراء
           <input
@@ -57,10 +58,13 @@ export default async function Products() {
             required
           />
         </label>
+        <h3 className="mt-2 font-black sm:col-span-2 xl:col-span-4">٣. المقاسات والألوان والكمية</h3>
         <ProductVariantsEditor />
+        <h3 className="mt-2 font-black sm:col-span-2 xl:col-span-4">٤. الصورة</h3>
         <CloudinaryProductImage />
         <button className="btn btn-primary self-end">حفظ الصنف</button>
       </ActionForm>
+      </details>
 
       <div className="panel table-wrap p-4">
         <table>
@@ -93,7 +97,7 @@ export default async function Products() {
                     <div key={variant.id} className="text-sm">
                       {variant.barcode} · {variant.size || "—"} · {variant.color || "—"} ·
                       مخزون:{" "}
-                      {variant.inventory?.quantity ?? 0}
+                      {(variant.inventory?.quantity ?? 0).toLocaleString("ar-EG")}
                     </div>
                   ))}
                 </td>

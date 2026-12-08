@@ -72,7 +72,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
             ? "المنتج يختفي من الكاشير والمتجر. الفواتير والمخزون والتقارير القديمة تفضل سليمة، ويمكنك استرجاعه في أي وقت."
             : "سيعود المنتج للكاشير والمتجر بنفس المخزون."}
         </p>
-        <ConfirmButton active={product.is_active} />
+        <ConfirmButton active={product.is_active} name={product.name} stock={product.product_variants.reduce((t, v) => t + (v.inventory?.quantity ?? 0), 0)} />
       </ActionForm>
     </Shell>
   );

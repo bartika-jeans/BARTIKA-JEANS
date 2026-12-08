@@ -1730,6 +1730,10 @@ export type Database = {
         Returns: Json
       }
       approve_stocktake: { Args: { p_stocktake_id: string }; Returns: Json }
+      adjust_stock: {
+        Args: { p_variant_id: string; p_delta: number; p_reason?: string }
+        Returns: Json
+      }
       close_cash_session: {
         Args: { p_counted_cash: number; p_session_id: string }
         Returns: Json

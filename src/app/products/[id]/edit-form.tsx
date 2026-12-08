@@ -9,7 +9,7 @@ type V = { id: string; barcode: string; size: string; color: string; stock: numb
 type P = { id: string; name: string; sku: string; category: string; price: number; cost: number; variants: V[] };
 type NewLine = { size: string; color: string; barcode: string; opening_quantity: string; availability: Availability };
 
-const emptyLine = (): NewLine => ({ size: "", color: "", barcode: "", opening_quantity: "0", availability: "available" });
+const emptyLine = (): NewLine => ({ size: "", color: "", barcode: "", opening_quantity: "", availability: "available" });
 
 export function EditProductForm({ product }: { product: P }) {
   const [variants, setVariants] = useState<V[]>(product.variants);
@@ -34,14 +34,16 @@ export function EditProductForm({ product }: { product: P }) {
       <ActionForm action={updateProduct} className="panel grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-4">
         <input type="hidden" name="product_id" value={product.id} />
         <input type="hidden" name="variants_json" value={JSON.stringify(variants.map(({ id, barcode, size, color, availability }) => ({ id, barcode, size, color, availability })))} />
+        <h3 className="font-black sm:col-span-2 xl:col-span-4">١. بيانات الصنف</h3>
         <label className="text-sm">اسم الصنف<input className="field mt-1" name="name" defaultValue={product.name} required /></label>
         <label className="text-sm">SKU<input className="field mt-1" name="sku" defaultValue={product.sku} required /></label>
         <label className="text-sm">القسم<input className="field mt-1" name="category" defaultValue={product.category} /></label>
         <span />
+        <h3 className="mt-2 font-black sm:col-span-2 xl:col-span-4">٢. الأسعار</h3>
         <label className="text-sm">سعر التكلفة<input className="field mt-1" name="cost" type="number" step="0.01" min="0" defaultValue={product.cost} required /></label>
         <label className="text-sm">سعر البيع<input className="field mt-1" name="price" type="number" step="0.01" min="0.01" defaultValue={product.price} required /></label>
         <div className="sm:col-span-2 xl:col-span-4">
-          <h3 className="mb-2 font-black">المقاسات والألوان</h3>
+          <h3 className="mb-2 mt-2 font-black">٣. المقاسات والألوان (المخزون الحالي بيتغير من صفحة المخزون بزر «+ كمية»)</h3>
           <div className="space-y-2">
             {variants.map((v, i) => (
               <div key={v.id} className="grid items-end gap-2 sm:grid-cols-5">
@@ -60,11 +62,10 @@ export function EditProductForm({ product }: { product: P }) {
                     <option value="out">نفذ</option>
                   </select>
                 </label>
-                <span className="muted self-center text-xs leading-5">
-                  المخزون: {v.stock}
-                  <br />
-                  الحالة دي اللي الزبون بيشوفها، والكميات مش بتظهر للعملاء.
-                </span>
+                <div className="self-center rounded-xl bg-emerald-50 px-3 py-2 text-center">
+                  <div className="muted text-xs">المخزون الحالي</div>
+                  <div className={"text-xl font-black " + (v.stock === 0 ? "text-red-700" : "text-emerald-900")}>{v.stock.toLocaleString("ar-EG")}</div>
+                </div>
               </div>
             ))}
           </div>
@@ -76,7 +77,7 @@ export function EditProductForm({ product }: { product: P }) {
         <input type="hidden" name="product_id" value={product.id} />
         <input type="hidden" name="variants_json" value={JSON.stringify(newVariants)} />
         <div>
-          <h3 className="font-black">إضافة مقاس / لون جديد</h3>
+          <h3 className="font-black">٤. إضافة مقاس / لون جديد</h3>
           <p className="muted mt-1 text-xs leading-6">
             يضيف متغيرات جديدة للمنتج بباركود ومخزون منفصلين. المقاسات والألوان الموجودة ومخزونها لا تتأثر إطلاقًا،
             والباركود يُولَّد تلقائيًا لو تركته فارغًا.
@@ -88,7 +89,7 @@ export function EditProductForm({ product }: { product: P }) {
               <input className="field" value={line.size} onChange={(e) => setNew(i, { size: e.target.value })} placeholder="المقاس (مثال 34)" maxLength={40} />
               <input className="field" value={line.color} onChange={(e) => setNew(i, { color: e.target.value })} placeholder="اللون (مثال أزرق)" maxLength={60} />
               <input className="field" value={line.barcode} onChange={(e) => setNew(i, { barcode: e.target.value })} placeholder="الباركود (اختياري)" maxLength={64} />
-              <input className="field" value={line.opening_quantity} onChange={(e) => setNew(i, { opening_quantity: e.target.value })} placeholder="الكمية (0 مسموح)" type="number" min="0" step="1" />
+              <input className="field" value={line.opening_quantity} onChange={(e) => setNew(i, { opening_quantity: e.target.value })} placeholder="كام قطعة؟ (٠ لو مفيش)" type="number" min="0" step="1" />
               <select
                 className="field"
                 value={line.availability}

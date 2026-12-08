@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { StockIn } from "./stock-in";
 
 const LOW = 2; // same threshold the dashboard counts as low stock
 const n = (v: number) => v.toLocaleString("ar-EG");
@@ -10,7 +11,7 @@ const ar = (t?: string | null) => (t ? t.replace(/[0-9]/g, (d) => AR[Number(d)])
 type Row = {
   quantity: number;
   reserved_quantity: number;
-  variant: { barcode: string | null; size: string | null; color: string | null } | null;
+  variant: { id: string | null; barcode: string | null; size: string | null; color: string | null } | null;
   product: {
     id: string | null;
     name: string | null;
@@ -33,11 +34,11 @@ export default async function Inventory({
   const category = (params.category || "").trim();
   const type = (params.type || "").trim();
   const style = (params.style || "").trim();
-  const state = ["out", "low", "ok"].includes(params.state || "") ? (params.state as string) : "";
+  const state = ["out", "ok"].includes(params.state || "") ? (params.state as string) : "";
 
   const { data, error } = await supabase
     .from("inventory")
-    .select("quantity,reserved_quantity,product_variants(barcode,size,color,products(id,name,sku,category,product_type,style,image_url))")
+    .select("quantity,reserved_quantity,product_variants(id,barcode,size,color,products(id,name,sku,category,product_type,style,image_url))")
     .order("updated_at", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -68,8 +69,7 @@ export default async function Inventory({
     if (style && row.product?.style !== style) return false;
     const free = row.quantity - row.reserved_quantity;
     if (state === "out" && free > 0) return false;
-    if (state === "low" && !(free > 0 && free <= LOW)) return false;
-    if (state === "ok" && free <= LOW) return false;
+    if (state === "ok" && free <= 0) return false;
     if (!needle) return true;
     const haystack = [
       row.product?.name,
@@ -86,10 +86,16 @@ export default async function Inventory({
     return haystack.includes(needle);
   });
 
+  const isAdmin = profile.role === "admin";
   const hasFilter = Boolean(q || category || type || style || state);
   const freeOf = (r: Row) => Math.max(0, r.quantity - r.reserved_quantity);
   const outCount = rows.filter((r) => freeOf(r) === 0).length;
-  const lowCount = rows.filter((r) => freeOf(r) > 0 && freeOf(r) <= LOW).length;
+  const perProduct = new Map<string, number>();
+  for (const r of rows) {
+    const key = r.product?.id || r.product?.name || "";
+    perProduct.set(key, (perProduct.get(key) || 0) + freeOf(r));
+  }
+  const lowProducts = Array.from(perProduct.values()).filter((t) => t > 0 && t <= LOW).length;
   const available = rows.reduce((sum, row) => sum + Math.max(0, row.quantity - row.reserved_quantity), 0);
 
   return (
@@ -101,7 +107,7 @@ export default async function Inventory({
 
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="panel p-4 text-center"><div className="muted text-xs">المتاح للبيع</div><div className="text-2xl font-black">{n(available)}</div><div className="muted text-xs">قطعة</div></div>
-        <Link href="?state=low" className="panel p-4 text-center"><div className="muted text-xs">قرب يخلص (٢ أو أقل)</div><div className="text-2xl font-black text-amber-700">{n(lowCount)}</div><div className="muted text-xs">صف</div></Link>
+        <div className="panel p-4 text-center"><div className="muted text-xs">موديلات إجمالي مقاساتها ٢ أو أقل</div><div className="text-2xl font-black text-amber-700">{n(lowProducts)}</div><div className="muted text-xs">موديل</div></div>
         <Link href="?state=out" className="panel p-4 text-center"><div className="muted text-xs">خلصان</div><div className="text-2xl font-black text-red-700">{n(outCount)}</div><div className="muted text-xs">صف</div></Link>
       </div>
 
@@ -148,7 +154,6 @@ export default async function Inventory({
           <select name="state" defaultValue={state} className="field">
             <option value="">الكل</option>
             <option value="out">خلصان</option>
-            <option value="low">قرب يخلص</option>
             <option value="ok">متوفر</option>
           </select>
         </label>
@@ -182,6 +187,7 @@ export default async function Inventory({
               <th>محجوز لطلبات المتجر</th>
               <th>المتاح للبيع</th>
               <th>الحالة</th>
+              <th>إضافة كمية</th>
               <th></th>
             </tr>
           </thead>
@@ -213,8 +219,12 @@ export default async function Inventory({
                   <td className="font-bold">{n(freeOf(row))}</td>
                   <td>
                     {freeOf(row) === 0 ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">خلصان</span>
-                      : freeOf(row) <= LOW ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">قرب يخلص</span>
                       : <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">متوفر</span>}
+                  </td>
+                  <td>
+                    {isAdmin && variant?.id ? (
+                      <StockIn variantId={variant.id} stock={row.quantity} label={`${product?.name || ""} ${ar(variant?.size)} ${ar(variant?.color)}`.trim()} />
+                    ) : null}
                   </td>
                   <td>{product?.id ? <Link href={`/products/${product.id}`} className="text-sm font-bold text-emerald-800 underline">تعديل</Link> : null}</td>
                 </tr>
@@ -222,7 +232,7 @@ export default async function Inventory({
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={14} className="py-6 text-center">
+                <td colSpan={15} className="py-6 text-center">
                   مفيش صفوف مطابقة. جرب كلمة تانية أو امسح الفلتر.
                 </td>
               </tr>

@@ -15,7 +15,7 @@ const makeLine = (id: string): VariantLine => ({
   size: "",
   color: "",
   barcode: "",
-  opening_quantity: "0",
+  opening_quantity: "",
 });
 
 export function ProductVariantsEditor() {
@@ -50,7 +50,8 @@ export function ProductVariantsEditor() {
   }, [variants]);
 
   const quantitiesValid = variants.every(
-    (variant) =>
+    (variant, i) =>
+      lines[i].opening_quantity.trim() !== "" &&
       Number.isInteger(variant.opening_quantity) &&
       variant.opening_quantity >= 0,
   );
@@ -76,7 +77,7 @@ export function ProductVariantsEditor() {
     <div className="sm:col-span-2 xl:col-span-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-black">المقاسات والألوان والمخزون الافتتاحي</h3>
+          <h3 className="font-black">المقاسات والألوان والكمية</h3>
           <p className="muted mt-1 text-xs">
             كل سطر ينشئ متغيرًا مستقلًا بباركود ومخزون منفصلين. اترك الباركود فارغًا للتوليد التلقائي.
           </p>
@@ -134,6 +135,7 @@ export function ProductVariantsEditor() {
                 step="1"
                 inputMode="numeric"
                 value={line.opening_quantity}
+                placeholder="كام قطعة؟ (اكتب ٠ لو مفيش)"
                 onChange={(event) => updateLine(line.id, { opening_quantity: event.target.value })}
                 required
               />

@@ -1391,3 +1391,21 @@ export async function setProductActive(_prev: ActionState, formData: FormData): 
   revalidatePath("/shop");
   return { ...actionOk(), message: "تم تحديث حالة المنتج." };
 }
+
+/** Quick stock in (positive) or correction (negative) for one size/color, through the ledger. */
+export async function adjustStock(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const variantId = String(formData.get("variant_id") || "");
+  const delta = Number(String(formData.get("delta") || "").replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)));
+  if (!z.string().uuid().safeParse(variantId).success) return actionFail("الصنف غير صحيح");
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 100000) return actionFail("اكتب كمية صحيحة (عدد صحيح غير صفر)");
+  const reason = String(formData.get("reason") || "").slice(0, 200);
+  const { data, error } = await supabase.rpc("adjust_stock", { p_variant_id: variantId, p_delta: delta, p_reason: reason });
+  if (error) return actionFail(dbMessage(error));
+  revalidatePath("/inventory");
+  revalidatePath("/products");
+  revalidatePath("/pos");
+  revalidatePath("/shop");
+  const after = Number((data as { after?: number } | null)?.after ?? 0);
+  return { ...actionOk(), message: `تم. الرصيد بقى ${after.toLocaleString("ar-EG")}.` };
+}
