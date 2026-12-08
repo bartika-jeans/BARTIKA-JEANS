@@ -103,6 +103,28 @@ sys.exit(1 if bad else 0)
 '
 guard_status=$?
 
+echo "== backup table list"
+# A table name in EXPORT_TABLES that the database does not have would fail the nightly backup at
+# its read stage, and the shop would only find out the next morning. This checks every name.
+TABLES=$(awk '/export const EXPORT_TABLES = \[/{inside=1;next} inside && /^\]/{exit} inside' src/lib/backup.ts | grep -E '^[[:space:]]*"[a-z_]+",?[[:space:]]*$' | tr -d ' ",' | sort -u)
+if [ -z "$TABLES" ]; then
+  echo "   FAIL  could not read EXPORT_TABLES from src/lib/backup.ts"
+  exit 1
+fi
+LIST=$(echo "$TABLES" | sed "s/.*/'&'/" | paste -sd, -)
+TABLES_SQL="select t as pin, exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = t) as guard_present from unnest(array[$LIST]) as t order by t;"
+tables=$(run_sql "$TABLES_SQL") || { echo "pin-live: the database did not answer; nothing was checked."; exit 2; }
+echo "$tables" | python3 -c '
+import json, sys
+rows = json.load(sys.stdin)
+missing = [r["pin"] for r in rows if not r["guard_present"]]
+for name in missing:
+    print("   FAIL  backup table missing from the database: " + name)
+print(f"   {len(rows) - len(missing)} of {len(rows)} backup tables exist")
+sys.exit(1 if missing else 0)
+'
+tables_status=$?
+
 echo "== nightly backup"
 backup=$(run_sql "$BACKUP_SQL") || { echo "pin-live: the database did not answer; nothing was checked."; exit 2; }
 echo "$backup" | python3 -c '
@@ -113,7 +135,7 @@ sys.exit(0 if row["guard_present"] else 1)
 '
 backup_status=$?
 
-if [ "$guard_status" -ne 0 ] || [ "$backup_status" -ne 0 ]; then
+if [ "$guard_status" -ne 0 ] || [ "$tables_status" -ne 0 ] || [ "$backup_status" -ne 0 ]; then
   echo "LIVE PINS FAILED"
   exit 1
 fi
