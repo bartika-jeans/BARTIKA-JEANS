@@ -10,6 +10,7 @@ import { requireAdmin, requireUser } from "@/lib/auth";
 import { normalizeVariantBarcodes } from "@/lib/barcode";
 import { describeSaleError } from "@/lib/pos-errors";
 import { computeDeposit, normalizeDeliveryLocation } from "@/lib/checkout";
+import { buildSettingsPatch } from "@/lib/settings-patch";
 import { cloudinaryEnv } from "@/lib/cloudinary-backup";
 import { PROOFS_FOLDER, signPrivateUpload, uploadPrivateFile } from "@/lib/cloudinary-private";
 
@@ -71,6 +72,35 @@ export async function updateStoreSettings(_prev: ActionState, formData: FormData
       ...(values.deposit_percent === undefined ? {} : { deposit_percent: values.deposit_percent }),
       ...(values.deposit_minimum === undefined ? {} : { deposit_minimum: values.deposit_minimum }),
     })
+    .eq("id", 1)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return actionFail(dbMessage(error));
+  if (!data) return actionFail("لم يتم العثور على سجل إعدادات المتجر");
+
+  revalidatePath("/settings");
+  revalidatePath("/");
+  revalidatePath("/login");
+  revalidatePath("/shop");
+  return { ...actionOk(), message: "تم الحفظ." };
+}
+
+/** Settings save one section at a time: only the fields the section posts are validated and written. */
+const storeSettingsSectionSchema = storeSettingsSchema.partial();
+
+export async function updateStoreSettingsSection(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const parsed = storeSettingsSectionSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return actionFail("راجع القيم في هذا القسم قبل الحفظ");
+  const values = parsed.data as Record<string, string | number | undefined>;
+
+  const patch = buildSettingsPatch(values);
+  if (!Object.keys(patch).length) return actionFail("مفيش أي قيمة للحفظ في هذا القسم");
+
+  const { data, error } = await supabase
+    .from("store_settings")
+    .update(patch)
     .eq("id", 1)
     .select("id")
     .maybeSingle();

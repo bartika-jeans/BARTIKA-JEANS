@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { PageHeader } from "@/components/page-header";
 import { Shell } from "@/components/shell";
 import { BarcodeLabels, type BarcodeLabelItem } from "@/components/barcode-labels";
 
@@ -26,13 +27,10 @@ export default async function BarcodesPage() {
 
   return (
     <Shell user={user.email || ""} role="admin">
-      <div className="mb-5">
-        <h2 className="text-2xl font-black">إدارة الباركود وملصقات المنتجات</h2>
-        <p className="muted mt-2 text-sm leading-6">
-          لكل لون ومقاس باركود مستقل. عند ترك خانة الباركود فارغة أثناء إضافة المنتج،
-          تنشئ قاعدة البيانات كودًا فريدًا تلقائيًا بصيغة BJK. ويمكن إدخال باركود المورد يدويًا.
-        </p>
-      </div>
+      <PageHeader
+        title="إدارة الباركود وملصقات المنتجات"
+        subtitle="لكل لون ومقاس باركود مستقل. عند ترك خانة الباركود فارغة أثناء إضافة المنتج، تنشئ قاعدة البيانات كودًا فريدًا تلقائيًا بصيغة BJK. ويمكن إدخال باركود المورد يدويًا."
+      />
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <div className="panel p-4">
           <p className="muted text-xs">إجمالي المتغيرات</p>

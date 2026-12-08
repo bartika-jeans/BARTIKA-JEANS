@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/page-header";
 import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { getSessionContext, hasPermission } from "@/lib/auth";
@@ -176,12 +177,10 @@ export default async function Exchanges({
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <div className="mb-5">
-        <h2 className="text-2xl font-black">الاستبدال والمرتجعات</h2>
-        <p className="muted mt-1 text-sm">
-          كل عملية مرتبطة بفاتورتها الأصلية، وتُسجل حركات المخزون وفرق السعر والتسوية.
-        </p>
-      </div>
+      <PageHeader
+        title="الاستبدال والمرتجعات"
+        subtitle="كل عملية مرتبطة بفاتورتها الأصلية، وتُسجل حركات المخزون وفرق السعر والتسوية."
+      />
 
       {query.success === "1" ? (
         <p className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm font-bold text-emerald-900">

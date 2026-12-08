@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { PageHeader } from "@/components/page-header";
 import { Shell } from "@/components/shell";
 import { StaffClient } from "./staff-client";
 import { ManagerPermissionsClient } from "./manager-permissions-client";
@@ -21,7 +22,7 @@ export default async function Staff() {
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <h2 className="mb-5 text-2xl font-black">إدارة الموظفين</h2>
+      <PageHeader title="إدارة الموظفين" subtitle="الأدوار وصلاحيات المدير، وحسابات الفريق." />
       <div className="panel table-wrap p-4">
         <table>
           <thead>

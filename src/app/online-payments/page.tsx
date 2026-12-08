@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/page-header";
 import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
@@ -153,12 +154,10 @@ export default async function OnlinePayments() {
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <div className="mb-5">
-        <h2 className="text-2xl font-black">مدفوعات أونلاين وإثبات تحويل</h2>
-        <p className="muted mt-1 text-sm">
-          كل تحويلات العملاء وإيصالاتها في مكان واحد: اسم العميل ورقم هاتفه، الموديل المطلوب، المتبقي عليه، وصورة الإيصال مع نسخة الفاتورة.
-        </p>
-      </div>
+      <PageHeader
+        title="مدفوعات أونلاين وإثبات تحويل"
+        subtitle="كل تحويلات العملاء وإيصالاتها في مكان واحد: اسم العميل ورقم هاتفه، الموديل المطلوب، المتبقي عليه، وصورة الإيصال مع نسخة الفاتورة."
+      />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="panel p-4">

@@ -3,10 +3,11 @@ import { BackupToCloudinaryButton } from "./backup-button";
 import { InvoiceBlockStatus } from "./invoice-block";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import Image from "next/image";
-import { updateStoreSettings, updateReceiptConfig } from "@/app/actions";
+import { updateStoreSettingsSection, updateReceiptConfig } from "@/app/actions";
 import { RECEIPT_TOGGLES, parseReceiptConfig } from "@/lib/receipt-config";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { PageHeader } from "@/components/page-header";
 
 export default async function Settings() {
   const { supabase, user } = await requireAdmin();
@@ -27,10 +28,13 @@ export default async function Settings() {
 
   return (
     <Shell user={user.email || ""} role="admin">
-      <h2 className="mb-5 text-2xl font-black">إعدادات المتجر</h2>
+      <PageHeader
+        title="إعدادات المتجر"
+        subtitle="كل قسم بيتحفظ لوحده: عدّل اللي عايزه واضغط حفظ تحته، والباقي مايتغيرش."
+      />
 
-      <ActionForm action={updateStoreSettings} className="space-y-5">
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+      <div className="space-y-5">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2 flex items-center gap-4">
             {BRAND_LOGO_URL ? (
               <Image
@@ -58,9 +62,12 @@ export default async function Settings() {
             اسم المتجر بالعربية
             <input className="field mt-2" name="store_name_ar" defaultValue={settings.store_name_ar} required maxLength={100} />
           </label>
-        </section>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ الهوية</button>
+          </div>
+        </ActionForm>
 
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <h3 className="font-black sm:col-span-2">بيانات التواصل والعنوان</h3>
           <label className="block text-sm font-bold">
             رقم هاتف المتجر
@@ -70,9 +77,12 @@ export default async function Settings() {
             عنوان الفرع
             <input className="field mt-2" name="address" defaultValue={settings.address || ""} maxLength={250} />
           </label>
-        </section>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ بيانات التواصل</button>
+          </div>
+        </ActionForm>
 
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <h3 className="font-black sm:col-span-2">روابط التواصل الاجتماعي</h3>
           <label className="block text-sm font-bold">
             Facebook
@@ -90,9 +100,12 @@ export default async function Settings() {
             WhatsApp
             <input className="field mt-2" name="whatsapp_url" type="url" dir="ltr" defaultValue={settings.whatsapp_url || ""} placeholder="https://wa.me/..." />
           </label>
-        </section>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ الروابط</button>
+          </div>
+        </ActionForm>
 
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <h3 className="font-black sm:col-span-2">الدفع عبر InstaPay</h3>
           <label className="block text-sm font-bold">
             InstaPay IPA
@@ -105,9 +118,12 @@ export default async function Settings() {
           <p className="muted text-xs sm:col-span-2">
             حفظ رابط InstaPay لا يثبت وصول التحويل. يجب مراجعة التحويل وتأكيده قبل اعتماد الطلب كمدفوع.
           </p>
-        </section>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ بيانات InstaPay</button>
+          </div>
+        </ActionForm>
 
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <h3 className="font-black sm:col-span-2">سياسات المتجر والخصومات</h3>
           <label className="block text-sm font-bold">
             مدة الاستبدال الطوعي (بالأيام)
@@ -120,9 +136,12 @@ export default async function Settings() {
           <p className="muted text-xs leading-6 sm:col-span-2">
             مدة الاستبدال الطوعي لا تنتقص من الحقوق القانونية للمستهلك في حالة العيب أو عدم المطابقة. حدود خصم الموظفين الفردية تُدار من شاشة الموظفين وتتحقق منها قاعدة البيانات.
           </p>
-        </section>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ السياسات</button>
+          </div>
+        </ActionForm>
 
-        <section className="panel grid gap-4 p-5 sm:grid-cols-2">
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
           <h3 className="font-black sm:col-span-2">البيع الإلكتروني: العربون</h3>
           {depositColumnMissing ? (
             <p className="rounded-lg border border-amber-400 p-3 text-sm sm:col-span-2">
@@ -141,10 +160,13 @@ export default async function Settings() {
             العربون يُحسب من إجمالي الطلب شامل الشحن ويظهر للعميل قبل إرسال الطلب وعلى صفحة التأكيد مع بيانات InstaPay.
             الطلب يبقى بانتظار تحويل العربون حتى تؤكده من شاشة طلبات المتجر. القيمة 0 تعني عدم طلب أي عربون.
           </p>
-        </section>
-
-        <button className="btn btn-primary">حفظ إعدادات المتجر</button>
-      </ActionForm>
+          {depositColumnMissing ? null : (
+            <div className="sm:col-span-2">
+              <button className="btn btn-primary text-sm">حفظ العربون</button>
+            </div>
+          )}
+        </ActionForm>
+      </div>
 
       <ActionForm action={updateReceiptConfig} className="panel mt-5 space-y-4 p-5">
         <h3 className="font-black">تصميم الفاتورة / الإيصال</h3>

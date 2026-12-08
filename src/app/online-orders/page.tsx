@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { PageHeader } from "@/components/page-header";
 import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { IdempotencyKeyField } from "@/components/idempotency-key";
@@ -85,15 +86,15 @@ export default async function OnlineOrders() {
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-black">طلبات المتجر الإلكتروني</h2>
-          <p className="muted mt-1 text-sm">مراجعة الطلبات، تحصيلها أو ردها، ثم تحويل الطلب المسدد إلى فاتورة مبيعات عند التسليم.</p>
-        </div>
-        <Link href="/online-payments" className="rounded-xl bg-emerald-900 px-4 py-2 text-sm font-bold text-white">
-          مدفوعات أونلاين وإثبات تحويل
-        </Link>
-      </div>
+      <PageHeader
+        title="طلبات المتجر الإلكتروني"
+        subtitle="مراجعة الطلبات، تحصيلها أو ردها، ثم تحويل الطلب المسدد إلى فاتورة مبيعات عند التسليم."
+        action={
+          <Link href="/online-payments" className="rounded-xl bg-emerald-900 px-4 py-2 text-sm font-bold text-white">
+            مدفوعات أونلاين وإثبات تحويل
+          </Link>
+        }
+      />
       <div className="space-y-4">
         {(orders || []).map((order) => {
           const extra = order as unknown as Partial<DepositFields>;

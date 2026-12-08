@@ -163,7 +163,7 @@ export default async function Reports({
     <Shell user={user.email || ""} role={profile.role}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black">التقارير المالية</h2>
+          <h2 className="text-2xl font-black tracking-tight text-emerald-950">التقارير المالية</h2>
           <p className="muted mt-1 text-sm">
             الفترة من {from.toLocaleDateString("ar-EG")} إلى {to.toLocaleDateString("ar-EG")}
           </p>

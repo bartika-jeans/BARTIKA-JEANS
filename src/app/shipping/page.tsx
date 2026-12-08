@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { PageHeader } from "@/components/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import {
@@ -20,12 +21,10 @@ export default async function ShippingSettings() {
 
   return (
     <Shell user={user.email || ""} role="admin">
-      <div className="mb-6">
-        <h2 className="text-2xl font-black">شركات الشحن ومناطق التوصيل</h2>
-        <p className="muted mt-2 text-sm leading-6">
-          أضف شركات الشحن ومناطق التغطية وأسعارها. تظهر المناطق النشطة فقط للعميل، ويحسب الخادم رسوم الشحن النهائية عند إنشاء الطلب.
-        </p>
-      </div>
+      <PageHeader
+        title="شركات الشحن ومناطق التوصيل"
+        subtitle="أضف شركات الشحن ومناطق التغطية وأسعارها. تظهر المناطق النشطة فقط للعميل، ويحسب الخادم رسوم الشحن النهائية عند إنشاء الطلب."
+      />
 
       <ActionForm action={addShippingCompany} className="panel mb-6 grid gap-3 p-5 sm:grid-cols-2">
         <h3 className="font-black sm:col-span-2">إضافة شركة شحن</h3>
