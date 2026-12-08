@@ -486,6 +486,15 @@ export default function POSClient({
     });
   }
 
+  const [cartInView, setCartInView] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("cart");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setCartInView(entry.intersectionRatio > 0.25), { threshold: [0, 0.25, 0.5] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <main className="grid gap-5 pb-24 xl:grid-cols-[1.4fr_1fr] xl:pb-0">
       <div ref={qrRef} hidden aria-hidden="true">
@@ -857,7 +866,7 @@ export default function POSClient({
           يلزم الاتصال بالخادم لاعتماد البيع والتحقق من المخزون ومنع تكرار الفاتورة.
         </p>
       </section>
-      {cart.length > 0 ? (
+      {cart.length > 0 && !cartInView ? (
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(7,56,36,.12)] xl:hidden">
         <div>
           <div className="text-xs text-slate-600">{cart.reduce((n, l) => n + l.qty, 0).toLocaleString("ar-EG")} قطعة في الفاتورة</div>
