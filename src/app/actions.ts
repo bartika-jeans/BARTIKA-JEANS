@@ -286,7 +286,7 @@ const saleSchema = z.object({
   ).min(1).max(100),
   payments: z.array(
     z.object({
-      method: z.enum(["cash", "instapay", "visa"]),
+      method: z.enum(["cash", "instapay", "visa", "store_credit"]),
       amount: z.number().finite().positive(),
       reference: z.string().max(120).optional(),
     }),

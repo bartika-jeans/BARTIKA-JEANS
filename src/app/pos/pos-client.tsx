@@ -32,12 +32,13 @@ type Item = {
   stock: number;
 };
 
-type PaymentMethod = "cash" | "instapay" | "visa";
+type PaymentMethod = "cash" | "instapay" | "visa" | "store_credit";
 
 const paymentLabels: Record<PaymentMethod, string> = {
   cash: "نقدي",
   instapay: "InstaPay",
   visa: "فيزا",
+  store_credit: "رصيد المتجر",
 };
 
 type CartLine = { variant_id: string; name: string; price: number; qty: number; stock: number };
@@ -422,6 +423,12 @@ export default function POSClient({
       return setMessage("أدخل رقم هاتف العميل عند وجود مبلغ متبقٍ");
     }
 
+    // Store credit is a balance in the database: spending it needs a live check, so it is
+    // never queued offline (two devices offline could spend the same balance twice).
+    if (!navigator.onLine && (method === "store_credit" || secondMethod === "store_credit")) {
+      return setMessage("رصيد المتجر يحتاج اتصالًا بالإنترنت؛ لا يمكن استخدامه بدون اتصال");
+    }
+
     if (inFlight.current) return;
     inFlight.current = true;
 
@@ -751,6 +758,12 @@ export default function POSClient({
             placeholder={total.toFixed(2)}
           />
         </label>
+
+        {method === "store_credit" || secondMethod === "store_credit" ? (
+          <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-900">
+            رصيد المتجر لازم يكون على رقم عميل، والرصيد المتاح لازم يغطي المبلغ. اكتب رقم العميل تحت في التفاصيل.
+          </p>
+        ) : null}
 
         <details className="mt-3 rounded-xl border border-slate-200 p-3" open={Boolean(cart.length) && total - paidValue > 0.004}>
           <summary className="cursor-pointer text-sm font-bold">تفاصيل إضافية: دفع بطريقة ثانية، بيانات العميل، مرجع التحويل</summary>

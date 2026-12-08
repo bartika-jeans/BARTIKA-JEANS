@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { money } from "@/lib/money";
+import { arabicDigits } from "@/lib/date-input";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -49,9 +50,9 @@ export default async function Home({
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat title="مبيعات اليوم" value={moneyValue}/>
-        <Stat title="فواتير اليوم" value={String(sales.data?.length||0)}/>
-        <Stat title="الأصناف النشطة" value={String(products.count||0)}/>
-        <Stat title="إجمالي القطع بالمخزون" value={String(quantity)}/>
+        <Stat title="فواتير اليوم" value={arabicDigits(String(sales.data?.length||0))}/>
+        <Stat title="الأصناف النشطة" value={arabicDigits(String(products.count||0))}/>
+        <Stat title="إجمالي القطع بالمخزون" value={arabicDigits(String(quantity))}/>
       </div>
       <div className="panel mt-6 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

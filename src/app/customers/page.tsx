@@ -76,7 +76,7 @@ export default async function Customers({
       <div className="panel table-wrap p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="font-black">العملاء</h3>
-          <span className="muted text-xs">آخر 100 ملف مطابق</span>
+          <span className="muted text-xs">آخر ١٠٠ ملف مطابق</span>
         </div>
         <table>
           <thead>

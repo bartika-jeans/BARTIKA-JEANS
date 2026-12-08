@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
+import { arabicDigits } from "@/lib/date-input";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -96,7 +97,7 @@ export default async function CustomerDetail({
           <Link className="btn btn-gold mt-2 inline-block" href={"/customers/" + id + "/statement"}>كشف حساب</Link>
         </div>
         <span className="rounded-full bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-900">
-          {rows.length} فاتورة ظاهرة
+          {arabicDigits(String(rows.length))} فاتورة ظاهرة
         </span>
       </div>
 
