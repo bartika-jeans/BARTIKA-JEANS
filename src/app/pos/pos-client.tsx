@@ -487,7 +487,7 @@ export default function POSClient({
   }
 
   return (
-    <main className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+    <main className="grid gap-5 pb-24 xl:grid-cols-[1.4fr_1fr] xl:pb-0">
       <div ref={qrRef} hidden aria-hidden="true">
         <QRCodeSVG value={publicUrl("/links")} size={84} level="H" marginSize={3} />
         <QRCodeSVG value={store.receipt_config?.location_url || STORE_MAP_URL} size={84} level="H" marginSize={3} />
@@ -560,14 +560,14 @@ export default function POSClient({
               </p>
               <div className="mt-2 flex justify-between text-sm">
                 <strong>{product.price.toLocaleString("ar-EG")} ج.م</strong>
-                <span className="muted">المتاح: {product.stock}</span>
+                <span className="muted">المتاح: {product.stock.toLocaleString("ar-EG")}</span>
               </div>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="panel p-5">
+      <section id="cart" className="panel scroll-mt-4 p-5 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-black">الفاتورة الحالية</h3>
           <button type="button" className="btn border text-sm" onClick={holdCart} disabled={!cart.length}>
@@ -608,7 +608,7 @@ export default function POSClient({
               <div>
                 <b>{item.name}</b>
                 <p className="muted text-sm">
-                  {item.price.toLocaleString("ar-EG")} × {item.qty}
+                  {item.price.toLocaleString("ar-EG")} × {item.qty.toLocaleString("ar-EG")}
                 </p>
                 {(() => {
                   const alternatives = variantAlternatives(catalog, item);
@@ -640,7 +640,7 @@ export default function POSClient({
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  className="rounded-lg bg-slate-100 px-3 py-1"
+                  className="min-h-10 min-w-10 rounded-lg bg-slate-100 px-3 py-1 text-lg"
                   onClick={() =>
                     setCart((current) =>
                       current.map((line) =>
@@ -655,7 +655,7 @@ export default function POSClient({
                   −
                 </button>
                 <button
-                  className="rounded-lg bg-slate-100 px-3 py-1"
+                  className="min-h-10 min-w-10 rounded-lg bg-slate-100 px-3 py-1 text-lg"
                   onClick={() =>
                     setCart((current) =>
                       current.map((line) =>
@@ -670,7 +670,7 @@ export default function POSClient({
                   ＋
                 </button>
                 <button
-                  className="text-red-600"
+                  className="min-h-10 min-w-8 text-xl text-red-600"
                   onClick={() =>
                     setCart((current) =>
                       current.filter((line) => line.variant_id !== item.variant_id),
@@ -735,6 +735,8 @@ export default function POSClient({
           />
         </label>
 
+        <details className="mt-3 rounded-xl border border-slate-200 p-3" open={Boolean(cart.length) && total - paidValue > 0.004}>
+          <summary className="cursor-pointer text-sm font-bold">تفاصيل إضافية: دفع بطريقة ثانية، بيانات العميل، مرجع التحويل</summary>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="text-sm">
             طريقة الدفع الثانية
@@ -802,6 +804,8 @@ export default function POSClient({
           />
         </label>
 
+        </details>
+
         <div className="mt-4 space-y-2 rounded-xl bg-emerald-50 p-4">
           <div className="flex justify-between">
             <span>قبل الخصم</span>
@@ -853,6 +857,15 @@ export default function POSClient({
           يلزم الاتصال بالخادم لاعتماد البيع والتحقق من المخزون ومنع تكرار الفاتورة.
         </p>
       </section>
+      {cart.length > 0 ? (
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(7,56,36,.12)] xl:hidden">
+        <div>
+          <div className="text-xs text-slate-600">{cart.reduce((n, l) => n + l.qty, 0).toLocaleString("ar-EG")} قطعة في الفاتورة</div>
+          <div className="text-lg font-black text-emerald-950">{money(total)}</div>
+        </div>
+        <a href="#cart" className="btn btn-primary text-sm">فتح الفاتورة والدفع</a>
+      </div>
+      ) : null}
     </main>
   );
 }

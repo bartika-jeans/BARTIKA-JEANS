@@ -47,14 +47,24 @@ export async function GET() {
   const [todayReport, weekReport, lowStock] = await Promise.all([
     supabase.rpc("get_financial_report", { p_from: todayRange.from, p_to: todayRange.to }),
     supabase.rpc("get_financial_report", { p_from: weekFrom, p_to: now }),
-    supabase.from("inventory").select("variant_id", { count: "exact", head: true }).lte("quantity", 2),
+    supabase.from("inventory").select("quantity,reserved_quantity,product_variants(product_id)").limit(5000),
   ]);
+
+  // Models whose total available across all sizes is 1 or 2 (same rule as the inventory page card).
+  const totals = new Map<string, number>();
+  for (const row of lowStock.data || []) {
+    const v = Array.isArray(row.product_variants) ? row.product_variants[0] : row.product_variants;
+    const key = v?.product_id;
+    if (!key) continue;
+    totals.set(key, (totals.get(key) || 0) + Math.max(0, Number(row.quantity || 0) - Number(row.reserved_quantity || 0)));
+  }
+  const lowModels = Array.from(totals.values()).filter((t) => t > 0 && t <= 2).length;
 
   return NextResponse.json({
     generated_at: now,
     day: today,
     today: pick((todayReport.data as ReportJson) || null),
     week: pick((weekReport.data as ReportJson) || null),
-    low_stock_count: lowStock.count || 0,
+    low_stock_count: lowModels,
   });
 }
