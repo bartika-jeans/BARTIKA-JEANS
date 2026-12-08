@@ -1,4 +1,5 @@
 import { cairoDayRange } from "./day-range";
+import { cairoDate } from "./cairo-time";
 import type { Sheet, Cell } from "./xlsx-writer";
 
 type Row = Record<string, unknown>;
@@ -257,7 +258,7 @@ export async function buildDayReport(db: DbClient, day: string, canExpenses = tr
 export async function buildRunningReport(db: DbClient, from?: string, canExpenses = true): Promise<DayReport> {
   const { sheets, summary } = await buildSheets(db, from ? { from } : {}, canExpenses);
   return {
-    title: from ? "السجل التراكمي منذ " + from.slice(0, 10) : "السجل التراكمي الكامل",
+    title: from ? "السجل التراكمي منذ " + cairoDate(from) : "السجل التراكمي الكامل",
     day: null,
     summary,
     sheets,

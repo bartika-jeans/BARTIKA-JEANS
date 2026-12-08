@@ -5,6 +5,7 @@ import { ConfirmLink } from "@/components/confirm-link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
+import { formatDayInput, parseDayInput } from "@/lib/date-input";
 
 type ReportJson = {
   sales_count?: number;
@@ -50,8 +51,8 @@ export default async function Reports({
   const query = await searchParams;
   const days = query.days === "7" || query.days === "90" ? Number(query.days) : 30;
   const today = cairoToday();
-  const fromDay = isValidDay(query.from) ? query.from : "";
-  const toDay = isValidDay(query.to) ? query.to : "";
+  const fromDay = parseDayInput(query.from) ?? "";
+  const toDay = parseDayInput(query.to) ?? "";
   const now = new Date();
   const from = fromDay
     ? new Date(cairoDayRange(fromDay).from)
@@ -61,7 +62,7 @@ export default async function Reports({
   const type = (query.type || "").trim();
   const style = (query.style || "").trim();
   const isFiltered = Boolean(category || type || style);
-  const rangeFromDay = fromDay || from.toISOString().slice(0, 10);
+  const rangeFromDay = fromDay || cairoToday(from);
   const rangeToDay = toDay || today;
 
   const filterOptions = await supabase.from("products").select("category,product_type,style").eq("is_active", true);
@@ -169,11 +170,11 @@ export default async function Reports({
           <form method="get" className="mt-3 flex flex-wrap items-end gap-2" role="search">
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">من تاريخ</span>
-              <input type="date" lang="ar-EG" name="from" defaultValue={rangeFromDay} className="field" />
+              <input type="text" name="from" defaultValue={formatDayInput(rangeFromDay)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" className="field" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">إلى تاريخ</span>
-              <input type="date" lang="ar-EG" name="to" defaultValue={rangeToDay} className="field" />
+              <input type="text" name="to" defaultValue={formatDayInput(rangeToDay)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" className="field" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">القسم</span>

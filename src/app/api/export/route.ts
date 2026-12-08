@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { EXPORT_TABLES, buildBackupJson, readTable, type Client, type Row } from "@/lib/backup";
+import { cairoToday } from "@/lib/day-range";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
   const client = supabase as unknown as Client;
   const url = new URL(request.url);
   const format = url.searchParams.get("format") === "csv" ? "csv" : "json";
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = cairoToday();
 
   try {
     if (format === "csv") {

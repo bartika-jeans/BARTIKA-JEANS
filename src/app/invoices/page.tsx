@@ -3,10 +3,10 @@ import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { formatDayInput, parseDayInput } from "@/lib/date-input";
+import { cairoDayRange } from "@/lib/day-range";
 
 type SP = { q?: string; from?: string; to?: string; status?: string; due?: string };
-
-const isDay = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export default async function Invoices({ searchParams }: { searchParams: Promise<SP> }) {
   const { supabase, user, profile } = await requireUser();
@@ -35,8 +35,10 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   }
   if (status) query = query.eq("status", status);
   if (dueOnly) query = query.gt("due", 0.009);
-  if (isDay(sp.from)) query = query.gte("created_at", new Date(sp.from + "T00:00:00+02:00").toISOString());
-  if (isDay(sp.to)) query = query.lt("created_at", new Date(new Date(sp.to + "T00:00:00+02:00").getTime() + 86400000).toISOString());
+  const fromDay = parseDayInput(sp.from);
+  const toDay = parseDayInput(sp.to);
+  if (fromDay) query = query.gte("created_at", cairoDayRange(fromDay).from);
+  if (toDay) query = query.lt("created_at", cairoDayRange(toDay).to);
 
   const { data, error } = await query;
   if (error) throw new Error("تعذر تحميل الفواتير: " + error.message);
@@ -50,8 +52,8 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       </div>
       <form method="get" className="panel mb-4 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-6">
         <input className="field xl:col-span-2" name="q" defaultValue={q} placeholder="رقم الفاتورة أو اسم/رقم العميل" />
-        <input className="field" type="date" lang="ar-EG" name="from" defaultValue={isDay(sp.from) ? sp.from : ""} aria-label="من تاريخ" />
-        <input className="field" type="date" lang="ar-EG" name="to" defaultValue={isDay(sp.to) ? sp.to : ""} aria-label="إلى تاريخ" />
+        <input className="field" name="from" defaultValue={formatDayInput(fromDay)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" aria-label="من تاريخ" />
+        <input className="field" name="to" defaultValue={formatDayInput(toDay)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" aria-label="إلى تاريخ" />
         <select className="field" name="status" defaultValue={status}>
           <option value="">كل الحالات</option>
           <option value="completed">مكتملة</option>

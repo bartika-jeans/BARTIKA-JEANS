@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { cairoToday, isValidDay } from "@/lib/day-range";
+import { formatDayInput, parseDayInput } from "@/lib/date-input";
 import { buildDayReport, type DbClient } from "@/lib/daily-export";
 import { FullReportActions } from "./actions";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function FullDayReport({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { supabase } = await requireAdmin();
   const q = await searchParams;
-  const day = isValidDay(q.day) ? q.day : cairoToday();
+  const day = parseDayInput(q.day) ?? cairoToday();
   const report = await buildDayReport(supabase as unknown as DbClient, day);
   const shown = report.sheets.filter((s) => s.name !== "الملخص" && s.rows.length > 0);
   const empty = report.sheets.filter((s) => s.name !== "الملخص" && s.rows.length === 0).map((s) => s.name);
@@ -28,7 +29,7 @@ export default async function FullDayReport({ searchParams }: { searchParams: Pr
       `}</style>
       <div className="no-print mb-4 flex flex-wrap items-end gap-3">
         <form method="get" className="flex items-end gap-2">
-          <input className="field" type="date" lang="ar-EG" name="day" defaultValue={day} />
+          <input className="field" type="text" name="day" defaultValue={formatDayInput(day)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" />
           <button className="btn btn-gold">عرض</button>
         </form>
         <FullReportActions day={day} />

@@ -3,6 +3,7 @@ import { money } from "@/lib/money";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
+import { formatDayInput, parseDayInput } from "@/lib/date-input";
 import {
   isSaleFilterActive,
   readSaleFilter,
@@ -22,7 +23,7 @@ export default async function DailyReport({
 }) {
   const { supabase, user, profile } = await requirePermission("reports.read");
   const q = await searchParams;
-  const day = isValidDay(q.day) ? q.day : cairoToday();
+  const day = parseDayInput(q.day) ?? cairoToday();
   const { from, to } = cairoDayRange(day);
   const canReadExpenses = await hasPermission(supabase, profile.role, "expenses.read");
   const filter = readSaleFilter(q);
@@ -153,7 +154,7 @@ export default async function DailyReport({
       <div className="no-print mb-5 flex flex-wrap items-end gap-3">
         <h2 className="text-2xl font-black">ملخص إغلاق اليوم (Z)</h2>
         <form className="flex flex-wrap items-end gap-2" method="get">
-          <input className="field" type="date" lang="ar-EG" name="day" defaultValue={day} />
+          <input className="field" type="text" name="day" defaultValue={formatDayInput(day)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" />
           <label className="flex flex-col gap-1 text-sm">
             <span className="muted">القسم</span>
             <select name="category" defaultValue={filter.category} className="field">
