@@ -187,9 +187,8 @@ export default function POSClient({
     syncingOfflineRef.current = true;
     setSyncingOffline(true);
     try {
-      const records = await listOfflineSales();
+      const records = (await listOfflineSales()).filter((record) => record.status === "pending");
       for (const record of records) {
-        if (record.status !== "pending") continue;
         try {
           const response = await fetch("/api/offline-sales/sync", {
             method: "POST",
@@ -232,7 +231,11 @@ export default function POSClient({
         }
       }
       await refreshOfflineQueue();
-      setMessage("انتهت محاولة المزامنة. راجع الفواتير التي تحتاج مراجعة قبل اعتبارها معتمدة.");
+      // Only speak when there was something to sync: a till with an empty queue must not open on a
+      // warning that reads like invoices need reviewing.
+      if (records.length > 0) {
+        setMessage("انتهت محاولة المزامنة. راجع الفواتير التي تحتاج مراجعة قبل اعتبارها معتمدة.");
+      }
     } finally {
       syncingOfflineRef.current = false;
       setSyncingOffline(false);

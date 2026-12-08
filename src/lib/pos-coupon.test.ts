@@ -40,3 +40,39 @@ describe("a coupon at the till", () => {
     expect(read("src/app/api/offline-sales/sync/route.ts")).toContain("p_coupon_code: parsed.data.coupon_code || undefined,");
   });
 });
+
+describe("the 80mm receipt", () => {
+  it("prints the coupon row with its code and leaves it off a sale that had none", async () => {
+    const { buildReceiptHtml } = await import("./thermal-receipt");
+    const receipt = {
+      local_number: "381",
+      created_at: "2026-12-08T23:06:26.011542+00:00",
+      lines: [{ name: "اميركان ايجيل جينز أزرق", code: "01", qty: 1, price: 650 }],
+      payments: [{ method: "cash", amount: 585 }],
+      subtotal: 650,
+      discount_amount: 0,
+      coupon_code: "TEST10",
+      coupon_discount: 65,
+      total: 585,
+      paid: 585,
+      due: 0,
+    };
+    const store = { store_name: "BARTIKA JEANS", store_name_ar: "بارتيكا جينز", receipt_config: { receipt_language: "ar" } };
+    const withCoupon = buildReceiptHtml(receipt, store, "", { temporary: false });
+    expect(withCoupon).toContain("خصم الكود TEST10");
+    expect(withCoupon).toContain("٥٨٥");
+    const withoutCoupon = buildReceiptHtml(
+      { ...receipt, coupon_code: undefined, coupon_discount: 0 },
+      store,
+      "",
+      { temporary: false },
+    );
+    expect(withoutCoupon).not.toContain("خصم الكود");
+  });
+
+  it("says nothing on the till when the offline queue is empty", () => {
+    const till = readFileSync(join(process.cwd(), "src/app/pos/pos-client.tsx"), "utf8");
+    expect(till).toContain('(await listOfflineSales()).filter((record) => record.status === "pending")');
+    expect(till).toContain("if (records.length > 0) {");
+  });
+});
