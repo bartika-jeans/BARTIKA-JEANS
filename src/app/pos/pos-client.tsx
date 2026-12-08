@@ -824,7 +824,7 @@ export default function POSClient({
         </details>
 
         <div className="mt-4 xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:bg-white xl:px-5 xl:pb-5 xl:pt-2 xl:shadow-[0_-8px_16px_rgba(7,56,36,.08)]">
-        <div className="space-y-2 rounded-xl bg-emerald-50 p-4">
+        <div className="space-y-1 rounded-xl bg-emerald-50 p-3 xl:space-y-0.5 xl:p-2">
           <div className="flex justify-between">
             <span>قبل الخصم</span>
             <b>{money(subtotal)}</b>
@@ -843,7 +843,7 @@ export default function POSClient({
           </div>
         </div>
 
-        <label className="mt-3 flex items-center gap-2 text-sm">
+        <label className="mt-2 flex items-center gap-2 text-sm xl:text-xs">
           <input type="checkbox" checked={autoPrint} onChange={(event) => toggleAutoPrint(event.target.checked)} />
           طباعة الإيصال تلقائيًا بعد كل عملية بيع
         </label>
@@ -867,11 +867,11 @@ export default function POSClient({
         <button
           disabled={busy || !cart.length}
           onClick={finish}
-          className="btn btn-primary mt-4 w-full disabled:opacity-50"
+          className="btn btn-primary mt-2 w-full disabled:opacity-50"
         >
           {busy ? "جارٍ الحفظ…" : "اعتماد البيع وإصدار الفاتورة"}
         </button>
-        <p className="muted mt-3 text-xs">
+        <p className="muted mt-3 text-xs xl:hidden">
           يلزم الاتصال بالخادم لاعتماد البيع والتحقق من المخزون ومنع تكرار الفاتورة.
         </p>
         </div>
