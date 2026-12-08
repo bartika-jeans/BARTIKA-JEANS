@@ -512,12 +512,17 @@ export async function processSaleExchange(
   }
 
   const parsedSettlement = settlementMethodValue
-    ? z.enum(["cash", "instapay", "visa"]).safeParse(settlementMethodValue)
+    ? z.enum(["cash", "instapay", "visa", "store_credit"]).safeParse(settlementMethodValue)
     : null;
   if (parsedSettlement && !parsedSettlement.success) return actionFail("طريقة التسوية غير صحيحة");
   const settlementMethod = parsedSettlement ? parsedSettlement.data : null;
 
-  if (settlementMethod && settlementMethod !== "cash" && settlementReference.length < 3) {
+  if (
+    settlementMethod &&
+    settlementMethod !== "cash" &&
+    settlementMethod !== "store_credit" &&
+    settlementReference.length < 3
+  ) {
     return actionFail("أدخل مرجع التحويل أو الفيزا لتوثيق التسوية");
   }
 

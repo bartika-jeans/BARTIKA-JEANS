@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      store_credit_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          exchange_id: string | null
+          id: string
+          kind: string
+          note: string | null
+          sale_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          exchange_id?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          sale_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          exchange_id?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          sale_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_credit_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_credit_entries_exchange_id_fkey"
+            columns: ["exchange_id"]
+            isOneToOne: false
+            referencedRelation: "exchanges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_credit_entries_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1663,6 +1722,23 @@ export type Database = {
       }
     }
     Views: {
+      customer_store_credit: {
+        Row: {
+          balance: number | null
+          customer_id: string | null
+          last_movement_at: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "store_credit_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_catalog: {
         Row: {
           barcode: string | null
@@ -2026,7 +2102,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "seller" | "manager"
-      payment_method: "cash" | "instapay" | "visa"
+      payment_method: "cash" | "instapay" | "visa" | "store_credit"
       sale_status: "completed" | "void"
       stock_movement_type:
         | "opening"

@@ -97,12 +97,15 @@ export function ExchangeForm({
     return true;
   });
 
+  const needsReference = settlementMethod === "instapay" || settlementMethod === "visa";
+
   const settlementValid =
     priceDifference === 0
       ? settlementMethod === ""
       : Boolean(
           settlementMethod &&
             (settlementMethod === "cash" ||
+              settlementMethod === "store_credit" ||
               settlementReference.trim().length >= 3),
         );
 
@@ -339,6 +342,7 @@ export function ExchangeForm({
               <option value="cash">كاش</option>
               <option value="instapay">InstaPay</option>
               <option value="visa">Visa</option>
+              {priceDifference < 0 ? <option value="store_credit">رصيد للعميل عندنا</option> : null}
             </select>
           </label>
           <label className="block text-sm font-bold">
@@ -348,15 +352,27 @@ export function ExchangeForm({
               name="settlement_reference"
               value={settlementReference}
               onChange={(event) => setSettlementReference(event.target.value)}
-              minLength={settlementMethod && settlementMethod !== "cash" ? 3 : undefined}
+              minLength={needsReference ? 3 : undefined}
               maxLength={120}
-              placeholder={settlementMethod === "cash" ? "اختياري" : "مطلوب للتحويل أو الفيزا"}
-              required={Boolean(settlementMethod && settlementMethod !== "cash")}
+              placeholder={
+                settlementMethod === "store_credit"
+                  ? "لا يحتاج مرجعًا"
+                  : needsReference
+                    ? "مطلوب للتحويل أو الفيزا"
+                    : "اختياري"
+              }
+              required={needsReference}
             />
           </label>
           {settlementMethod === "cash" ? (
             <p className="muted text-xs sm:col-span-2">
               يجب أن تكون لك وردية نقدية مفتوحة حتى يُسجل فرق السعر في درجك ويظهر في إغلاق الوردية.
+            </p>
+          ) : null}
+          {settlementMethod === "store_credit" ? (
+            <p className="muted text-xs sm:col-span-2">
+              المبلغ يُسجل رصيدًا للعميل عندنا بدل الكاش، ويُستخدم في فاتورة قادمة. الفاتورة الأصلية لازم تكون باسم عميل،
+              وإلا اربط العميل بالفاتورة الأول.
             </p>
           ) : null}
         </div>

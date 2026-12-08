@@ -68,6 +68,17 @@ export default async function CustomerDetail({
     creditLimit = Number(account?.credit_limit || 0);
   }
 
+  const [{ data: creditAccount }, { data: creditRows }] = await Promise.all([
+    supabase.from("customer_store_credit").select("balance").eq("customer_id", id).maybeSingle(),
+    supabase
+      .from("store_credit_entries")
+      .select("id,amount,kind,note,created_at")
+      .eq("customer_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+  const storeCredit = Number(creditAccount?.balance || 0);
+
   const rows = sales || [];
   const totalSales = rows.reduce((sum, sale) => sum + Number(sale.total), 0);
   const totalPaid = rows.reduce((sum, sale) => sum + Number(sale.paid), 0);
@@ -88,6 +99,50 @@ export default async function CustomerDetail({
           {rows.length} فاتورة ظاهرة
         </span>
       </div>
+
+      <section className="panel mt-5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-black">رصيد المتجر</h3>
+            <p className="muted mt-1 text-sm">
+              رصيد من مرتجع سابق، يُستخدم في فاتورة قادمة بدل الكاش.
+            </p>
+          </div>
+          <b className="text-xl text-emerald-950">{money(storeCredit)}</b>
+        </div>
+        {(creditRows || []).length ? (
+          <div className="table-wrap mt-3">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>الحركة</th>
+                  <th>المبلغ</th>
+                  <th>الملاحظة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(creditRows || []).map((row) => (
+                  <tr key={row.id}>
+                    <td>{cairoDateTime(row.created_at)}</td>
+                    <td>
+                      {row.kind === "return_credit"
+                        ? "رصيد من مرتجع"
+                        : row.kind === "redeem"
+                          ? "سداد من الرصيد"
+                          : "تسوية"}
+                    </td>
+                    <td>{money(Number(row.amount))}</td>
+                    <td className="muted text-xs">{row.note || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted mt-3 text-sm">مفيش حركات رصيد لهذا العميل.</p>
+        )}
+      </section>
 
       <section className="panel grid gap-3 p-5 sm:grid-cols-2">
         <div>

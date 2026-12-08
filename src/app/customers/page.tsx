@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cairoDate } from "@/lib/cairo-time";
+import { money } from "@/lib/money";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { addCustomer } from "@/app/actions";
@@ -41,6 +42,13 @@ export default async function Customers({
   const { data, error } = await customerQuery;
   if (error) throw new Error(error.message);
 
+  // Store credit is money the shop owes the customer; the cashier needs it on the list.
+  const ids = (data || []).map((row) => row.id);
+  const { data: credits } = ids.length
+    ? await supabase.from("customer_store_credit").select("customer_id,balance").in("customer_id", ids)
+    : { data: [] as { customer_id: string; balance: number }[] };
+  const creditByCustomer = new Map((credits || []).map((row) => [row.customer_id, Number(row.balance)]));
+
   const isAdmin = profile.role === "admin";
 
   return (
@@ -78,6 +86,7 @@ export default async function Customers({
               <th>البريد</th>
               <th>العنوان</th>
               <th>تاريخ الإضافة</th>
+              <th>رصيد المتجر</th>
               <th>الملف</th>
             </tr>
           </thead>
@@ -89,6 +98,7 @@ export default async function Customers({
                 <td>{customer.email || "—"}</td>
                 <td>{customer.address || "—"}</td>
                 <td>{cairoDate(customer.created_at)}</td>
+                <td>{money(creditByCustomer.get(customer.id) ?? 0)}</td>
                 <td>
                   <Link
                     className="font-bold text-emerald-800 underline"
@@ -100,7 +110,7 @@ export default async function Customers({
               </tr>
             ))}
             {!data?.length ? (
-              <tr><td colSpan={6} className="py-6 text-center muted">لا توجد ملفات عملاء مطابقة.</td></tr>
+              <tr><td colSpan={7} className="py-6 text-center muted">لا توجد ملفات عملاء مطابقة.</td></tr>
             ) : null}
           </tbody>
         </table>
