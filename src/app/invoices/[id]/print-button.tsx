@@ -75,8 +75,8 @@ export function PrintButton({
 
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <button type="button" className="btn btn-gold text-sm" onClick={print}>
-        طباعة إيصال 80mm
+      <button type="button" className="btn btn-primary text-sm" onClick={print}>
+        طباعة الفاتورة
       </button>
     </div>
   );

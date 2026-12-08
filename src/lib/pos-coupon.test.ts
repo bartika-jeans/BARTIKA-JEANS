@@ -79,3 +79,13 @@ describe("the 80mm receipt", () => {
     expect(till).toContain("if (records.length > 0) {");
   });
 });
+
+describe("the invoice print button", () => {
+  it("says طباعة الفاتورة and uses the page's own primary green", () => {
+    const button = read("src/app/invoices/[id]/print-button.tsx");
+    expect(button).toContain("طباعة الفاتورة");
+    expect(button).not.toContain("طباعة إيصال 80mm");
+    expect(button).toContain('className="btn btn-primary text-sm"');
+    expect(button).not.toContain("btn-gold");
+  });
+});
