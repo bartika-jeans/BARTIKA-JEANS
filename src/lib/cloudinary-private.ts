@@ -68,9 +68,15 @@ export async function uploadPrivateFile(
   if (!res.ok || !out.public_id || !out.secure_url) {
     throw new Error("فشل رفع الملف إلى Cloudinary: " + (out.error?.message || res.status));
   }
+  // Cloudinary answers the URL it hands back in secure_url: for an authenticated asset that URL
+  // already carries a delivery signature (s--sig--/v...), so it returns 200 and proves nothing
+  // about privacy. The URL that must be refused is the unsigned one built from the public id.
+  const unsignedUrl =
+    `https://res.cloudinary.com/${env.cloudName}/raw/authenticated/` +
+    out.public_id.split("/").map(encodeURIComponent).join("/");
   let status: number | null = null;
   try {
-    const head = await fetch(out.secure_url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const head = await fetch(unsignedUrl, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(8000) });
     status = head.status;
     await head.body?.cancel();
   } catch {
