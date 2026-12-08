@@ -22,8 +22,6 @@ export default async function Staff() {
   return (
     <Shell user={user.email || ""} role={profile.role}>
       <h2 className="mb-5 text-2xl font-black">إدارة الموظفين</h2>
-      <StaffClient />
-
       <div className="panel table-wrap p-4">
         <table>
           <thead>
@@ -52,6 +50,8 @@ export default async function Staff() {
           </tbody>
         </table>
       </div>
+
+      <div className="mt-5"><StaffClient /></div>
 
       <section className="mt-6 space-y-4">
         <div>

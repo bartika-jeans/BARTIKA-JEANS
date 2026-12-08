@@ -48,8 +48,9 @@ export function StaffClient() {
   }
 
   return (
-    <section className="panel mb-6 p-5">
-      <h3 className="mb-2 font-black">إضافة موظف</h3>
+    <details className="panel mb-6">
+      <summary className="cursor-pointer p-5 font-black">＋ موظف جديد</summary>
+      <div className="px-5 pb-5">
       <p className="muted mb-4 text-xs">
         الحسابات التي ينشئها الأدمن تُفعّل مباشرة. استخدم كلمة مرور مؤقتة قوية وشاركها مع الموظف بشكل خاص.
       </p>
@@ -109,6 +110,7 @@ export function StaffClient() {
         {busy ? "جارٍ الإنشاء…" : role === "manager" ? "إنشاء حساب مدير" : "إنشاء حساب بائع"}
       </button>
       {message && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm" role="status">{message}</p>}
-    </section>
+      </div>
+    </details>
   );
 }
