@@ -187,8 +187,7 @@ export default async function Inventory({
               <th>محجوز لطلبات المتجر</th>
               <th>المتاح للبيع</th>
               <th>الحالة</th>
-              <th>إضافة كمية</th>
-              <th></th>
+              <th>إجراءات</th>
             </tr>
           </thead>
           <tbody>
@@ -222,17 +221,19 @@ export default async function Inventory({
                       : <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">متوفر</span>}
                   </td>
                   <td>
-                    {isAdmin && variant?.id ? (
-                      <StockIn variantId={variant.id} stock={row.quantity} label={`${product?.name || ""} ${ar(variant?.size)} ${ar(variant?.color)}`.trim()} />
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isAdmin && variant?.id ? (
+                        <StockIn variantId={variant.id} stock={row.quantity} label={`${product?.name || ""} ${ar(variant?.size)} ${ar(variant?.color)}`.trim()} />
+                      ) : null}
+                      {product?.id ? <Link href={`/products/${product.id}`} className="text-xs font-bold text-emerald-800 underline">تعديل</Link> : null}
+                    </div>
                   </td>
-                  <td>{product?.id ? <Link href={`/products/${product.id}`} className="text-sm font-bold text-emerald-800 underline">تعديل</Link> : null}</td>
                 </tr>
               );
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={15} className="py-6 text-center">
+                <td colSpan={13} className="py-6 text-center">
                   مفيش صفوف مطابقة. جرب كلمة تانية أو امسح الفلتر.
                 </td>
               </tr>
