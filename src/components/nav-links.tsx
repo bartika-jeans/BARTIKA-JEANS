@@ -8,7 +8,7 @@ import {
   Truck, Wallet, ScanLine, QrCode, MapPinned, Store, CreditCard,
 } from "lucide-react";
 
-type NavItem = { href: string; label: string; icon: React.ElementType; adminOnly?: boolean; newWindow?: boolean };
+type NavItem = { href: string; label: string; icon: React.ElementType; adminOnly?: boolean; newWindow?: boolean; permission?: string };
 type NavGroup = { title: string; items: NavItem[] };
 
 const deviceMode = process.env.NEXT_PUBLIC_DEVICE_MODE === "1";
@@ -36,9 +36,9 @@ const allGroups: NavGroup[] = [
     title: "المخزون",
     items: [
       { href: "/products", label: "المنتجات", icon: Package, adminOnly: true },
-      { href: "/inventory", label: "المخزون والجرد", icon: Warehouse },
-      { href: "/stocktake", label: "الجرد", icon: ClipboardCheck },
-      { href: "/purchases", label: "المشتريات", icon: Truck },
+      { href: "/inventory", label: "المخزون والجرد", icon: Warehouse, permission: "inventory.read" },
+      { href: "/stocktake", label: "الجرد", icon: ClipboardCheck, permission: "stocktake.read" },
+      { href: "/purchases", label: "المشتريات", icon: Truck, permission: "purchases.read" },
       { href: "/barcodes", label: "الباركود والملصقات", icon: ScanLine, adminOnly: true },
     ],
   },
@@ -46,7 +46,7 @@ const allGroups: NavGroup[] = [
     title: "التشغيل",
     items: [
       { href: "/cash", label: "الخزينة والورديات", icon: Wallet },
-      { href: "/reports", label: "التقارير", icon: ChartNoAxesCombined },
+      { href: "/reports", label: "التقارير", icon: ChartNoAxesCombined, permission: "reports.read" },
       { href: "/shipping", label: "شركات الشحن والمناطق", icon: MapPinned, adminOnly: true },
       { href: "/qr", label: "أكواد QR", icon: QrCode, adminOnly: true },
     ],
@@ -62,13 +62,14 @@ const allGroups: NavGroup[] = [
 // The device app is the admin only: the storefront entry does not exist there.
 const groups: NavGroup[] = deviceMode ? allGroups.filter((g) => g.title !== "المتجر") : allGroups;
 
-export function NavLinks({ role }: { role: string }) {
+export function NavLinks({ role, permissions = [] }: { role: string; permissions?: string[] }) {
   const pathname = usePathname();
   const admin = role === "admin";
+  const allowed = (item: NavItem) => admin || (!item.adminOnly && (!item.permission || permissions.includes(item.permission) || permissions.includes("*")));
   return (
     <nav className="grid grid-cols-2 gap-x-2 md:block md:space-y-4">
       {groups.map((group, gi) => {
-        const items = group.items.filter((i) => admin || !i.adminOnly);
+        const items = group.items.filter(allowed);
         if (!items.length) return null;
         return (
           <div key={gi}>

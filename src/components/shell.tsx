@@ -4,6 +4,7 @@ import { signOut } from "@/app/actions";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { KeyRound, LogOut } from "lucide-react";
 import { NavLinks } from "./nav-links";
+import { myPermissions } from "@/lib/auth";
 import { NotificationBell } from "./notification-bell";
 
 
@@ -14,7 +15,7 @@ const roleNames: Record<string, string> = {
   seller: "بائع",
 };
 
-export function Shell({
+export async function Shell({
   children,
   user,
   role,
@@ -23,6 +24,7 @@ export function Shell({
   user: string;
   role: string;
 }) {
+  const permissions = await myPermissions();
   return (
     <div className="min-h-screen md:flex">
       <aside className="bg-emerald-950 p-3 text-white md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:overflow-y-auto xl:w-64 xl:p-4">
@@ -42,7 +44,7 @@ export function Shell({
             <div className="text-xs text-gold-300">JEANS MANAGEMENT</div>
           </div>
         </div>
-        <NavLinks role={role} />
+        <NavLinks role={role} permissions={permissions} />
         <div className="mt-5 border-t border-white/15 pt-3 xl:mt-8 xl:pt-4">
           <div className="text-xs text-emerald-200">{user}</div>
           <div className="mb-3 text-xs text-gold-300">

@@ -62,3 +62,12 @@ export async function requirePermission(permission: string) {
   }
   return context;
 }
+
+/** Permission keys granted to the signed-in user, used to hide nav items the role cannot open. */
+export async function myPermissions(): Promise<string[]> {
+  const { supabase, user, profile } = await getSessionContext();
+  if (!user || !profile || !profile.is_active) return [];
+  if (profile.role === "admin") return ["*"];
+  const { data } = await supabase.from("manager_permissions").select("permission_key").eq("user_id", user.id);
+  return (data ?? []).map((row: { permission_key: string }) => row.permission_key);
+}
