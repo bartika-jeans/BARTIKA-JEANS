@@ -4,7 +4,7 @@
  * Postgres error to a customer standing at the counter.
  */
 import { describe, expect, it } from "vitest";
-import { daysBetween, depositError, layawayState, paymentError, remainingAmount, type Layaway } from "./layaway";
+import { canComplete, daysBetween, depositError, layawayState, paidTotal, paymentError, progressPercent, remainingAmount, type Layaway } from "./layaway";
 
 const open: Layaway = { total: 1000, paid: 400, deposit: 100, dueDate: "2026-12-31", status: "open" };
 
@@ -44,5 +44,24 @@ describe("layaway", () => {
     expect(paymentError({ ...open, status: "completed" }, 10)).toContain("مقفول");
     expect(paymentError({ ...open, status: "cancelled" }, 10)).toContain("مقفول");
     expect(paymentError({ ...open, paid: 1000 }, 10)).toContain("مسدد بالكامل");
+  });
+
+  it("adds up the payments from the rows, not from a running total", () => {
+    expect(paidTotal([{ amount: 100 }, { amount: "250.5" }, { amount: 0.5 }])).toBe(351);
+    expect(paidTotal([])).toBe(0);
+  });
+
+  it("shows progress between 0 and 100, and caps a stale overpayment", () => {
+    expect(progressPercent({ ...open, paid: 0 })).toBe(0);
+    expect(progressPercent({ ...open, paid: 250 })).toBe(25);
+    expect(progressPercent({ ...open, paid: 5000 })).toBe(100);
+    expect(progressPercent({ ...open, total: 0 })).toBe(0);
+  });
+
+  it("allows the handover only when nothing is owed and the order is open", () => {
+    expect(canComplete({ ...open, paid: 1000 })).toBe(true);
+    expect(canComplete({ ...open, paid: 999.99 })).toBe(false);
+    expect(canComplete({ ...open, paid: 1000, status: "completed" })).toBe(false);
+    expect(canComplete({ ...open, paid: 1000, status: "cancelled" })).toBe(false);
   });
 });

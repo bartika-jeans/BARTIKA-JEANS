@@ -63,3 +63,25 @@ export function paymentError(layaway: Layaway, amount: number | string): string 
   if (Math.round(a * 100) / 100 > remaining) return "الدفعة أكبر من الباقي على الطلب.";
   return null;
 }
+
+/** What has actually been paid, from the payment rows rather than a stored running total. */
+export function paidTotal(payments: { amount: number | string }[]): number {
+  return Math.round(payments.reduce((sum, payment) => sum + num(payment.amount), 0) * 100) / 100;
+}
+
+/** How much of the layaway is covered, for the bar on the screen. */
+export function progressPercent(layaway: Layaway): number {
+  const total = num(layaway.total);
+  if (total <= 0) return 0;
+  const paid = Math.min(num(layaway.paid), total);
+  return Math.max(0, Math.min(100, Math.round((paid / total) * 100)));
+}
+
+/**
+ * The handover is allowed only when nothing is owed and the layaway is still open. It is not a
+ * button the screen may talk itself into: the action calls this and the database refuses a payment
+ * on a closed order, so the same answer comes back from both sides.
+ */
+export function canComplete(layaway: Layaway): boolean {
+  return layaway.status === "open" && remainingAmount(layaway.total, layaway.paid) === 0;
+}
