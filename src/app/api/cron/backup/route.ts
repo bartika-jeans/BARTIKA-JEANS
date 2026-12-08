@@ -21,10 +21,24 @@ export async function GET(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const env = cloudinaryEnv();
+  // A cron invocation this route turns away leaves no trace unless the refusal is written down,
+  // and then "no row" reads the same as "the job never fired". So a request that carries the
+  // platform's own cron header gets a row even when the checks below stop it.
+  const fromCron =
+    request.headers.get("x-vercel-cron") !== null || request.headers.get("x-vercel-cron-schedule") !== null;
+  const preflight = async (error: string) => {
+    if (!fromCron || !url || !serviceKey) return;
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data } = await openRunRow(admin, "cron");
+    await closeRunRow(admin, data?.id ?? null, { ok: false, stage: "preflight", error });
+  };
   if (!secret || !serviceKey || !url || !env) {
+    const missing = [!secret && "CRON_SECRET", !serviceKey && "SUPABASE_SERVICE_ROLE_KEY", !url && "NEXT_PUBLIC_SUPABASE_URL", !env && "CLOUDINARY"].filter(Boolean).join(", ");
+    await preflight(`متغيرات البيئة ناقصة: ${missing}`);
     return NextResponse.json({ error: "النسخ الليلي غير مفعّل: متغيرات البيئة ناقصة" }, { status: 503 });
   }
   if (!authorized(request, secret)) {
+    await preflight("رفض التصريح: الترويسة لا تطابق CRON_SECRET");
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
   // Report which stage is stuck instead of letting the platform kill the request silently at 60s.
