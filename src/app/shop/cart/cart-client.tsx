@@ -157,7 +157,7 @@ export function CartClient({
               type="button"
               disabled={option === "delivery" && !shippingOptions.length}
               onClick={() => setMethod(option)}
-              className={`rounded-xl border px-3 py-2 text-sm font-bold ${
+              className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-bold ${
                 method === option ? "border-emerald-900 bg-emerald-900 text-white" : "border-emerald-950/15 text-emerald-950"
               }`}
             >
