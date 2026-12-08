@@ -11,6 +11,7 @@ import { normalizeVariantBarcodes } from "@/lib/barcode";
 import { describeSaleError } from "@/lib/pos-errors";
 import { computeDeposit, normalizeDeliveryLocation } from "@/lib/checkout";
 import { buildSettingsPatch } from "@/lib/settings-patch";
+import { cleanVideoTitle } from "@/lib/store-videos";
 import { cloudinaryEnv } from "@/lib/cloudinary-backup";
 import { PROOFS_FOLDER, signPrivateUpload, uploadPrivateFile } from "@/lib/cloudinary-private";
 
@@ -1460,4 +1461,84 @@ export async function adjustStock(_prev: ActionState, formData: FormData): Promi
   revalidatePath("/shop");
   const after = Number((data as { after?: number } | null)?.after ?? 0);
   return { ...actionOk(), message: `تم. الرصيد بقى ${after.toLocaleString("ar-EG")}.` };
+}
+
+
+const storeVideoSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  public_id: z.string().trim().min(3).max(300),
+  video_url: z.string().url(),
+  poster_url: z.union([z.string().url(), z.literal("")]).optional(),
+  product_id: z.union([z.string().uuid(), z.literal("")]).optional(),
+});
+
+/** Save a video the admin has already uploaded to Cloudinary. */
+export async function addStoreVideo(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const parsed = storeVideoSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return actionFail("راجع اسم الفيديو والملف قبل الحفظ");
+
+  const title = cleanVideoTitle(parsed.data.title);
+  if (!title.ok) return actionFail(title.error);
+
+  const { data: last } = await supabase
+    .from("store_videos")
+    .select("position")
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await supabase.from("store_videos").insert({
+    title: title.title,
+    public_id: parsed.data.public_id,
+    video_url: parsed.data.video_url,
+    poster_url: parsed.data.poster_url || null,
+    product_id: parsed.data.product_id || null,
+    position: Number(last?.position ?? 0) + 1,
+    is_visible: true,
+  });
+
+  if (error) return actionFail(dbMessage(error));
+  revalidatePath("/settings");
+  revalidatePath("/");
+  revalidatePath("/shop");
+  return { ...actionOk(), message: "تم حفظ الفيديو." };
+}
+
+/** Rename, reorder, or show/hide a video. */
+export async function updateStoreVideo(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("id") || "");
+  if (!z.string().uuid().safeParse(id).success) return actionFail("الفيديو غير معروف");
+
+  const title = cleanVideoTitle(String(formData.get("title") || ""));
+  if (!title.ok) return actionFail(title.error);
+
+  const position = Number(formData.get("position") || 0);
+  const patch = {
+    title: title.title,
+    position: Number.isFinite(position) ? Math.trunc(position) : 0,
+    is_visible: formData.get("is_visible") === "on",
+  };
+
+  const { error } = await supabase.from("store_videos").update(patch).eq("id", id);
+  if (error) return actionFail(dbMessage(error));
+  revalidatePath("/settings");
+  revalidatePath("/");
+  revalidatePath("/shop");
+  return { ...actionOk(), message: "تم تحديث الفيديو." };
+}
+
+/** Remove a video row. The Cloudinary file is left alone so a mistaken delete is recoverable. */
+export async function deleteStoreVideo(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("id") || "");
+  if (!z.string().uuid().safeParse(id).success) return actionFail("الفيديو غير معروف");
+
+  const { error } = await supabase.from("store_videos").delete().eq("id", id);
+  if (error) return actionFail(dbMessage(error));
+  revalidatePath("/settings");
+  revalidatePath("/");
+  revalidatePath("/shop");
+  return { ...actionOk(), message: "تم حذف الفيديو من المتجر." };
 }

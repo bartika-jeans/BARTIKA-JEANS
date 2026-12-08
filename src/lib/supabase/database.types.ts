@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      store_videos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_visible: boolean
+          position: number
+          poster_url: string | null
+          product_id: string | null
+          public_id: string
+          title: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_visible?: boolean
+          position?: number
+          poster_url?: string | null
+          product_id?: string | null
+          public_id: string
+          title: string
+          video_url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_visible?: boolean
+          position?: number
+          poster_url?: string | null
+          product_id?: string | null
+          public_id?: string
+          title?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_videos_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loyalty_entries: {
         Row: {
           created_at: string

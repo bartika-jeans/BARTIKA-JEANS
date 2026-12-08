@@ -37,3 +37,8 @@ grant select on public.store_videos to anon, authenticated;
 drop policy if exists "store videos are public when visible" on public.store_videos;
 create policy "store videos are public when visible" on public.store_videos
   for select to anon, authenticated using (is_visible = true);
+
+-- Writing is for an admin only, checked in the database so the API route cannot be talked past.
+drop policy if exists "store videos admin write" on public.store_videos;
+create policy "store videos admin write" on public.store_videos
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
