@@ -11,7 +11,16 @@ export async function StoreHome() {
   const catalog = await loadCatalog();
   // The hero must always show a photo: the first product that has one.
   const hero = catalog.find((product) => product.image) ?? catalog[0];
-  const featured = catalog.slice(0, 4);
+  // Rows instead of one grid: what just arrived, what is cheap enough to move, and the bigger sizes.
+  const rows = [
+    { title: "أحدث الموديلات", href: "/shop/catalog", products: catalog.slice(0, 4) },
+    { title: "تحت ٦٠٠ ج.م", href: "/shop/catalog", products: catalog.filter((product) => product.price <= 600).slice(0, 4) },
+    {
+      title: "مقاسات كبيرة",
+      href: "/shop/catalog",
+      products: catalog.filter((product) => product.variants.some((variant) => Number(variant.size) >= 40)).slice(0, 4),
+    },
+  ].filter((row) => row.products.length > 0);
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-16">
@@ -37,38 +46,40 @@ export async function StoreHome() {
         </section>
       ) : null}
 
-      <section className="px-4 pt-8">
-        <div className="mx-auto flex max-w-6xl items-end justify-between">
-          <h2 className="text-lg font-black text-emerald-950">أحدث الموديلات</h2>
-          <Link href="/shop/catalog" className="text-sm font-bold text-emerald-800">
-            كل الموديلات →
-          </Link>
-        </div>
-        <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
-          {featured.map((product) => (
-            <Link key={product.id} href={`/shop/p/${product.sku}`} className="group block">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
-                {product.image ? (
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 640px) 50vw, 25vw"
-                    className="object-cover transition duration-500 group-hover:scale-[1.03]"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="grid h-full w-full place-items-center bg-emerald-950/[.06] text-3xl font-black text-emerald-900/25">
-                    {product.name.slice(0, 1)}
-                  </div>
-                )}
-              </div>
-              <h3 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h3>
-              <p className="mt-1 text-sm font-black text-gold-700">{money(product.price)}</p>
+      {rows.map((row) => (
+        <section key={row.title} className="px-4 pt-8">
+          <div className="mx-auto flex max-w-6xl items-end justify-between">
+            <h2 className="text-lg font-black text-emerald-950">{row.title}</h2>
+            <Link href={row.href || "/shop/catalog"} className="text-sm font-bold text-emerald-800">
+              كل الموديلات →
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            {row.products.map((product) => (
+              <Link key={`${row.title}-${product.id}`} href={`/shop/p/${product.sku}`} className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
+                  {product.image ? (
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      fill
+                      sizes="(max-width: 640px) 50vw, 25vw"
+                      className="object-cover transition duration-500 group-hover:scale-[1.03]"
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center bg-emerald-950/[.06] text-3xl font-black text-emerald-900/25">
+                      {product.name.slice(0, 1)}
+                    </div>
+                  )}
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h3>
+                <p className="mt-1 text-sm font-black text-gold-700">{money(product.price)}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="mx-auto mt-10 max-w-6xl px-4">
         <div className="rounded-2xl bg-emerald-950 p-6 text-center text-white">

@@ -6,6 +6,7 @@ import { StoreHeader } from "@/components/store-header";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
+import { loadWhatsappUrl, whatsappOrderLink } from "@/lib/storefront/contact";
 
 export const revalidate = 60;
 
@@ -19,6 +20,8 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const sizes = sizesOf(product);
   // The store never states availability: every model can be ordered and the shop confirms by phone.
   const status = "متاح للطلب";
+  // The owner's own WhatsApp line, with the model already written into the message.
+  const whatsapp = whatsappOrderLink(await loadWhatsappUrl(), `عايز أطلب ${product.name}${sizes.length ? ` — مقاس ${sizes[0]}` : ""}`);
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-16">
@@ -37,6 +40,16 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           {sizes.length ? ` · المقاسات: ${sizes.join(" · ")}` : null}
         </p>
         <p className="mt-1 text-sm font-bold text-emerald-800">{status}</p>
+        {whatsapp ? (
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-white px-4 py-3 text-sm font-black text-emerald-900"
+          >
+            اطلب على واتساب
+          </a>
+        ) : null}
         <AddToCart
           sku={product.sku}
           name={product.name}

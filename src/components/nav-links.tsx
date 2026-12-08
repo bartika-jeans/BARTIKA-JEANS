@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import {
   LayoutDashboard, ShoppingCart, ShoppingBag, Package, Warehouse,
   ChartNoAxesCombined, Users, Settings, Receipt, ClipboardCheck,
@@ -64,9 +66,32 @@ const allGroups: NavGroup[] = [
 // The device app is the admin only: the storefront entry does not exist there.
 const groups: NavGroup[] = deviceMode ? allGroups.filter((g) => g.title !== "المتجر") : allGroups;
 
+const STORAGE_KEY = "bartika-nav-collapsed";
+
 export function NavLinks({ role, permissions = [] }: { role: string; permissions?: string[] }) {
   const pathname = usePathname();
   const admin = role === "admin";
+  // Groups the owner folded stay folded, so the list he trimmed stays trimmed next time.
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) setCollapsed(saved.filter((value): value is string => typeof value === "string"));
+    } catch {
+      /* a broken value just means nothing is folded */
+    }
+  }, []);
+  function toggleGroup(title: string) {
+    setCollapsed((current) => {
+      const next = current.includes(title) ? current.filter((value) => value !== title) : [...current, title];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode: folding still works for this visit */
+      }
+      return next;
+    });
+  }
   const allowed = (item: NavItem) => admin || (!item.adminOnly && (!item.permission || permissions.includes(item.permission) || permissions.includes("*")));
   return (
     <nav className="grid grid-cols-2 gap-x-2 md:block md:space-y-4">
@@ -76,11 +101,20 @@ export function NavLinks({ role, permissions = [] }: { role: string; permissions
         return (
           <div key={gi}>
             {group.title ? (
-              <p className="mb-1 hidden px-2.5 text-[11px] font-black tracking-[.18em] text-gold-300/70 md:block">
-                {group.title}
-              </p>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.title)}
+                aria-expanded={!collapsed.includes(group.title)}
+                className="mb-1 hidden w-full items-center justify-between gap-2 px-2.5 py-1 text-[11px] font-black tracking-[.18em] text-gold-300/70 md:flex"
+              >
+                <span>{group.title}</span>
+                <ChevronDown
+                  size={12}
+                  className={"transition " + (collapsed.includes(group.title) ? "-rotate-90" : "")}
+                />
+              </button>
             ) : null}
-            <div className="grid gap-1.5 md:gap-1">
+            <div className={"grid gap-1.5 md:gap-1 " + (group.title && collapsed.includes(group.title) ? "md:hidden" : "")}>
               {items.map(({ href, label, icon: Icon, newWindow }) => {
                 const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
                 return (

@@ -7,9 +7,19 @@ import { money } from "@/lib/money";
 import type { CatalogProduct } from "@/lib/storefront/catalog";
 
 type Sort = "newest" | "cheap" | "expensive";
-type Filters = { category: string; color: string; size: string };
+type Filters = { category: string; color: string; size: string; price: string };
 
-const EMPTY: Filters = { category: "", color: "", size: "" };
+const EMPTY: Filters = { category: "", color: "", size: "", price: "" };
+
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const ar = (n: number) => String(n).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+
+/** "500-700" -> true when the price sits in the band; the last band is open-ended. */
+function inBand(price: number, band: string): boolean {
+  if (!band) return true;
+  const [low, high] = band.split("-").map(Number);
+  return price >= low && (Number.isNaN(high) || price < high);
+}
 
 export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
   const [applied, setApplied] = useState<Filters>(EMPTY);
@@ -33,11 +43,23 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
     return Array.from(new Set(all)).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
   }, [catalog]);
 
+  const priceBands = useMemo(() => {
+    const bands = ["0-500", "500-700", "700-900", "900-"];
+    return bands
+      .filter((band) => catalog.some((product) => inBand(product.price, band)))
+      .map((band) => {
+        const [low, high] = band.split("-");
+        const label = !Number(high) ? `أكثر من ${ar(Number(low))}` : Number(low) === 0 ? `أقل من ${ar(Number(high))}` : `${ar(Number(low))}–${ar(Number(high))}`;
+        return { band, label };
+      });
+  }, [catalog]);
+
   const shown = useMemo(() => {
     const filtered = catalog.filter((product) => {
       if (applied.category && product.category !== applied.category) return false;
       if (applied.color && !product.variants.some((v) => v.color === applied.color && v.availability !== "out")) return false;
       if (applied.size && !product.variants.some((v) => v.size === applied.size && v.availability !== "out")) return false;
+      if (applied.price && !inBand(product.price, applied.price)) return false;
       return true;
     });
     if (sort === "cheap") return [...filtered].sort((a, b) => a.price - b.price);
@@ -45,7 +67,7 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
     return filtered;
   }, [catalog, applied, sort]);
 
-  const activeCount = [applied.category, applied.color, applied.size].filter(Boolean).length;
+  const activeCount = [applied.category, applied.color, applied.size, applied.price].filter(Boolean).length;
 
   function toggle(key: keyof Filters, value: string) {
     setDraft((current) => ({ ...current, [key]: current[key] === value ? "" : value }));
@@ -113,7 +135,7 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
 
       {activeCount ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {(["category", "color", "size"] as const).map((key) =>
+          {(["category", "color", "size", "price"] as const).map((key) =>
             applied[key] ? (
               <button
                 key={key}
@@ -125,7 +147,7 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
                 }}
                 className="rounded-full bg-emerald-900/10 px-3 py-1.5 text-xs font-bold text-emerald-900"
               >
-                {applied[key]} ✕
+                {key === "price" ? (priceBands.find((b) => b.band === applied.price)?.label ?? applied[key]) : applied[key]} ✕
               </button>
             ) : null,
           )}
@@ -175,6 +197,26 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
               {row("القسم", "category", categories)}
               {row("اللون", "color", colors)}
               {row("المقاس", "size", sizes)}
+              {priceBands.length > 1 ? (
+                <div>
+                  <p className="text-xs font-black text-emerald-900/60">السعر</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" className={chip(!draft.price)} onClick={() => setDraft((c) => ({ ...c, price: "" }))}>
+                      الكل
+                    </button>
+                    {priceBands.map(({ band, label }) => (
+                      <button
+                        key={band}
+                        type="button"
+                        className={chip(draft.price === band)}
+                        onClick={() => setDraft((c) => ({ ...c, price: c.price === band ? "" : band }))}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={clear} className="rounded-xl border border-emerald-950/15 px-4 py-3 text-sm font-bold text-emerald-950">
