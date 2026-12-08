@@ -233,9 +233,11 @@ export default function POSClient({
   // The invoice-number block is reserved by the sync worker from the cloud, so every till in
   // the shop draws from one sequence. The till only consumes it, at the moment of the sale.
 
+  const [inStockOnly, setInStockOnly] = useState(false);
   const filtered = useMemo(
     () =>
       catalog
+        .filter((product) => !inStockOnly || product.stock > 0)
         .filter((product) =>
           (
             product.product_name +
@@ -250,8 +252,10 @@ export default function POSClient({
           )
             .toLowerCase()
             .includes(query.toLowerCase()),
-        ),
-    [catalog, query],
+        )
+        // In stock first; the order inside each group stays as the catalogue gave it.
+        .sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0)),
+    [catalog, query, inStockOnly],
   );
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -554,6 +558,10 @@ export default function POSClient({
           ref={searchRef}
           autoFocus
         />
+        <label className="mb-3 flex items-center gap-2 text-sm font-bold">
+          <input type="checkbox" checked={inStockOnly} onChange={(event) => setInStockOnly(event.target.checked)} />
+          المتاح فقط (إخفاء اللي خلص)
+        </label>
         <p className="muted -mt-2 mb-3 text-xs">F2 للبحث · Enter بعد مسح الباركود يضيف الصنف مباشرة · Esc لمسح البحث</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {filtered.map((product) => (
@@ -815,7 +823,8 @@ export default function POSClient({
 
         </details>
 
-        <div className="mt-4 space-y-2 rounded-xl bg-emerald-50 p-4">
+        <div className="mt-4 xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:bg-white xl:px-5 xl:pb-5 xl:pt-2 xl:shadow-[0_-8px_16px_rgba(7,56,36,.08)]">
+        <div className="space-y-2 rounded-xl bg-emerald-50 p-4">
           <div className="flex justify-between">
             <span>قبل الخصم</span>
             <b>{money(subtotal)}</b>
@@ -865,6 +874,7 @@ export default function POSClient({
         <p className="muted mt-3 text-xs">
           يلزم الاتصال بالخادم لاعتماد البيع والتحقق من المخزون ومنع تكرار الفاتورة.
         </p>
+        </div>
       </section>
       {cart.length > 0 && !cartInView ? (
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-emerald-200 bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(7,56,36,.12)] xl:hidden">

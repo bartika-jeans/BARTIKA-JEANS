@@ -22,6 +22,14 @@
     .row{display:flex;align-items:center;justify-content:space-between;gap:10px}.actions{display:flex;gap:6px;align-items:center}
     .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{background:#fff7df;border:1px solid #f1d58b;border-radius:12px;padding:12px;font-size:13px;line-height:1.8}
     .total{font-size:22px;font-weight:900;color:#073824}.hidden{display:none!important}
+    .till{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+    @media(min-width:1000px){.till{grid-template-columns:1.4fr 1fr}#cartPanel{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}.pin{position:sticky;bottom:-16px;background:#fff;margin:0 -16px -16px;padding:4px 16px 16px;box-shadow:0 -8px 16px rgba(7,56,36,.08)}}
+    .till .panel{margin:0}#cartPanel{scroll-margin-top:10px}
+    .actions button{min-width:44px;min-height:44px;font-size:18px}
+    #cartBar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.96);border-top:1px solid #bfe0cc;padding:10px 16px;box-shadow:0 -6px 20px rgba(7,56,36,.12)}
+    #cartBar a{background:linear-gradient(120deg,#12744c,#073824);color:#fff;text-decoration:none;font-weight:bold;border-radius:10px;padding:10px 14px;font-size:14px}
+    @media(min-width:1000px){#cartBar{display:none!important}}
+    main{padding-bottom:90px}@media(min-width:1000px){main{padding-bottom:16px}}
     #receipt{display:none}
     @page{size:80mm auto;margin:0}
     @media print{body[data-printing="receipt"]>*{display:none!important}body[data-printing="receipt"]>#receipt{display:block!important;width:100%;margin:0;padding:0 1mm 0 3mm;box-sizing:border-box;direction:ltr;font-size:11px;line-height:1.45;color:#000;background:#fff;font-family:Arial,Tahoma,sans-serif}body[data-printing="receipt"]>#receipt img{width:100%!important;max-width:none!important;display:block}body[data-printing="receipt"]>#receipt[style*="58mm"]{width:58mm;padding:0 0 0 4mm}body[data-printing="receipt"]>#receipt[style*="58mm"] img{width:46mm!important}}
@@ -36,9 +44,43 @@
   </div>
 </header>
 <main>
-  <div class="notice">
-    هذه الواجهة تستخدم آخر كتالوج تم حفظه محليًا على هذا الجهاز. عمليات البيع تُحفظ كمعلّقة وتُرسل تلقائيًا عند عودة الإنترنت، ويُطبع إيصال فوري برقم فاتورة حقيقي محجوز لهذا الجهاز من النطاق الذي حجزه مسبقًا، وهو نفس الرقم الذي تُعتمد به الفاتورة في النظام ولا يتغيّر بعد ذلك. يُخصم المخزون في النظام بعد نجاح المزامنة؛ ويظهر المخزون المتاح على هذا الجهاز مخصومًا منه ما بيع دون اتصال. عمليات تعارض المخزون أو الوردية أو الصلاحيات تنتقل إلى «تحتاج مراجعة». لا تعتبر InstaPay أو Visa مدفوعة دون تحقق فعلي.
-  </div>
+  <div class="till">
+  <section class="panel">
+    <div class="bar"><div><h2 style="margin:0">الأصناف المحفوظة</h2><p id="catalogMeta" class="muted">لم يتم تحميل كتالوج محفوظ بعد. سجّل الدخول في قسم تحديث الكتالوج أسفل الصفحة واضغط تحديث الكتالوج.</p></div><div class="actions"><a href="/pos"><button class="secondary">تحديث الكتالوج من النظام</button></a><a href="/offline-admin.html"><button class="secondary">لوحة الإدارة دون اتصال</button></a><a href="/"><button class="secondary">العودة للنظام</button></a></div></div>
+    <label>بحث بالاسم أو الباركود أو SKU<input id="search" placeholder="ابحث عن صنف أو امسح الباركود"></label>
+    <label style="display:flex;align-items:center;gap:8px"><input id="inStockOnly" type="checkbox" style="width:auto"> المتاح فقط (إخفاء اللي خلص)</label>
+    <div id="catalog" class="grid"></div>
+  </section>
+    <section class="panel" id="cartPanel">
+    <div class="bar"><h2 style="margin:0">الفاتورة الحالية</h2><span id="cartCount" class="muted">0 صنف</span></div>
+    <div id="cart" class="grid" style="margin-top:12px"></div>
+    <div class="two">
+      <label>الخصم المسموح<input id="discount" type="number" min="0" step=".5" value="0"></label>
+      <label>طريقة الدفع الأولى<select id="method"><option value="cash">كاش</option><option value="instapay">InstaPay</option><option value="visa">Visa</option></select></label>
+    </div>
+    <label>المبلغ الأول<input id="paid" type="number" min="0" step=".01" placeholder="الإجمالي"></label>
+    <details id="extra" style="border:1px solid #d3e5da;border-radius:12px;padding:10px;margin-top:8px">
+      <summary style="cursor:pointer;font-weight:bold;font-size:13px">تفاصيل إضافية: دفع بطريقة ثانية، بيانات العميل، مرجع التحويل</summary>
+      <div class="two">
+        <label>رقم العميل عند البيع الآجل<input id="customer" placeholder="01xxxxxxxxx"></label>
+        <label>اسم العميل (اختياري)<input id="customerName" placeholder="الاسم"></label>
+      </div>
+      <div class="two">
+        <label>طريقة الدفع الثانية<select id="secondMethod"><option value="instapay">InstaPay</option><option value="cash">كاش</option><option value="visa">Visa</option></select></label>
+        <label>المبلغ الثاني<input id="secondPaid" type="number" min="0" step=".01" value="0"></label>
+      </div>
+      <label>مرجع التحويل / الفيزا<input id="reference" placeholder="مرجع العملية إن وجد"></label>
+    </details>
+    <div class="pin">
+    <div class="row" style="border-top:1px solid #edf1ee;padding-top:14px;margin-top:14px">
+      <span>الإجمالي بعد الخصم</span><span id="total" class="total">0.00 ج.م</span>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="muted">المتبقي</span><b id="due">0.00 ج.م</b></div>
+    <button id="saveSale" style="width:100%;margin-top:14px">حفظ وطباعة فاتورة مؤقتة</button>
+    <p id="message" class="muted" role="status" style="margin-top:10px"></p>
+    </div>
+  </section>
+    </div>
   <section class="panel" id="primePanel">
     <div class="bar"><div><h2 style="margin:0">تحديث الكتالوج من قاعدة البيانات</h2><p class="muted">هذا التحديث يتكلم مع قاعدة البيانات مباشرة، لذلك يعمل حتى لو كان الموقع نفسه متوقفًا. يكفي تسجيل الدخول مرة واحدة على هذا الجهاز.</p></div></div>
     <div id="primeLogin">
@@ -54,39 +96,14 @@
     <p id="primeMessage" class="muted" role="status" style="margin-top:8px"></p>
   </section>
   <section class="panel">
-    <div class="bar"><div><h2 style="margin:0">الأصناف المحفوظة</h2><p id="catalogMeta" class="muted">لم يتم تحميل كتالوج محفوظ بعد. سجّل الدخول في الأعلى واضغط تحديث الكتالوج.</p></div><div class="actions"><a href="/pos"><button class="secondary">تحديث الكتالوج من النظام</button></a><a href="/offline-admin.html"><button class="secondary">لوحة الإدارة دون اتصال</button></a><a href="/"><button class="secondary">العودة للنظام</button></a></div></div>
-    <label>بحث بالاسم أو الباركود أو SKU<input id="search" placeholder="ابحث عن صنف أو امسح الباركود"></label>
-    <div id="catalog" class="grid"></div>
-  </section>
-  <section class="panel">
-    <div class="bar"><h2 style="margin:0">الفاتورة الحالية</h2><span id="cartCount" class="muted">0 صنف</span></div>
-    <div id="cart" class="grid" style="margin-top:12px"></div>
-    <div class="two">
-      <label>الخصم المسموح<input id="discount" type="number" min="0" step=".5" value="0"></label>
-      <label>رقم العميل عند البيع الآجل<input id="customer" placeholder="01xxxxxxxxx"></label>
-      <label>اسم العميل (اختياري)<input id="customerName" placeholder="الاسم"></label>
-    </div>
-    <div class="two">
-      <label>طريقة الدفع الأولى<select id="method"><option value="cash">كاش</option><option value="instapay">InstaPay</option><option value="visa">Visa</option></select></label>
-      <label>المبلغ الأول<input id="paid" type="number" min="0" step=".01" placeholder="الإجمالي"></label>
-    </div>
-    <div class="two">
-      <label>طريقة الدفع الثانية<select id="secondMethod"><option value="instapay">InstaPay</option><option value="cash">كاش</option><option value="visa">Visa</option></select></label>
-      <label>المبلغ الثاني<input id="secondPaid" type="number" min="0" step=".01" value="0"></label>
-    </div>
-    <label>مرجع التحويل / الفيزا<input id="reference" placeholder="مرجع العملية إن وجد"></label>
-    <div class="row" style="border-top:1px solid #edf1ee;padding-top:14px;margin-top:14px">
-      <span>الإجمالي بعد الخصم</span><span id="total" class="total">0.00 ج.م</span>
-    </div>
-    <div class="row" style="margin-top:8px"><span class="muted">المتبقي</span><b id="due">0.00 ج.م</b></div>
-    <button id="saveSale" style="width:100%;margin-top:14px">حفظ وطباعة فاتورة مؤقتة</button>
-    <p id="message" class="muted" role="status" style="margin-top:10px"></p>
-  </section>
-  <section class="panel">
     <div class="bar"><div><h2 style="margin:0">قائمة المزامنة</h2><p id="queueMeta" class="muted">0 عمليات معلّقة</p></div><button id="sync">مزامنة عند الاتصال</button></div>
     <div id="queue" style="margin-top:12px"></div>
   </section>
-</main>
+  <div class="notice">
+    هذه الواجهة تستخدم آخر كتالوج تم حفظه محليًا على هذا الجهاز. عمليات البيع تُحفظ كمعلّقة وتُرسل تلقائيًا عند عودة الإنترنت، ويُطبع إيصال فوري برقم فاتورة حقيقي محجوز لهذا الجهاز من النطاق الذي حجزه مسبقًا، وهو نفس الرقم الذي تُعتمد به الفاتورة في النظام ولا يتغيّر بعد ذلك. يُخصم المخزون في النظام بعد نجاح المزامنة؛ ويظهر المخزون المتاح على هذا الجهاز مخصومًا منه ما بيع دون اتصال. عمليات تعارض المخزون أو الوردية أو الصلاحيات تنتقل إلى «تحتاج مراجعة». لا تعتبر InstaPay أو Visa مدفوعة دون تحقق فعلي.
+  </div>
+  </main>
+<div id="cartBar" class="hidden"><div><div class="muted" id="barCount">0 قطعة</div><div class="total" id="barTotal">٠٫٠٠ ج.م</div></div><a href="#cartPanel">فتح الفاتورة والدفع</a></div>
 <div id="receipt" class="hidden" dir="ltr"></div>
 <script src="offline-config.js"></script>
 <script src="offline-core.js"></script>
