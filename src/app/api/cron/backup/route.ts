@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { buildBackupJson, type Client } from "@/lib/backup";
 import { cloudinaryEnv, uploadBackup } from "@/lib/cloudinary-backup";
+import { closeRun as closeRunRow, openRun as openRunRow, tableFromError } from "@/lib/backup-runs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,18 +29,44 @@ export async function GET(request: Request) {
   }
   // Report which stage is stuck instead of letting the platform kill the request silently at 60s.
   let stage = "start";
+  let runId: string | null = null;
   const started = Date.now();
-  const work = async () => {
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    stage = "read-tables";
-    const { body, counts } = await buildBackupJson(admin as unknown as Client);
-    const readMs = Date.now() - started;
-    stage = "upload";
-    const result = await uploadBackup(env, body);
-    return NextResponse.json({ ok: true, publicId: result.publicId, bytes: result.bytes, deleted: result.deleted, kept: result.kept, readMs, totalMs: Date.now() - started, counts });
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  // A run that leaves no row is indistinguishable from a job that never fired, so the row is
+  // written before any work starts and finished whatever the outcome.
+  const openRun = async () => {
+    const { data } = await openRunRow(admin, "cron");
+    runId = data?.id ?? null;
   };
+  const closeRun = async (patch: Record<string, unknown>) => {
+    await closeRunRow(admin, runId, patch);
+  };
+
+  const work = async () => {
+    await openRun();
+    stage = "read-tables";
+    try {
+      const { body, counts } = await buildBackupJson(admin as unknown as Client);
+      const readMs = Date.now() - started;
+      stage = "upload";
+      const result = await uploadBackup(env, body);
+      await closeRun({ ok: true, stage: "done", bytes: result.bytes, public_id: result.publicId });
+      return NextResponse.json({ ok: true, publicId: result.publicId, bytes: result.bytes, deleted: result.deleted, kept: result.kept, readMs, totalMs: Date.now() - started, counts });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "تعذر النسخ";
+      // buildBackupJson names the table it failed on ("table: reason"), so the row says which one.
+      const tableName = tableFromError(message);
+      await closeRun({ ok: false, stage, table_name: tableName, error: message });
+      throw error;
+    }
+  };
+
   const guard = new Promise<Response>((resolve) =>
-    setTimeout(() => resolve(NextResponse.json({ error: "انتهت المهلة", stage, ms: Date.now() - started }, { status: 504 })), 50_000),
+    setTimeout(async () => {
+      await closeRun({ ok: false, stage, error: `انتهت المهلة عند ${stage} بعد ${Date.now() - started} مللي ثانية` });
+      resolve(NextResponse.json({ error: "انتهت المهلة", stage, ms: Date.now() - started }, { status: 504 }));
+    }, 50_000),
   );
   try {
     return await Promise.race([work(), guard]);
