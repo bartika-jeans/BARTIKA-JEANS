@@ -3,11 +3,13 @@ import { BackupToCloudinaryButton } from "./backup-button";
 import { InvoiceBlockStatus } from "./invoice-block";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import Image from "next/image";
-import { updateStoreSettingsSection, updateReceiptConfig } from "@/app/actions";
+import { updateStoreSettingsSection, updateReceiptConfig, updateStoreVideo, deleteStoreVideo } from "@/app/actions";
+import VideosEditor from "./videos-editor";
 import { RECEIPT_TOGGLES, parseReceiptConfig } from "@/lib/receipt-config";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { PageHeader } from "@/components/page-header";
+import { arabicDigits } from "@/lib/date-input";
 
 export default async function Settings() {
   const { supabase, user } = await requireAdmin();
@@ -24,6 +26,16 @@ export default async function Settings() {
 
   const receipt = parseReceiptConfig((settings as { receipt_config?: unknown }).receipt_config);
   const receiptColumnMissing = !("receipt_config" in settings);
+
+  const [{ data: videoRows }, { data: productRows }] = await Promise.all([
+    supabase
+      .from("store_videos")
+      .select("id,title,video_url,poster_url,product_id,position,is_visible")
+      .order("position", { ascending: true }),
+    supabase.from("products").select("id,name").order("name").limit(200),
+  ]);
+  const videos = videoRows || [];
+  const products = (productRows || []).map((row) => ({ id: row.id, name: row.name }));
   const depositColumnMissing = !("deposit_percent" in settings);
 
   return (
@@ -201,6 +213,61 @@ export default async function Settings() {
             <button className="btn btn-primary text-sm">حفظ نقاط الولاء</button>
           </div>
         </ActionForm>
+
+        <VideosEditor products={products} />
+
+        {videos.length ? (
+          <div className="panel p-5">
+            <h3 className="font-black">الفيديوهات المضافة</h3>
+            <p className="muted mt-1 text-sm">
+              رتّب الفيديو برقم أصغر ليظهر أولًا، وامسح علامة «ظاهر» عشان تخفيه من المتجر بدون حذفه.
+            </p>
+            <div className="mt-4 space-y-3">
+              {videos.map((video) => (
+                <div key={video.id} className="rounded-xl border border-[var(--bartika-line)] p-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <video
+                      src={video.video_url}
+                      poster={video.poster_url || undefined}
+                      className="h-20 w-32 rounded-lg bg-black object-cover"
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                    <div className="text-xs">
+                      <b>{video.title}</b>
+                      <p className="muted mt-1">
+                        {video.product_id ? "صفحة منتج" : "الصفحة الرئيسية"} · ترتيب {arabicDigits(String(video.position))}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_90px_auto_auto]">
+                    <ActionForm action={updateStoreVideo} className="contents">
+                      <input type="hidden" name="id" value={video.id} />
+                      <label className="text-xs font-bold">
+                        الاسم
+                        <input className="field mt-1" name="title" defaultValue={video.title} maxLength={120} required />
+                      </label>
+                      <label className="text-xs font-bold">
+                        الترتيب
+                        <input className="field mt-1" name="position" type="number" defaultValue={video.position} />
+                      </label>
+                      <label className="flex items-center gap-2 text-xs font-bold">
+                        <input type="checkbox" name="is_visible" defaultChecked={video.is_visible} />
+                        ظاهر
+                      </label>
+                      <button className="btn border text-xs">حفظ</button>
+                    </ActionForm>
+                  </div>
+                  <ActionForm action={deleteStoreVideo} className="mt-2">
+                    <input type="hidden" name="id" value={video.id} />
+                    <button className="btn border text-xs text-red-700">حذف من المتجر</button>
+                  </ActionForm>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <ActionForm action={updateReceiptConfig} className="panel mt-5 space-y-4 p-5">

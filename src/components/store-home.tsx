@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { loadCatalog } from "@/lib/storefront/catalog";
+import { loadVideos } from "@/lib/storefront/videos";
+import { StoreVideos } from "@/components/store-videos";
 import { StoreHeader } from "@/components/store-header";
 import { money } from "@/lib/money";
 
@@ -9,6 +11,7 @@ export const revalidate = 60;
 
 export async function StoreHome() {
   const catalog = await loadCatalog();
+  const videos = await loadVideos();
   // The hero must always show a photo: the first product that has one.
   const hero = catalog.find((product) => product.image) ?? catalog[0];
   // Rows instead of one grid: what just arrived, what is cheap enough to move, and the bigger sizes.
@@ -92,6 +95,8 @@ export async function StoreHome() {
           </Link>
         </div>
       </section>
+
+      <StoreVideos videos={videos} title="فيديوهات المتجر" />
 
       <p className="mx-auto mt-8 max-w-6xl px-4 pb-6 text-center text-xs text-slate-400">
         تطوير الموقع: Muhammad Alaa

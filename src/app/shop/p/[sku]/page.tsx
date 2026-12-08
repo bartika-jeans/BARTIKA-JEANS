@@ -7,6 +7,8 @@ import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
 import { loadWhatsappUrl, whatsappOrderLink } from "@/lib/storefront/contact";
+import { loadVideos } from "@/lib/storefront/videos";
+import { StoreVideos } from "@/components/store-videos";
 
 export const revalidate = 60;
 
@@ -16,6 +18,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   if (!product) notFound();
 
   const photos = await loadProductImages(product.id);
+  const videos = await loadVideos(product.id);
   const colors = colorsOf(product);
   const sizes = sizesOf(product);
   // The store never states availability: every model can be ordered and the shop confirms by phone.
@@ -31,6 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           → رجوع للمتجر
         </Link>
         <ProductGallery main={product.image} photos={photos} alt={product.name} />
+        <StoreVideos videos={videos} title="فيديو المنتج" />
         <p className="mt-5 text-xs font-bold tracking-[.2em] text-gold-700">{product.category}</p>
         <h1 className="mt-1 text-2xl font-black text-emerald-950">{product.name}</h1>
         {product.nameEn ? <p className="mt-1 text-sm text-emerald-900/60">{product.nameEn}</p> : null}
