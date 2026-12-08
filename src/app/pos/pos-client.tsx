@@ -593,7 +593,10 @@ export default function POSClient({
         )}
 
         {cart.length === 0 ? (
-          <p className="muted py-8 text-center">لم تتم إضافة منتجات</p>
+          <div className="py-8 text-center">
+            <p className="font-bold">السلة فاضية</p>
+            <p className="muted mt-1 text-sm">امسح باركود الصنف، أو ابحث باسمه أو SKU في الأعلى، ثم اضغط على الصنف لإضافته.</p>
+          </div>
         ) : (
           cart.map((item) => (
             <div

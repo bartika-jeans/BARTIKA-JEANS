@@ -45,8 +45,8 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       <h2 className="mb-5 text-2xl font-black">الفواتير</h2>
       <form method="get" className="panel mb-4 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-6">
         <input className="field xl:col-span-2" name="q" defaultValue={q} placeholder="رقم الفاتورة أو اسم/رقم العميل" />
-        <input className="field" type="date" name="from" defaultValue={isDay(sp.from) ? sp.from : ""} aria-label="من تاريخ" />
-        <input className="field" type="date" name="to" defaultValue={isDay(sp.to) ? sp.to : ""} aria-label="إلى تاريخ" />
+        <input className="field" type="date" lang="ar-EG" name="from" defaultValue={isDay(sp.from) ? sp.from : ""} aria-label="من تاريخ" />
+        <input className="field" type="date" lang="ar-EG" name="to" defaultValue={isDay(sp.to) ? sp.to : ""} aria-label="إلى تاريخ" />
         <select className="field" name="status" defaultValue={status}>
           <option value="">كل الحالات</option>
           <option value="completed">مكتملة</option>

@@ -152,7 +152,7 @@ export default async function DailyReport({
       <div className="no-print mb-5 flex flex-wrap items-end gap-3">
         <h2 className="text-2xl font-black">ملخص إغلاق اليوم (Z)</h2>
         <form className="flex flex-wrap items-end gap-2" method="get">
-          <input className="field" type="date" name="day" defaultValue={day} />
+          <input className="field" type="date" lang="ar-EG" name="day" defaultValue={day} />
           <label className="flex flex-col gap-1 text-sm">
             <span className="muted">القسم</span>
             <select name="category" defaultValue={filter.category} className="field">

@@ -69,6 +69,9 @@ export default async function ShippingSettings() {
       <section className="panel mb-6 overflow-hidden">
         <div className="border-b p-5"><h3 className="font-black">شركات الشحن المسجلة</h3></div>
         <div className="divide-y">
+          {(companies || []).length === 0 ? (
+            <p className="muted p-4 text-sm">لا توجد شركات شحن بعد. أضف أول شركة من النموذج أعلاه، وبعدها أضف مناطقها وأسعارها.</p>
+          ) : null}
           {(companies || []).map((company) => (
             <div key={company.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
@@ -92,6 +95,9 @@ export default async function ShippingSettings() {
       <section className="panel overflow-hidden">
         <div className="border-b p-5"><h3 className="font-black">مناطق التوصيل والأسعار</h3></div>
         <div className="divide-y">
+          {(zones || []).length === 0 ? (
+            <p className="muted p-4 text-sm">لا توجد مناطق توصيل بعد. اختر شركة شحن، واكتب اسم المنطقة ورسومها، ثم احفظ.</p>
+          ) : null}
           {(zones || []).map((zone) => (
             <ActionForm key={zone.id} action={updateShippingZone} className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
               <input type="hidden" name="zone_id" value={zone.id} />

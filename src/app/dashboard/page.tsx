@@ -47,8 +47,8 @@ export default async function Home({
         <h3 className="mb-3 font-black">تنبيه إداري</h3>
         <p className="text-sm leading-7 text-slate-600">تكلفة البضاعة والأرباح تظهر للأدمن فقط. لا يتم احتساب صافي الربح حتى تسجيل تكاليف الشراء والمصروفات بصورة صحيحة.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link className="btn btn-gold" href="/products">إدارة المنتجات</Link>
-          <Link className="btn btn-primary" href="/inventory">فتح الجرد والمخزون</Link>
+          <Link className="btn btn-primary" href="/products">إدارة المنتجات</Link>
+          <Link className="btn border bg-white" href="/inventory">فتح الجرد والمخزون</Link>
           <Link className="btn border" href="/online-orders">طلبات المتجر الإلكتروني</Link>
         </div>
       </div> : null}

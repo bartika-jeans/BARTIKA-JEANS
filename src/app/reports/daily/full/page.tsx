@@ -28,7 +28,7 @@ export default async function FullDayReport({ searchParams }: { searchParams: Pr
       `}</style>
       <div className="no-print mb-4 flex flex-wrap items-end gap-3">
         <form method="get" className="flex items-end gap-2">
-          <input className="field" type="date" name="day" defaultValue={day} />
+          <input className="field" type="date" lang="ar-EG" name="day" defaultValue={day} />
           <button className="btn btn-gold">عرض</button>
         </form>
         <FullReportActions day={day} />

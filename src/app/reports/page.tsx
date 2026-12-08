@@ -172,11 +172,11 @@ export default async function Reports({
           <form method="get" className="mt-3 flex flex-wrap items-end gap-2" role="search">
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">من تاريخ</span>
-              <input type="date" name="from" defaultValue={rangeFromDay} className="field" />
+              <input type="date" lang="ar-EG" name="from" defaultValue={rangeFromDay} className="field" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">إلى تاريخ</span>
-              <input type="date" name="to" defaultValue={rangeToDay} className="field" />
+              <input type="date" lang="ar-EG" name="to" defaultValue={rangeToDay} className="field" />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="muted">القسم</span>
