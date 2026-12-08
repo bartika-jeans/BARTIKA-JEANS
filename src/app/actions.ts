@@ -658,7 +658,6 @@ export async function recordSupplierPayment(_prev: ActionState, formData: FormDa
   if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/purchases");
-  revalidatePath("/suppliers");
   revalidatePath("/cash");
   revalidatePath("/reports");
   return { ...actionOk(), message: "تم الحفظ." };
