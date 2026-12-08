@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { PasswordRecoveryForm } from "@/app/password-recovery-form";
+import { ActionForm } from "@/components/action-form";
+import { openCashSession, closeCashSession } from "@/app/actions";
 
 export default async function Home({
   searchParams,
@@ -26,6 +28,13 @@ export default async function Home({
     supabase.from("products").select("id",{count:"exact",head:true}).eq("is_active",true),
     supabase.from("inventory").select("quantity"),
   ]);
+  // The drawer is the one thing an admin needs to see and control the moment they land here.
+  const { data: openShift } = await supabase
+    .from("cash_sessions")
+    .select("id,opening_cash,expected_cash,opened_at")
+    .eq("seller_id", user.id)
+    .eq("status", "open")
+    .maybeSingle();
   const queryError = sales.error || products.error || stock.error;
   if (queryError) throw new Error("تعذر تحميل مؤشرات لوحة التحكم: " + queryError.message);
   const total = (sales.data || []).reduce((sum,row)=>sum+Number(row.total),0);
@@ -44,6 +53,43 @@ export default async function Home({
         <Stat title="الأصناف النشطة" value={String(products.count||0)}/>
         <Stat title="إجمالي القطع بالمخزون" value={String(quantity)}/>
       </div>
+      <div className="panel mt-6 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-black">وردية الدرج</h3>
+            {openShift ? (
+              <p className="muted mt-1 text-sm">
+                مفتوحة من {new Date(openShift.opened_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
+                {" · "}المتوقع في الدرج {money(Number(openShift.expected_cash ?? openShift.opening_cash))}
+              </p>
+            ) : (
+              <p className="muted mt-1 text-sm">مفيش وردية مفتوحة. افتح وردية قبل أي تحصيل نقدية.</p>
+            )}
+          </div>
+          <Link className="btn border text-sm" href="/cash">تفاصيل الدرج</Link>
+        </div>
+
+        {openShift ? (
+          <ActionForm action={closeCashSession} className="mt-4 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="session_id" value={openShift.id} />
+            <label className="text-sm font-bold">
+              النقدية الفعلية في الدرج (ج.م)
+              <input className="field mt-1 w-40" name="counted_cash" type="number" min="0" step="0.01" required dir="ltr" />
+            </label>
+            <button className="btn btn-primary text-sm">إغلاق الوردية</button>
+            <p className="muted w-full text-xs">الإغلاق بيحسب الفرق بين المتوقع والفعلي. لو عايز تغيّر الوردية، اقفلها وافتح واحدة جديدة.</p>
+          </ActionForm>
+        ) : (
+          <ActionForm action={openCashSession} className="mt-4 flex flex-wrap items-end gap-3">
+            <label className="text-sm font-bold">
+              رصيد بداية الوردية (ج.م)
+              <input className="field mt-1 w-40" name="opening_cash" type="number" min="0" step="0.01" defaultValue={0} required dir="ltr" />
+            </label>
+            <button className="btn btn-primary text-sm">فتح وردية</button>
+          </ActionForm>
+        )}
+      </div>
+
       {admin ? <div className="panel mt-6 p-5">
         <h3 className="mb-3 font-black">تنبيه إداري</h3>
         <p className="text-sm leading-7 text-slate-600">تكلفة البضاعة والأرباح تظهر للأدمن فقط. لا يتم احتساب صافي الربح حتى تسجيل تكاليف الشراء والمصروفات بصورة صحيحة.</p>

@@ -1142,6 +1142,7 @@ export async function openCashSession(_prev: ActionState, formData: FormData): P
     const { error } = await supabase.rpc("open_cash_session", { p_opening_cash: openingCash });
     if (error) return actionFail(dbMessage(error));
     revalidatePath("/cash");
+    revalidatePath("/dashboard");
     return { ...actionOk(), message: "تم فتح الوردية." };
   } catch (e) { return actionError(e); }
 }
@@ -1157,6 +1158,7 @@ export async function closeCashSession(_prev: ActionState, formData: FormData): 
     });
     if (error) return actionFail(dbMessage(error));
     revalidatePath("/cash");
+    revalidatePath("/dashboard");
     return { ...actionOk(), message: "تم إغلاق الوردية." };
   } catch (e) { return actionError(e); }
 }
