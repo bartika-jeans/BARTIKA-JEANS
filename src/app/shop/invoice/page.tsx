@@ -3,7 +3,7 @@ import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { BRAND_LOGO_URL, BRAND_RECEIPT_ADDRESS, BRAND_TRADEMARK } from "@/lib/brand";
+import { BRAND_LOGO_URL, BRAND_TRADEMARK, storeAddress } from "@/lib/brand";
 import { PrintInvoiceButton } from "./print-button";
 import { invoiceTitle } from "@/lib/invoice-title";
 
@@ -76,6 +76,10 @@ export default async function ShopInvoice({
   if (!orderNumber || !key) notFound();
 
   const supabase = await createClient();
+  // The address on paper comes from Settings; the brand address only stands in when the field is
+  // empty, so the customer never gets a blank line where the shop address belongs.
+  const { data: shop } = await supabase.from("store_settings").select("address").eq("id", 1).maybeSingle();
+  const shopAddress = storeAddress(shop?.address);
   const { data, error } = await supabase.rpc("get_public_order_invoice", {
     p_order_number: orderNumber,
     p_key: key,
@@ -124,7 +128,7 @@ export default async function ShopInvoice({
               <Image src={BRAND_LOGO_URL} alt="BARTIKA JEANS" width={64} height={64} className="h-16 w-16 object-contain" unoptimized />
               <div>
                 <p className="text-lg font-black tracking-wider text-emerald-900">{BRAND_TRADEMARK}</p>
-                <p className="text-xs text-slate-500">{BRAND_RECEIPT_ADDRESS}</p>
+                <p className="text-xs text-slate-500">{shopAddress}</p>
               </div>
             </div>
             <div className="text-left">
@@ -238,7 +242,7 @@ export default async function ShopInvoice({
 
           <footer className="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500">
             <p>شكرًا لتعاملكم مع {BRAND_TRADEMARK}.</p>
-            <p className="mt-1">{BRAND_RECEIPT_ADDRESS}</p>
+            <p className="mt-1">{shopAddress}</p>
           </footer>
         </article>
       </div>

@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { PrintButton, ThermalRasterTarget } from "./print-button";
 import { QRCodeSVG } from "qrcode.react";
-import { BRAND_LOGO_URL, BRAND_RECEIPT_ADDRESS, BRAND_TRADEMARK } from "@/lib/brand";
+import { BRAND_LOGO_URL, BRAND_TRADEMARK, storeAddress } from "@/lib/brand";
 import { exchangePolicyText, parseReceiptConfig, publicUrl, STORE_MAP_URL } from "@/lib/receipt-config";
 import { itemCode } from "@/lib/item-code";
 import { invoiceTitle } from "@/lib/invoice-title";
@@ -167,7 +167,7 @@ export default async function InvoiceDetail({
     store_name: storeName,
     store_name_ar: storeNameAr,
     phone: storeSettings?.phone || "",
-    address: storeSettings?.address?.trim() || BRAND_RECEIPT_ADDRESS,
+    address: storeAddress(storeSettings?.address),
     exchange_days: Number(storeSettings?.exchange_days ?? 3),
     receipt_config: cfg as unknown as Record<string, unknown>,
   };
@@ -215,7 +215,7 @@ export default async function InvoiceDetail({
             ) : null}
             {cfg.show_store_address ? (
               <p className="receipt-address mt-1 text-xs text-slate-600">
-                {storeSettings?.address?.trim() || BRAND_RECEIPT_ADDRESS}
+                {storeAddress(storeSettings?.address)}
               </p>
             ) : null}
           </div>

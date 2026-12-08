@@ -3,6 +3,7 @@ import { getSessionContext } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import POSClient from "./pos-client";
 import { parseReceiptConfig } from "@/lib/receipt-config";
+import { storeAddress } from "@/lib/brand";
 
 export default async function POS() {
   const { supabase, user, profile } = await getSessionContext();
@@ -63,7 +64,7 @@ export default async function POS() {
     store_name: storeRow?.store_name || "BARTIKA JEANS",
     store_name_ar: storeRow?.store_name_ar || "بارتيكا جينز",
     phone: storeRow?.phone || "",
-    address: storeRow?.address || "",
+    address: storeAddress(storeRow?.address),
     exchange_days: storeRow?.exchange_days ?? 3,
     receipt_config: parseReceiptConfig(cfgRow?.receipt_config),
   };
