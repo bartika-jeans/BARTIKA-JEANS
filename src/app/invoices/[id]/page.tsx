@@ -176,7 +176,7 @@ export default async function InvoiceDetail({
   const thermalOpts = {
     temporary: false,
     title,
-    seller: sellerRow?.full_name || "",
+    seller: (sellerRow?.full_name || profile?.full_name || "").trim(),
     shipping_amount: Number(sale.shipping_amount || 0),
     status: String(sale.status || ""),
   };

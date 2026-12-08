@@ -75,6 +75,8 @@ type ReceiptStrings = {
   qty: string;
   code: string;
   itemHead: string;
+  variantHead: string;
+  cashCustomer: string;
   amountHead: string;
   typeLabel: string;
   itemDiscount: string;
@@ -107,6 +109,8 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     qty: "Qty:",
     code: "Code",
     itemHead: "Item",
+    variantHead: "Size/Colour",
+    cashCustomer: "Cash customer",
     amountHead: "Amount",
     typeLabel: "Type",
     itemDiscount: "Item discount:",
@@ -136,6 +140,8 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     qty: "الكمية:",
     code: "كود",
     itemHead: "الصنف",
+    variantHead: "المقاس/اللون",
+    cashCustomer: "عميل نقدي",
     amountHead: "السعر",
     typeLabel: "نوع الطلب",
     itemDiscount: "خصم الصنف:",
@@ -202,13 +208,12 @@ export function buildReceiptHtml(
     // The model name and its size/colour sit on separate lines: a name with a parenthesised
     // tail broke into a dangling "(" and a stray "/" when it wrapped on 80mm paper.
     const variantNote = [l.size, l.color].filter(Boolean).map((v) => esc(v)).join(" · ");
-    const label = esc(l.name) + (variantNote ? `<br /><small class="r-variant">${variantNote}</small>` : "");
     const code = String(l.code ?? "").trim();
     const meta =
       (code ? `${esc(T.code)} ${esc(code)} · ` : "") +
       `${T.qty} ${esc(l.qty)} × ${M(l.price)}` +
       (Number(l.discount) > 0 ? ` · ${T.itemDiscount} ${M(Number(l.discount))}` : "");
-    rows += `<tr><td class="r-cell-item"><b>${label}</b><br /><small>${meta}</small></td><td class="r-cell-amt">${M(l.price * l.qty)}</td></tr>`;
+    rows += `<tr><td class="r-cell-item"><b>${esc(l.name)}</b><br /><small>${meta}</small></td><td class="r-cell-var">${variantNote || "—"}</td><td class="r-cell-amt">${M(l.price * l.qty)}</td></tr>`;
   }
   let pays = "";
   for (const pay of receipt.payments || []) {
@@ -232,13 +237,17 @@ export function buildReceiptHtml(
   fields += `<tr><th>${T.invNo}</th><td dir="ltr">${esc(receipt.local_number)}</td></tr>`;
   if (temporary && official) fields += `<tr><th>${T.offNo}</th><td dir="ltr">${esc(official)}</td></tr>`;
   fields += `<tr><th>${T.date}</th><td>${esc(formatDate(receipt.created_at, lang))}</td></tr>`;
-  if (show("show_seller", false) && opts.seller) fields += `<tr><th>${T.cashier}</th><td>${esc(opts.seller)}</td></tr>`;
-  if (show("show_customer", true) && (receipt.customer_name || receipt.customer_phone)) {
-    fields += `<tr><th>${T.customer}</th><td>${esc(receipt.customer_name || "")}${receipt.customer_phone ? ` <span dir="ltr">${esc(receipt.customer_phone)}</span>` : ""}</td></tr>`;
+  if (show("show_seller", true) && opts.seller) fields += `<tr><th>${T.cashier}</th><td>${esc(opts.seller)}</td></tr>`;
+  // A stored "عميل · <handle>" is a placeholder the order flow writes, not a name to hand a customer.
+  const rawCustomer = String(receipt.customer_name || "").trim();
+  const realCustomer = /^عميل\s*·/.test(rawCustomer) ? "" : rawCustomer;
+  const customerDisplay = realCustomer || (rawCustomer || receipt.customer_phone ? T.cashCustomer : "");
+  if (show("show_customer", true) && (customerDisplay || receipt.customer_phone)) {
+    fields += `<tr><th>${T.customer}</th><td>${esc(customerDisplay)}${receipt.customer_phone ? ` <span dir="ltr">${esc(receipt.customer_phone)}</span>` : ""}</td></tr>`;
   }
   if (opts.status === "void") fields += `<tr><th>${T.voidMark}</th><td><b>${T.voidMark}</b></td></tr>`;
   out += `<table class="r-tbl">${fields}</table>`;
-  out += `<table class="r-tbl"><tr><th>${T.itemHead}</th><th>${T.amountHead}</th></tr>${rows}</table>`;
+  out += `<table class="r-tbl"><tr><th>${T.itemHead}</th><th>${T.variantHead}</th><th>${T.amountHead}</th></tr>${rows}</table>`;
   let totRows = `<tr><th>${T.subtotal}</th><td>${M(receipt.subtotal)}</td></tr>`;
   if (show("show_discount", true) && receipt.discount_amount > 0) totRows += `<tr><th>${T.discount}</th><td>${M(receipt.discount_amount)}</td></tr>`;
   if (Number(opts.shipping_amount) > 0) totRows += `<tr><th>${T.delivery}</th><td>${M(Number(opts.shipping_amount))}</td></tr>`;
