@@ -8,7 +8,7 @@ const DMY = /^(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4})$/;
 
 /** Whatever he typed, to the ISO day the queries use. Undefined when it is not a real date. */
 export function parseDayInput(value?: string | null): string | undefined {
-  const s = String(value ?? "").trim();
+  const s = latinDigits(String(value ?? "")).trim();
   if (!s) return undefined;
   if (ISO.test(s)) return Number.isNaN(Date.parse(s)) ? undefined : s;
   const m = s.match(DMY);
@@ -32,4 +32,19 @@ export function formatDayInput(iso?: string | null): string {
   if (!ISO.test(s)) return "";
   const [y, m, d] = s.split("-");
   return `${d}/${m}/${y}`;
+}
+
+/** Arabic-Indic and Persian digits typed or pasted, to 0-9. */
+export function latinDigits(text: string): string {
+  return text.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0));
+}
+
+/** Digits 0-9 to Arabic-Indic, for what the screen renders. */
+export function arabicDigits(text: string): string {
+  return text.replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d)));
+}
+
+/** ISO day as dd/mm/yyyy in Arabic-Indic digits, for reading. */
+export function displayDay(iso?: string | null): string {
+  return arabicDigits(formatDayInput(iso));
 }

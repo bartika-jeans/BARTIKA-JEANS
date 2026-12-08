@@ -3,7 +3,7 @@ import { money } from "@/lib/money";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
-import { formatDayInput, parseDayInput } from "@/lib/date-input";
+import { displayDay, formatDayInput, parseDayInput } from "@/lib/date-input";
 import {
   isSaleFilterActive,
   readSaleFilter,
@@ -199,7 +199,7 @@ export default async function DailyReport({
       ) : null}
       <div id="bartika-z-print" className="panel mx-auto max-w-md p-5">
         <h3 className="mb-1 text-center text-lg font-black">بارتيكا جينز</h3>
-        <p className="muted mb-3 text-center text-sm">إغلاق يوم {day}</p>
+        <p className="muted mb-3 text-center text-sm">إغلاق يوم {displayDay(day)}</p>
         {filterActive ? (
           <p className="muted mb-2 text-center text-xs">
             فلتر: {[filter.category, filter.type, filter.style].filter(Boolean).join(" / ")}
