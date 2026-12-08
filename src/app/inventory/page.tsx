@@ -2,11 +2,17 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 
+const LOW = 2; // same threshold the dashboard counts as low stock
+const n = (v: number) => v.toLocaleString("ar-EG");
+const AR = "٠١٢٣٤٥٦٧٨٩";
+const ar = (t?: string | null) => (t ? t.replace(/[0-9]/g, (d) => AR[Number(d)]) : "—");
+
 type Row = {
   quantity: number;
   reserved_quantity: number;
   variant: { barcode: string | null; size: string | null; color: string | null } | null;
   product: {
+    id: string | null;
     name: string | null;
     sku: string | null;
     category: string | null;
@@ -19,7 +25,7 @@ type Row = {
 export default async function Inventory({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; type?: string; style?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; type?: string; style?: string; state?: string }>;
 }) {
   const { supabase, user, profile } = await requirePermission("inventory.read");
   const params = await searchParams;
@@ -27,10 +33,11 @@ export default async function Inventory({
   const category = (params.category || "").trim();
   const type = (params.type || "").trim();
   const style = (params.style || "").trim();
+  const state = ["out", "low", "ok"].includes(params.state || "") ? (params.state as string) : "";
 
   const { data, error } = await supabase
     .from("inventory")
-    .select("quantity,reserved_quantity,product_variants(barcode,size,color,products(name,sku,category,product_type,style,image_url))")
+    .select("quantity,reserved_quantity,product_variants(barcode,size,color,products(id,name,sku,category,product_type,style,image_url))")
     .order("updated_at", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -59,6 +66,10 @@ export default async function Inventory({
     if (category && row.product?.category !== category) return false;
     if (type && row.product?.product_type !== type) return false;
     if (style && row.product?.style !== style) return false;
+    const free = row.quantity - row.reserved_quantity;
+    if (state === "out" && free > 0) return false;
+    if (state === "low" && !(free > 0 && free <= LOW)) return false;
+    if (state === "ok" && free <= LOW) return false;
     if (!needle) return true;
     const haystack = [
       row.product?.name,
@@ -75,7 +86,10 @@ export default async function Inventory({
     return haystack.includes(needle);
   });
 
-  const hasFilter = Boolean(q || category || type || style);
+  const hasFilter = Boolean(q || category || type || style || state);
+  const freeOf = (r: Row) => Math.max(0, r.quantity - r.reserved_quantity);
+  const outCount = rows.filter((r) => freeOf(r) === 0).length;
+  const lowCount = rows.filter((r) => freeOf(r) > 0 && freeOf(r) <= LOW).length;
   const available = rows.reduce((sum, row) => sum + Math.max(0, row.quantity - row.reserved_quantity), 0);
 
   return (
@@ -83,6 +97,12 @@ export default async function Inventory({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-black">المخزون والجرد</h2>
         <Link href="/inventory/matrix" className="btn btn-gold text-sm">مصفوفة المقاسات والنواقص</Link>
+      </div>
+
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        <div className="panel p-4 text-center"><div className="muted text-xs">المتاح للبيع</div><div className="text-2xl font-black">{n(available)}</div><div className="muted text-xs">قطعة</div></div>
+        <Link href="?state=low" className="panel p-4 text-center"><div className="muted text-xs">قرب يخلص (٢ أو أقل)</div><div className="text-2xl font-black text-amber-700">{n(lowCount)}</div><div className="muted text-xs">صف</div></Link>
+        <Link href="?state=out" className="panel p-4 text-center"><div className="muted text-xs">خلصان</div><div className="text-2xl font-black text-red-700">{n(outCount)}</div><div className="muted text-xs">صف</div></Link>
       </div>
 
       <form method="get" className="panel mb-4 flex flex-wrap items-end gap-3 p-4" role="search">
@@ -123,6 +143,15 @@ export default async function Inventory({
             ))}
           </select>
         </label>
+        <label className="flex min-w-[140px] flex-col gap-1 text-sm">
+          <span className="muted">الحالة</span>
+          <select name="state" defaultValue={state} className="field">
+            <option value="">الكل</option>
+            <option value="out">خلصان</option>
+            <option value="low">قرب يخلص</option>
+            <option value="ok">متوفر</option>
+          </select>
+        </label>
         <button type="submit" className="btn btn-primary">تطبيق</button>
         {hasFilter ? <Link href="/inventory" className="btn border border-slate-200 bg-white text-slate-700">مسح</Link> : null}
       </form>
@@ -152,6 +181,8 @@ export default async function Inventory({
               <th>الرصيد الفعلي</th>
               <th>محجوز لطلبات المتجر</th>
               <th>المتاح للبيع</th>
+              <th>الحالة</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -169,23 +200,29 @@ export default async function Inventory({
                       </>
                     ) : "—"}
                   </td>
-                  <td>{product?.name || "—"}</td>
+                  <td className="font-bold">{ar(product?.name)}</td>
                   <td className="hidden 2xl:table-cell">{product?.category || "—"}</td>
                   <td className="hidden 2xl:table-cell">{product?.product_type || "—"}</td>
                   <td className="hidden 2xl:table-cell">{product?.style || "—"}</td>
                   <td className="hidden 2xl:table-cell">{product?.sku || "—"}</td>
                   <td className="hidden 2xl:table-cell">{variant?.barcode || "—"}</td>
-                  <td>{variant?.size || "—"}</td>
-                  <td>{variant?.color || "—"}</td>
-                  <td>{row.quantity}</td>
-                  <td>{row.reserved_quantity}</td>
-                  <td className="font-bold">{Math.max(0, row.quantity - row.reserved_quantity)}</td>
+                  <td>{ar(variant?.size)}</td>
+                  <td>{ar(variant?.color)}</td>
+                  <td>{n(row.quantity)}</td>
+                  <td>{n(row.reserved_quantity)}</td>
+                  <td className="font-bold">{n(freeOf(row))}</td>
+                  <td>
+                    {freeOf(row) === 0 ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">خلصان</span>
+                      : freeOf(row) <= LOW ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">قرب يخلص</span>
+                      : <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">متوفر</span>}
+                  </td>
+                  <td>{product?.id ? <Link href={`/products/${product.id}`} className="text-sm font-bold text-emerald-800 underline">تعديل</Link> : null}</td>
                 </tr>
               );
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={12} className="py-6 text-center">
+                <td colSpan={14} className="py-6 text-center">
                   مفيش صفوف مطابقة. جرب كلمة تانية أو امسح الفلتر.
                 </td>
               </tr>
