@@ -17,6 +17,7 @@ const bodySchema = z.object({
     reference: z.string().max(120).optional(),
   })).min(1).max(2),
   discount_percent: z.number().finite().min(0).max(100),
+  coupon_code: z.string().trim().max(40).optional(),
   customer_phone: z.string().trim().max(30).optional(),
   customer_name: z.string().trim().max(120).optional(),
   offline_ref: z.string().regex(/^OFF-(?:[A-Z0-9]{1,4}-)?\d+$/).optional(),
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
     p_items: parsed.data.items,
     p_payments: parsed.data.payments,
     p_discount_percent: parsed.data.discount_percent,
+    p_coupon_code: parsed.data.coupon_code || undefined,
     p_customer_phone: parsed.data.customer_phone || undefined,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 409 });

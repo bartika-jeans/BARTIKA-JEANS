@@ -295,10 +295,35 @@ const saleSchema = z.object({
     }),
   ).max(10),
   discount_percent: z.number().finite().min(0).max(100),
+  coupon_code: z.string().trim().max(40).optional(),
   customer_phone: z.string().trim().optional(),
   invoice_number: z.number().int().positive().optional(),
   customer_name: z.string().trim().max(120).optional(),
 });
+
+export type ApplyCouponResult =
+  | { ok: true; code: string; discount: number }
+  | { ok: false; error: string };
+
+/**
+ * Ask the database whether a coupon may be used on an order of this size, and what it takes off.
+ * Read-only: the use is spent when the sale is written, not here.
+ */
+export async function applyCoupon(code: string, subtotal: number): Promise<ApplyCouponResult> {
+  try {
+    const { supabase } = await requireUser();
+    const { data, error } = await supabase.rpc("validate_coupon", {
+      p_code: code,
+      p_subtotal: Math.max(0, Number(subtotal) || 0),
+    });
+    if (error) return { ok: false, error: error.message };
+    const result = data as { ok?: boolean; error?: string; code?: string; discount?: number } | null;
+    if (!result?.ok) return { ok: false, error: result?.error || "الكود غير صالح." };
+    return { ok: true, code: result.code || code.trim().toUpperCase(), discount: Number(result.discount) || 0 };
+  } catch {
+    return { ok: false, error: "تعذر التحقق من الكود." };
+  }
+}
 
 export type CheckoutSaleResult =
   | { ok: true; sale: Record<string, unknown> }
@@ -327,6 +352,8 @@ export async function checkoutSale(input: unknown): Promise<CheckoutSaleResult> 
       p_discount_percent: parsed.data.discount_percent,
       p_customer_phone: parsed.data.customer_phone || undefined,
       p_invoice_number: parsed.data.invoice_number,
+      // The code only; the database decides the amount and spends the use.
+      p_coupon_code: parsed.data.coupon_code || undefined,
     });
 
     if (error) return { ok: false, error: describeSaleError(error.message) };

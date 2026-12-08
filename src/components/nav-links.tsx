@@ -56,6 +56,7 @@ const allGroups: NavGroup[] = [
       { href: "/staff", label: "الموظفون", icon: Users, adminOnly: true },
       { href: "/suppliers", label: "الموردون", icon: Truck, adminOnly: true },
       { href: "/shipping", label: "الشحن والمناطق", icon: MapPinned, adminOnly: true },
+      { href: "/coupons", label: "أكواد الخصم", icon: CreditCard, adminOnly: true },
       { href: "/settings", label: "الإعدادات", icon: Settings, adminOnly: true },
     ],
   },

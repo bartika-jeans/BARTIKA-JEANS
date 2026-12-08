@@ -6,7 +6,7 @@ import { money } from "@/lib/money";
 import { arabicDigits } from "@/lib/date-input";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
-import { checkoutSale, lookupCustomerByPhone } from "@/app/actions";
+import { applyCoupon, checkoutSale, lookupCustomerByPhone } from "@/app/actions";
 import { maxRedeemablePoints, pointsToMoney } from "@/lib/loyalty";
 import { switchCartVariant, variantAlternatives } from "@/lib/pos-variants";
 import {
@@ -76,6 +76,10 @@ export default function POSClient({
     }[]
   >([]);
   const [discount, setDiscount] = useState(0);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMessage, setCouponMessage] = useState("");
+  const [couponPending, setCouponPending] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [secondMethod, setSecondMethod] = useState<PaymentMethod>("instapay");
   const [paid, setPaid] = useState("");
@@ -266,7 +270,10 @@ export default function POSClient({
   );
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const total = Math.round(subtotal * (1 - discount / 100) * 100) / 100;
+  const afterPercent = Math.round(subtotal * (1 - discount / 100) * 100) / 100;
+  // The database answered what the code takes off when it was applied; never more than what is left.
+  const couponDiscount = coupon ? Math.min(coupon.discount, afterPercent) : 0;
+  const total = Math.round((afterPercent - couponDiscount) * 100) / 100;
   // 0 while the shop has not set a point value in settings, which switches spending off.
   const pointValue = Number((store as Record<string, unknown>).loyalty_point_value || 0);
   const pointsUsed = Math.max(0, Math.floor(Number(pointsInput || 0) || 0));
@@ -466,6 +473,7 @@ export default function POSClient({
         ...(pointsMoney > 0 ? [{ method: "loyalty_points" as const, amount: pointsMoney }] : []),
       ],
       discount_percent: discount,
+      coupon_code: coupon?.code,
       customer_phone: customer || undefined,
       customer_name: customerName.trim() || undefined,
     };
@@ -732,6 +740,60 @@ export default function POSClient({
           ))
         )}
 
+        <div className="mt-4 rounded-xl bg-emerald-50/60 p-3">
+          <span className="text-sm font-bold">كود الخصم</span>
+          <div className="mt-1 flex gap-2">
+            <input
+              className="field flex-1"
+              value={couponCode}
+              placeholder="مثال: EID10"
+              disabled={coupon !== null}
+              onChange={(event) => {
+                setCouponCode(event.target.value);
+                setCouponMessage("");
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-gold"
+              disabled={couponPending || coupon !== null || !couponCode.trim() || cart.length === 0}
+              onClick={async () => {
+                setCouponPending(true);
+                const result = await applyCoupon(couponCode, afterPercent);
+                setCouponPending(false);
+                if (!result.ok) {
+                  setCoupon(null);
+                  setCouponMessage(result.error);
+                  return;
+                }
+                if (result.discount <= 0) {
+                  setCoupon(null);
+                  setCouponMessage("الكود مش بيخصم حاجة على الطلب ده.");
+                  return;
+                }
+                setCoupon({ code: result.code, discount: result.discount });
+                setCouponMessage("تم تطبيق الكود: خصم " + money(result.discount));
+              }}
+            >
+              {couponPending ? "جارٍ…" : "تطبيق"}
+            </button>
+            {coupon ? (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setCoupon(null);
+                  setCouponCode("");
+                  setCouponMessage("");
+                }}
+              >
+                إزالة
+              </button>
+            ) : null}
+          </div>
+          {couponMessage ? <p className="mt-1 text-xs text-amber-900">{couponMessage}</p> : null}
+        </div>
+
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label className="text-sm">
             الخصم المسموح حتى {maxDiscount}%
@@ -750,6 +812,9 @@ export default function POSClient({
                     ? Math.min(maxDiscount, Math.max(0, value))
                     : 0,
                 );
+                // The coupon was priced against the old subtotal, so it has to be applied again.
+                setCoupon(null);
+                setCouponMessage("الخصم اتغير، طبّق الكود تاني.");
               }}
             />
           </label>
@@ -902,6 +967,12 @@ export default function POSClient({
             <span>قبل الخصم</span>
             <b>{money(subtotal)}</b>
           </div>
+          {couponDiscount > 0 ? (
+            <div className="flex justify-between text-sm">
+              <span>خصم كود {coupon?.code}</span>
+              <b>{money(couponDiscount)}</b>
+            </div>
+          ) : null}
           <div className="flex justify-between">
             <span>الإجمالي بعد الخصم</span>
             <b className="text-xl text-emerald-950">{money(total)}</b>

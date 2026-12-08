@@ -36,6 +36,9 @@ export type ThermalReceipt = {
   payments: ThermalReceiptPayment[];
   subtotal: number;
   discount_amount: number;
+  /** A coupon's code and what it took off; absent on sales that had none. */
+  coupon_code?: string;
+  coupon_discount?: number;
   total: number;
   paid: number;
   due: number;
@@ -83,6 +86,7 @@ type ReceiptStrings = {
   itemDiscount: string;
   subtotal: string;
   discount: string;
+  coupon: string;
   delivery: string;
   total: string;
   paid: string;
@@ -117,6 +121,7 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     itemDiscount: "Item discount:",
     subtotal: "Subtotal",
     discount: "Discount",
+    coupon: "Coupon",
     delivery: "Delivery",
     total: "TOTAL",
     paid: "Paid",
@@ -148,6 +153,7 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     itemDiscount: "خصم الصنف:",
     subtotal: "الإجمالي قبل الخصم",
     discount: "الخصم",
+    coupon: "خصم الكود",
     delivery: "التوصيل",
     total: "الصافي",
     paid: "المدفوع",
@@ -261,6 +267,7 @@ export function buildReceiptHtml(
   out += `<table class="r-tbl"><tr><th>${T.itemHead}</th><th>${T.variantHead}</th><th>${T.amountHead}</th></tr>${rows}</table>`;
   let totRows = `<tr><th>${T.subtotal}</th><td>${M(receipt.subtotal)}</td></tr>`;
   if (show("show_discount", true) && receipt.discount_amount > 0) totRows += `<tr><th>${T.discount}</th><td>${M(receipt.discount_amount)}</td></tr>`;
+  if (Number(receipt.coupon_discount || 0) > 0) totRows += `<tr><th>${T.coupon} ${esc(receipt.coupon_code || "")}</th><td>${M(Number(receipt.coupon_discount))}</td></tr>`;
   if (Number(opts.shipping_amount) > 0) totRows += `<tr><th>${T.delivery}</th><td>${M(Number(opts.shipping_amount))}</td></tr>`;
   out += `<table class="r-tbl">${totRows}</table>`;
   out += `<div class="r-total-box"><span>${T.total}</span><b>${M(receipt.total)}</b></div>`;

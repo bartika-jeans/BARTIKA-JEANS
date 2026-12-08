@@ -157,6 +157,8 @@ export default async function InvoiceDetail({
     ],
     subtotal: Number(sale.subtotal) || 0,
     discount_amount: Number(sale.discount_amount) || 0,
+    coupon_code: sale.coupon_code ? String(sale.coupon_code) : "",
+    coupon_discount: Number(sale.coupon_discount) || 0,
     total: Number(sale.total) || 0,
     paid: Number(sale.paid) || 0,
     due: Number(sale.due) || 0,
@@ -311,6 +313,12 @@ export default async function InvoiceDetail({
             <p className="flex justify-between">
               <span>الخصم</span>
               <b>{money(Number(sale.discount_amount))}</b>
+            </p>
+          ) : null}
+          {Number(sale.coupon_discount || 0) > 0 ? (
+            <p className="flex justify-between">
+              <span>خصم كود {String(sale.coupon_code || "")}</span>
+              <b>{money(Number(sale.coupon_discount))}</b>
             </p>
           ) : null}
           {Number(sale.shipping_amount || 0) > 0 ? (

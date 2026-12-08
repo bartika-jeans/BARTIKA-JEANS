@@ -3,6 +3,7 @@ export type OfflineSalePayload = {
   items: { variant_id: string; quantity: number }[];
   payments: { method: "cash" | "instapay" | "visa" | "store_credit" | "loyalty_points"; amount: number; reference?: string }[];
   discount_percent: number;
+  coupon_code?: string;
   customer_phone?: string;
   customer_name?: string;
   offline_ref?: string;

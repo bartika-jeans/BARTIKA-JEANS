@@ -500,6 +500,48 @@ export type Database = {
           },
         ]
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          is_active: boolean
+          kind: string
+          max_uses: number | null
+          min_total: number
+          starts_at: string | null
+          used_count: number
+          value: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          is_active?: boolean
+          kind: string
+          max_uses?: number | null
+          min_total?: number
+          starts_at?: string | null
+          used_count?: number
+          value: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          is_active?: boolean
+          kind?: string
+          max_uses?: number | null
+          min_total?: number
+          starts_at?: string | null
+          used_count?: number
+          value?: number
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -1358,6 +1400,8 @@ export type Database = {
       }
       sales: {
         Row: {
+          coupon_code: string | null
+          coupon_discount: number
           cash_session_id: string | null
           created_at: string
           customer_id: string | null
@@ -1376,6 +1420,8 @@ export type Database = {
           total: number
         }
         Insert: {
+          coupon_code?: string | null
+          coupon_discount?: number
           cash_session_id?: string | null
           created_at?: string
           customer_id?: string | null
@@ -1394,6 +1440,8 @@ export type Database = {
           total: number
         }
         Update: {
+          coupon_code?: string | null
+          coupon_discount?: number
           cash_session_id?: string | null
           created_at?: string
           customer_id?: string | null
@@ -2059,6 +2107,14 @@ export type Database = {
       approve_stocktake: { Args: { p_stocktake_id: string }; Returns: Json }
       adjust_stock: {
         Args: { p_variant_id: string; p_delta: number; p_reason?: string }
+        Returns: Json
+      }
+      normalize_coupon_code: {
+        Args: { p_code: string }
+        Returns: string
+      }
+      validate_coupon: {
+        Args: { p_code: string; p_subtotal: number }
         Returns: Json
       }
       cash_session_expected: {
