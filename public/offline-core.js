@@ -162,7 +162,7 @@
   function formatDate(value, lang) {
     var d = new Date(value);
     if (isNaN(d.getTime())) return "";
-    return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
 
   /* Nested QR markup must carry the SVG namespace or it will not render inside the
