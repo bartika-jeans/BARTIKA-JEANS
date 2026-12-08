@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.21 (2026-12-08)
+- Money, dates and digits: one shared formatter, Arabic-Indic digits on screens, the 80mm receipt and the offline till; Excel keeps real numbers. All times are Africa/Cairo, date fields are typed day/month/year.
+- Inventory: stock status, "+ كمية" stock-in on each row (new database function adjust_stock, migration 0090), models with 2 pieces or fewer in total as the low-stock rule.
+- Products: add form in sections, quantity no longer starts at 0, current stock shown on the edit page, archive confirm names the product and its stock.
+- Cashier: invoice stays reachable on phones (bottom bar), sticky invoice with pinned totals on desktop, secondary payment fields folded, in-stock products first with an in-stock-only toggle. The offline till has the same layout.
+- Receipt: the QR caption wraps instead of being cut on 80mm paper (not yet confirmed on a real printed receipt).
+- Device apps rebuilt from this source; the bundled till copies are synced by `npm run build:device`.
+
 ## 1.9.20 (2026-12-07)
 - Reports: filter by section, trouser type and style, on /reports and on the daily close. The invoice totals stay the cash that came in; beside them the screen now shows what the filtered products actually sold, with their cost and profit, and states the difference so a mixed basket is not read as one style's sales (migration 0089).
 - Reports: the unfiltered numbers are unchanged - verified against the previous function on the live database, field by field.
