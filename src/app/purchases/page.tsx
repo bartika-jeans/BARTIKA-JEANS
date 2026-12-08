@@ -83,11 +83,18 @@ export default async function Purchases() {
 
       {isAdmin ? (
         <>
+          <PurchaseInvoiceForm
+            suppliers={supplierOptions}
+            variants={variantOptions}
+          />
+
+          <details className="panel mb-5">
+            <summary className="cursor-pointer p-5 font-black">＋ مورد جديد</summary>
           <ActionForm
             action={addSupplier}
-            className="panel mb-5 grid gap-3 p-5 sm:grid-cols-3"
+            className="grid gap-3 p-5 pt-0 sm:grid-cols-3"
           >
-            <h3 className="font-black sm:col-span-3">إضافة مورد</h3>
+            <h3 className="sr-only">إضافة مورد</h3>
             <input
               className="field"
               name="name"
@@ -104,11 +111,7 @@ export default async function Purchases() {
             />
             <button className="btn btn-primary">حفظ المورد</button>
           </ActionForm>
-
-          <PurchaseInvoiceForm
-            suppliers={supplierOptions}
-            variants={variantOptions}
-          />
+          </details>
         </>
       ) : (
         <p className="panel mb-5 p-4 text-sm text-slate-600">
