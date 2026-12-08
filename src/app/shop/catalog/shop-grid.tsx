@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { money } from "@/lib/money";
 import type { CatalogProduct } from "@/lib/storefront/catalog";
 
 type Sort = "newest" | "cheap" | "expensive";
@@ -134,7 +135,7 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
         </div>
       ) : null}
 
-      <section className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+      <section className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
         {shown.map((product) => (
           <Link key={product.id} href={`/shop/p/${product.sku}`} className="group block">
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
@@ -143,14 +144,18 @@ export function ShopGrid({ catalog }: { catalog: CatalogProduct[] }) {
                   src={product.image}
                   alt={product.name}
                   fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 360px"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className="object-cover transition duration-500 group-hover:scale-[1.03]"
                   unoptimized
                 />
-              ) : null}
+              ) : (
+                <div className="grid h-full w-full place-items-center bg-emerald-950/[.06] text-3xl font-black text-emerald-900/25">
+                  {product.name.slice(0, 1)}
+                </div>
+              )}
             </div>
             <h2 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h2>
-            <p className="mt-1 text-sm font-black text-gold-700">{product.price.toFixed(0)} ج.م</p>
+            <p className="mt-1 text-sm font-black text-gold-700">{money(product.price)}</p>
           </Link>
         ))}
       </section>

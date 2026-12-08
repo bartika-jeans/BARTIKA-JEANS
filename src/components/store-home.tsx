@@ -3,12 +3,14 @@ import Image from "next/image";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { loadCatalog } from "@/lib/storefront/catalog";
 import { StoreHeader } from "@/components/store-header";
+import { money } from "@/lib/money";
 
 export const revalidate = 60;
 
 export async function StoreHome() {
   const catalog = await loadCatalog();
-  const hero = catalog[0];
+  // The hero must always show a photo: the first product that has one.
+  const hero = catalog.find((product) => product.image) ?? catalog[0];
   const featured = catalog.slice(0, 4);
 
   return (
@@ -18,14 +20,14 @@ export async function StoreHome() {
       {hero ? (
         <section className="relative">
           <Link href={`/shop/p/${hero.sku}`} className="block">
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9] lg:aspect-[21/9]">
               {hero.image ? (
                 <Image src={hero.image} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
               ) : null}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pb-6 text-white [text-shadow:0_1px_8px_rgba(0,0,0,.55)]">
                 <p className="text-[10px] font-bold tracking-[.3em] text-gold-300">NEW IN</p>
                 <h1 className="mt-2 text-2xl font-black">{hero.name}</h1>
-                <p className="mt-1 text-sm font-bold text-gold-200">{hero.price.toFixed(0)} ج.م</p>
+                <p className="mt-1 text-sm font-bold text-gold-200">{money(hero.price)}</p>
                 <span className="mt-3 inline-block rounded-xl bg-white px-4 py-2 text-sm font-black text-emerald-950">
                   شوف الموديل
                 </span>
@@ -55,10 +57,14 @@ export async function StoreHome() {
                     className="object-cover transition duration-500 group-hover:scale-[1.03]"
                     unoptimized
                   />
-                ) : null}
+                ) : (
+                  <div className="grid h-full w-full place-items-center bg-emerald-950/[.06] text-3xl font-black text-emerald-900/25">
+                    {product.name.slice(0, 1)}
+                  </div>
+                )}
               </div>
               <h3 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h3>
-              <p className="mt-1 text-sm font-black text-gold-700">{product.price.toFixed(0)} ج.م</p>
+              <p className="mt-1 text-sm font-black text-gold-700">{money(product.price)}</p>
             </Link>
           ))}
         </div>

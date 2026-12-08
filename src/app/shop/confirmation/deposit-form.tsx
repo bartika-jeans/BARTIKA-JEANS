@@ -1,5 +1,7 @@
 "use client";
 
+import { money } from "@/lib/money";
+
 import { useState, useTransition } from "react";
 import { signDepositProofUpload, submitOnlineOrderDeposit } from "@/app/actions";
 import { initialActionState } from "@/lib/action-result";
@@ -29,7 +31,7 @@ export function DepositForm({
       return;
     }
     if (total > 0 && declared > total) {
-      setError(`أقصى مبلغ هو إجمالي الطلب ${total.toFixed(0)} ج.م`);
+      setError(`أقصى مبلغ هو إجمالي الطلب ${money(total)}`);
       return;
     }
     const file = formData.get("deposit_proof");
@@ -119,7 +121,7 @@ export function DepositForm({
           required
         />
         <span className="muted mt-1 block text-[11px] font-normal leading-5">
-          العربون المقترح {deposit.toFixed(0)} ج.م (يمكنك تحويل أي مبلغ حتى {total.toFixed(0)} ج.م).
+          العربون المقترح {money(deposit)} (يمكنك تحويل أي مبلغ حتى {money(total)}).
         </span>
       </label>
       <label className="block text-xs font-bold">

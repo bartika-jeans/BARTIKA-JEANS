@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { colorsOf, loadProduct, loadProductImages, sizesOf } from "@/lib/storefront/catalog";
 import { StoreHeader } from "@/components/store-header";
@@ -30,7 +31,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
         <p className="mt-5 text-xs font-bold tracking-[.2em] text-gold-700">{product.category}</p>
         <h1 className="mt-1 text-2xl font-black text-emerald-950">{product.name}</h1>
         {product.nameEn ? <p className="mt-1 text-sm text-emerald-900/60">{product.nameEn}</p> : null}
-        <p className="mt-3 text-2xl font-black text-emerald-950">{product.price.toFixed(0)} ج.م</p>
+        <p className="mt-3 text-2xl font-black text-emerald-950">{money(product.price)}</p>
         <p className="mt-1 text-sm text-emerald-900/70">
           {colors.length ? `اللون: ${colors.join(" · ")}` : null}
           {sizes.length ? ` · المقاسات: ${sizes.join(" · ")}` : null}

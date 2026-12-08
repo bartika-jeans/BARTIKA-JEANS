@@ -92,7 +92,7 @@ export function CartClient({
                 {line.size ? `مقاس ${line.size}` : ""}
                 {line.color ? ` · ${line.color}` : ""}
               </p>
-              <p className="mt-1 text-sm font-black text-gold-700">{(line.price * line.quantity).toFixed(0)} ج.م</p>
+              <p className="mt-1 text-sm font-black text-gold-700">{money(line.price * line.quantity)}</p>
               <div className="mt-2 flex items-center gap-3">
                 <button
                   type="button"
@@ -197,7 +197,7 @@ export function CartClient({
                 <select className="field mt-1" value={zoneId} onChange={(event) => setZoneId(event.target.value)}>
                   {shippingOptions.map((option) => (
                     <option key={option.shipping_zone_id} value={option.shipping_zone_id}>
-                      {option.shipping_company_name} — {option.shipping_zone_name} ({option.fee.toFixed(0)} ج.م)
+                      {option.shipping_company_name} — {option.shipping_zone_name} ({money(option.fee)})
                     </option>
                   ))}
                 </select>
@@ -227,7 +227,7 @@ export function CartClient({
           {deposit > 0 ? (
             <div className="flex justify-between text-emerald-800">
               <dt>
-                الديبوزيت المطلوب ({depositPercent}% بحد أدنى {depositMinimum.toFixed(0)} ج.م)
+                الديبوزيت المطلوب ({depositPercent}% بحد أدنى {money(depositMinimum)})
               </dt>
               <dd className="font-black">{money(deposit)}</dd>
             </div>
