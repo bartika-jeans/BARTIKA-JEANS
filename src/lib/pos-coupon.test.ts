@@ -89,3 +89,12 @@ describe("the invoice print button", () => {
     expect(button).not.toContain("btn-gold");
   });
 });
+
+describe("the daily Excel", () => {
+  it("keeps the exchange lines beside the netted stock row", () => {
+    const exporter = read("src/lib/daily-export.ts");
+    expect(exporter).toContain('name: "بنود الاستبدال"');
+    expect(exporter).toContain('await read(db, "exchange_items"');
+    expect(exporter).toContain('"القطعة المرتجعة", "البديل", "العدد"');
+  });
+});

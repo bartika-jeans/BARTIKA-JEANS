@@ -123,6 +123,7 @@ async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promi
   const expenses = canExpenses ? await read(db, "expenses", "created_at,category,description,amount,payment_method", p) : [];
   const settlements = await read(db, "exchange_settlements", "created_at,direction,payment_method,amount,reference,exchange_id", p);
   const exchanges = await read(db, "exchanges", "id,created_at,exchange_type,reason,price_difference,status,original_sale_id", p);
+  const exchangeItems = await read(db, "exchange_items", "exchange_id,returned_variant_id,replacement_variant_id,quantity", p);
   const cash = await read(db, "cash_sessions", "opened_at,closed_at,opening_cash,expected_cash,counted_cash,variance,status", p, "opened_at");
   const online = await read(db, "online_orders", "*", p);
 
@@ -132,12 +133,18 @@ async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promi
 
   const vm = await variantMap(
     db,
-    [...moves.map((m) => str(m.variant_id)), ...purchaseItems.map((i) => str(i.variant_id)), ...inventory.map((i) => str(i.variant_id))],
+    [
+      ...moves.map((m) => str(m.variant_id)),
+      ...purchaseItems.map((i) => str(i.variant_id)),
+      ...inventory.map((i) => str(i.variant_id)),
+      ...exchangeItems.flatMap((x) => [str(x.returned_variant_id), str(x.replacement_variant_id)]),
+    ],
   );
   const vname = (id: unknown) => {
     const v = vm.get(str(id));
     return v ? [v.name, v.size, v.color].filter(Boolean).join(" / ") : "";
   };
+  const exchangeOf = new Map(exchanges.map((x) => [str(x.id), x]));
   const supplierName = new Map(suppliers.map((s) => [str(s.id), str(s.name)]));
 
   const live = sales.filter((s) => s.status !== "void");
@@ -228,6 +235,22 @@ async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promi
       name: "الاستبدال والمرتجعات",
       headers: ["الوقت", "النوع", "السبب", "فرق السعر", "الحالة", "فاتورة أصلية"],
       rows: exchanges.map((x): Cell[] => [cairoTime(x.created_at), str(x.exchange_type), str(x.reason), num(x.price_difference), str(x.status), invoiceOf.get(str(x.original_sale_id)) ?? ""]),
+    },
+    {
+      // The stock history shows one netted row per variant; these are the pieces behind it, so the
+      // sheet still says how many actually moved.
+      name: "بنود الاستبدال",
+      headers: ["الوقت", "فاتورة أصلية", "القطعة المرتجعة", "البديل", "العدد"],
+      rows: exchangeItems.map((x): Cell[] => {
+        const head = exchangeOf.get(str(x.exchange_id));
+        return [
+          cairoTime(head?.created_at),
+          head ? invoiceOf.get(str(head.original_sale_id)) ?? "" : "",
+          vname(x.returned_variant_id),
+          x.replacement_variant_id ? vname(x.replacement_variant_id) : "بدون بديل",
+          num(x.quantity),
+        ];
+      }),
     },
     {
       name: "تسويات الاستبدال",
