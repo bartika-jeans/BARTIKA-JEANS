@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmLink } from "@/components/confirm-link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
@@ -204,7 +205,13 @@ export default async function Reports({
           </form>
         </div>
         <nav className="flex flex-wrap gap-2" aria-label="فترة التقرير">
-          <Link className="btn btn-gold" href="/reports/daily">إغلاق اليوم (Z)</Link>
+          <ConfirmLink
+            className="btn border border-slate-200 bg-white text-slate-700"
+            href="/reports/daily"
+            confirm="إغلاق اليوم يقفل وردية اليوم ويطبع ملخص Z. هل تريد المتابعة؟"
+          >
+            إغلاق اليوم (Z)
+          </ConfirmLink>
           {[7, 30, 90].map((period) => (
             <a
               key={period}

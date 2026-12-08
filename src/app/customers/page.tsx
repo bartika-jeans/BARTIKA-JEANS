@@ -63,25 +63,6 @@ export default async function Customers({
         </form>
       </div>
 
-      {isAdmin ? (
-        <ActionForm
-          action={addCustomer}
-          successMessage="تم حفظ ملف العميل"
-          className="panel mb-5 grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3"
-        >
-          <h3 className="font-black sm:col-span-2 xl:col-span-3">إضافة ملف عميل جديد</h3>
-          <input className="field" name="name" placeholder="اسم العميل" required minLength={2} maxLength={160} />
-          <input className="field" name="phone" placeholder="رقم الهاتف" type="tel" dir="ltr" maxLength={30} />
-          <input className="field" name="email" placeholder="البريد الإلكتروني" type="email" dir="ltr" maxLength={160} />
-          <input className="field" name="address" placeholder="العنوان" maxLength={300} />
-          <input className="field" name="notes" placeholder="ملاحظات داخلية" maxLength={1000} />
-          <label className="text-sm font-bold">
-            حد الائتمان (ج.م)
-            <input className="field mt-1" name="credit_limit" type="number" min="0" max="100000000" step="0.01" defaultValue="0" required />
-          </label>
-          <button className="btn btn-primary sm:col-span-2 xl:col-span-3">حفظ ملف العميل</button>
-        </ActionForm>
-      ) : null}
 
       <div className="panel table-wrap p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -123,6 +104,29 @@ export default async function Customers({
           </tbody>
         </table>
       </div>
+
+      {isAdmin ? (
+        <details className="panel mt-5">
+          <summary className="cursor-pointer p-5 font-black">＋ عميل جديد</summary>
+          <ActionForm
+              action={addCustomer}
+              successMessage="تم حفظ ملف العميل"
+              className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3"
+            >
+              <h3 className="font-black sm:col-span-2 xl:col-span-3">إضافة ملف عميل جديد</h3>
+              <input className="field" name="name" placeholder="اسم العميل" required minLength={2} maxLength={160} />
+              <input className="field" name="phone" placeholder="رقم الهاتف" type="tel" dir="ltr" maxLength={30} />
+              <input className="field" name="email" placeholder="البريد الإلكتروني" type="email" dir="ltr" maxLength={160} />
+              <input className="field" name="address" placeholder="العنوان" maxLength={300} />
+              <input className="field" name="notes" placeholder="ملاحظات داخلية" maxLength={1000} />
+              <label className="text-sm font-bold">
+                حد الائتمان (ج.م)
+                <input className="field mt-1" name="credit_limit" type="number" min="0" max="100000000" step="0.01" defaultValue="0" required />
+              </label>
+              <button className="btn btn-primary sm:col-span-2 xl:col-span-3">حفظ ملف العميل</button>
+            </ActionForm>
+        </details>
+      ) : null}
     </Shell>
   );
 }
