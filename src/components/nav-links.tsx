@@ -22,41 +22,43 @@ const allGroups: NavGroup[] = [
     items: [
       { href: "/pos", label: "الكاشير", icon: ShoppingCart },
       { href: "/invoices", label: "الفواتير", icon: Receipt },
-      { href: "/exchanges", label: "الاستبدال", icon: ClipboardCheck },
       { href: "/online-orders", label: "طلبات المتجر", icon: ShoppingBag, adminOnly: true },
-      { href: "/online-payments", label: "مدفوعات أونلاين وإثبات تحويل", icon: CreditCard, adminOnly: true },
-      { href: "/customers", label: "العملاء", icon: Users },
+      { href: "/online-payments", label: "مدفوعات وإثبات تحويل", icon: CreditCard, adminOnly: true },
+      { href: "/exchanges", label: "الاستبدال", icon: ClipboardCheck },
+      { href: "/cash", label: "الخزينة والورديات", icon: Wallet },
     ],
-  },
-  {
-    title: "المتجر",
-    items: [{ href: "/site-preview", label: "رؤية الموقع", icon: Store }],
   },
   {
     title: "المخزون",
     items: [
       { href: "/products", label: "المنتجات", icon: Package, adminOnly: true },
       { href: "/inventory", label: "المخزون والجرد", icon: Warehouse, permission: "inventory.read" },
-      { href: "/stocktake", label: "الجرد", icon: ClipboardCheck, permission: "stocktake.read" },
       { href: "/purchases", label: "المشتريات", icon: Truck, permission: "purchases.read" },
+      { href: "/stocktake", label: "الجرد", icon: ClipboardCheck, permission: "stocktake.read" },
       { href: "/barcodes", label: "الباركود والملصقات", icon: ScanLine, adminOnly: true },
+      { href: "/qr", label: "أكواد QR", icon: QrCode, adminOnly: true },
     ],
   },
   {
-    title: "التشغيل",
-    items: [
-      { href: "/cash", label: "الخزينة والورديات", icon: Wallet },
-      { href: "/reports", label: "التقارير", icon: ChartNoAxesCombined, permission: "reports.read" },
-      { href: "/shipping", label: "شركات الشحن والمناطق", icon: MapPinned, adminOnly: true },
-      { href: "/qr", label: "أكواد QR", icon: QrCode, adminOnly: true },
-    ],
+    title: "العملاء",
+    items: [{ href: "/customers", label: "العملاء والمديونيات", icon: Users }],
+  },
+  {
+    title: "التقارير",
+    items: [{ href: "/reports", label: "التقارير وإغلاق اليوم", icon: ChartNoAxesCombined, permission: "reports.read" }],
   },
   {
     title: "الإدارة",
     items: [
       { href: "/staff", label: "الموظفون", icon: Users, adminOnly: true },
+      { href: "/suppliers", label: "الموردون", icon: Truck, adminOnly: true },
+      { href: "/shipping", label: "الشحن والمناطق", icon: MapPinned, adminOnly: true },
       { href: "/settings", label: "الإعدادات", icon: Settings, adminOnly: true },
     ],
+  },
+  {
+    title: "المتجر",
+    items: [{ href: "/site-preview", label: "رؤية الموقع", icon: Store }],
   },
 ];
 // The device app is the admin only: the storefront entry does not exist there.
@@ -74,7 +76,7 @@ export function NavLinks({ role, permissions = [] }: { role: string; permissions
         return (
           <div key={gi}>
             {group.title ? (
-              <p className="mb-1 hidden px-2.5 text-[10px] font-bold tracking-widest text-emerald-400/80 md:block">
+              <p className="mb-1 hidden px-2.5 text-[11px] font-black tracking-[.18em] text-gold-300/70 md:block">
                 {group.title}
               </p>
             ) : null}
@@ -91,8 +93,8 @@ export function NavLinks({ role, permissions = [] }: { role: string; permissions
                     className={
                       "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] xl:gap-3 xl:px-3 xl:text-sm " +
                       (active
-                        ? "bg-gold-400/15 font-bold text-gold-300 ring-1 ring-inset ring-gold-400/40"
-                        : "text-emerald-50 hover:bg-white/10")
+                        ? "bg-white/15 font-bold text-white shadow-[inset_-3px_0_0_0_#e1ba56]"
+                        : "text-emerald-50/90 hover:bg-white/10")
                     }
                   >
                     <Icon size={18} className="shrink-0" />

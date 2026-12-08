@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { StockIn } from "./stock-in";
+import { reorderSuggestions } from "@/lib/reorder";
 
 const LOW = 2; // same threshold the dashboard counts as low stock
 const n = (v: number) => v.toLocaleString("ar-EG");
@@ -97,6 +98,8 @@ export default async function Inventory({
   }
   const lowProducts = Array.from(perProduct.values()).filter((t) => t > 0 && t <= LOW).length;
   const available = rows.reduce((sum, row) => sum + Math.max(0, row.quantity - row.reserved_quantity), 0);
+  // What to buy next, per size: sold in the last 30 days minus what is on the shelf.
+  const suggestions = isAdmin ? await reorderSuggestions(supabase) : [];
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
@@ -110,6 +113,36 @@ export default async function Inventory({
         <div className="panel p-4 text-center"><div className="muted text-xs">موديلات إجمالي مقاساتها ٢ أو أقل</div><div className="text-2xl font-black text-amber-700">{n(lowProducts)}</div><div className="muted text-xs">موديل</div></div>
         <Link href="?state=out" className="panel p-4 text-center"><div className="muted text-xs">خلصان</div><div className="text-2xl font-black text-red-700">{n(outCount)}</div><div className="muted text-xs">صف</div></Link>
       </div>
+
+      {isAdmin ? (
+        <section className="panel mb-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-black">اقتراح طلب للمورد</h3>
+            <span className="muted text-xs">اللي اتباع في آخر ٣٠ يوم ناقص اللي في المخزون، لكل مقاس</span>
+          </div>
+          {suggestions.length ? (
+            <div className="mt-3 grid gap-2 md:grid-cols-2">
+              {suggestions.slice(0, 12).map((item) => (
+                <div key={item.id} className="rounded-xl border border-[var(--bartika-line)] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-black">{item.name}</span>
+                    <span className="text-sm font-black text-emerald-800">{n(item.total)} قطعة</span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {item.sizes.map((size) => (
+                      <span key={size.size} className="rounded-full bg-emerald-900/10 px-2 py-0.5 text-xs font-bold text-emerald-900">
+                        {size.size}: {n(size.suggest)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted mt-3 text-sm">مفيش حاجة ناقصة: كل مقاس عنده قد اللي بيتباع منه في الشهر.</p>
+          )}
+        </section>
+      ) : null}
 
       <form method="get" className="panel mb-4 flex flex-wrap items-end gap-3 p-4" role="search">
         <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm">
