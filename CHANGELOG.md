@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 (2026-12-09)
+- Coupons end to end: a code on the sale, the discount stored on the sale, the invoice and the 80mm receipt showing the code and the amount taken off, and the coupon's used count moved once per sale (migration 0105, 0106).
+- Invoice totals as one tested function: subtotal, discount, coupon, net, paid and remaining come from a single calculation the screen and the receipt share, so the paper and the screen cannot disagree.
+- The invoice button reads «طباعة الفاتورة» in the same green as the page's other primary actions.
+- Exchanges: a return and its replacement are netted into one movement per piece, and a line knows how many pieces are still outstanding. outstanding = the line's original quantity + every replacement piece taken on it - every piece returned on it; at zero the line is finished and any further return on it is refused (migration 0107).
+- Layaway: the deposit prints as «محصّلة مقدماً» on the invoice and on the 80mm receipt instead of reading like money taken today (0108).
+- Layaway handover prices at the amount agreed when the deposit was taken, not today's catalogue. A price rise between deposit and handover used to charge the new price, and with it the customer's credit check refused the handover outright (0109).
+- Version 2.0.0 across the site, the Windows app and the Android app.
+
 ## 1.9.21 (2026-12-08)
 - Money, dates and digits: one shared formatter, Arabic-Indic digits on screens, the 80mm receipt and the offline till; Excel keeps real numbers. All times are Africa/Cairo, date fields are typed day/month/year.
 - Inventory: stock status, "+ كمية" stock-in on each row (new database function adjust_stock, migration 0090), models with 2 pieces or fewer in total as the low-stock rule.
