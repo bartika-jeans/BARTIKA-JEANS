@@ -564,7 +564,7 @@
     try{
       const saved=await getCatalog();
       if(!saved||!Array.isArray(saved.items)||!saved.items.length){
-        $("catalogMeta").textContent="لا يوجد كتالوج محفوظ. سجّل الدخول في الأعلى واضغط تحديث الكتالوج، أو افتح نقطة البيع العادية مرة واحدة وأنت متصل.";
+        $("catalogMeta").textContent="لا يوجد كتالوج محفوظ. سجّل الدخول في قسم تحديث الكتالوج أسفل الصفحة واضغط تحديث الكتالوج، أو افتح نقطة البيع العادية مرة واحدة وأنت متصل.";
       }else{
         baseCatalog=saved;store=saved.store||{};catalog=saved.items;maxDiscount=Number(saved.maxDiscount||0);
         $("discount").max=String(maxDiscount);
