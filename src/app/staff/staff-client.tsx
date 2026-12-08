@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 type StaffRole = "seller" | "manager";
 
@@ -18,18 +17,19 @@ export function StaffClient() {
     setBusy(true);
     setMessage("");
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.functions.invoke("admin-create-user", {
-        body: {
+      const res = await fetch("/api/admin/staff/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
           email,
           full_name: name,
           password,
           role,
           max_discount_percent: discount,
-        },
+        }),
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error || "تعذر إنشاء الحساب");
 
       setMessage(
         `تم إنشاء حساب ${role === "manager" ? "مدير المحل" : "البائع"} وتفعيله. سلّم كلمة المرور المؤقتة للموظف عبر قناة خاصة، واطلب منه تغييرها من صفحة «تغيير كلمة المرور» بعد أول دخول.`,
