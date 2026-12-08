@@ -46,5 +46,7 @@
   },
   "allowScripts": {
     "esbuild": true
-  }
+  },
+  "author": "Muhammad Alaa",
+  "description": "BARTIKA JEANS — shop management, point of sale and storefront"
 }

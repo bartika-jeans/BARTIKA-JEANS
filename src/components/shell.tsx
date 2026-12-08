@@ -129,6 +129,9 @@ export async function Shell({
           </div>
         </header>
         {children}
+        <footer className="mt-8 border-t border-[var(--bartika-line)] pt-3 text-center text-xs text-slate-500">
+          تطوير: Muhammad Alaa
+        </footer>
       </main>
     </div>
   );

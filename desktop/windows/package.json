@@ -42,7 +42,8 @@
         }
       ],
       "artifactName": "BARTIKA-JEANS-${version}-Windows-Setup.${ext}",
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "publisherName": "Muhammad Alaa"
     },
     "nsis": {
       "oneClick": false,
@@ -55,6 +56,8 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
-    }
-  }
+    },
+    "copyright": "© 2026 Muhammad Alaa"
+  },
+  "author": "Muhammad Alaa"
 }

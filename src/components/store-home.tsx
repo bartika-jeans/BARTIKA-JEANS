@@ -92,6 +92,10 @@ export async function StoreHome() {
           </Link>
         </div>
       </section>
+
+      <p className="mx-auto mt-8 max-w-6xl px-4 pb-6 text-center text-xs text-slate-400">
+        تطوير الموقع: Muhammad Alaa
+      </p>
     </main>
   );
 }
