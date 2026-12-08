@@ -52,3 +52,23 @@ export function mergeInvoicePayments(
 export function sumInvoicePayments(lines: InvoicePaymentLine[]): number {
   return Math.round(lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0) * 100) / 100;
 }
+
+/**
+ * Money taken before the invoice existed. A layaway's deposits are copied into the sale's payment
+ * ledger at handover, so the invoice must print them as «محصّلة مقدماً» rather than as a plain
+ * cash line taken today: the customer paid that money weeks ago.
+ */
+export type LayawayPayment = InvoicePayment & { layaway_id?: string | null };
+
+export function splitLayawayDeposits<T extends LayawayPayment>(payments: T[]): {
+  deposits: T[];
+  depositTotal: number;
+  others: T[];
+} {
+  const deposits = payments.filter((payment) => Boolean(payment.layaway_id));
+  return {
+    deposits,
+    depositTotal: deposits.reduce((total, payment) => total + (Number(payment.amount) || 0), 0),
+    others: payments.filter((payment) => !payment.layaway_id),
+  };
+}

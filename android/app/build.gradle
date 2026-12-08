@@ -1,9 +1,9 @@
 plugins { id "com.android.application" }
 
 // Version comes from the release tag (see .github/workflows/release.yml):
-//   -PappVersionName=1.9.6 -PappVersionCode=10906   (code = major*10000 + minor*100 + patch)
-def appVersionName = (project.findProperty("appVersionName") ?: "1.9.6").toString()
-def appVersionCode = (project.findProperty("appVersionCode") ?: "10906").toString().toInteger()
+//   -PappVersionName=2.0.0 -PappVersionCode=20000   (code = major*10000 + minor*100 + patch)
+def appVersionName = (project.findProperty("appVersionName") ?: "2.0.0").toString()
+def appVersionCode = (project.findProperty("appVersionCode") ?: "20000").toString().toInteger()
 
 android {
     namespace "com.bartika.jeans"

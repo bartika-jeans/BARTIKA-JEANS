@@ -43,3 +43,25 @@ describe("the invoice totals block", () => {
     expect(rows.find((row) => row.key === "shipping")?.amount).toBe(50);
   });
 });
+
+import { splitLayawayDeposits } from "./invoice-payments";
+
+describe("layaway deposits on the invoice", () => {
+  it("separates money taken before the invoice and totals it", () => {
+    const { deposits, depositTotal, others } = splitLayawayDeposits([
+      { method: "cash", amount: 200, layaway_id: "l1" },
+      { method: "cash", amount: 100, layaway_id: "l1" },
+      { method: "cash", amount: 350 },
+    ]);
+    expect(deposits).toHaveLength(2);
+    expect(depositTotal).toBe(300);
+    expect(others).toHaveLength(1);
+    expect(others[0].amount).toBe(350);
+  });
+
+  it("has nothing to separate on an ordinary sale", () => {
+    const { depositTotal, others } = splitLayawayDeposits([{ method: "visa", amount: 500 }]);
+    expect(depositTotal).toBe(0);
+    expect(others).toHaveLength(1);
+  });
+});

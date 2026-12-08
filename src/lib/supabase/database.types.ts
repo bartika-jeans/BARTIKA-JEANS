@@ -985,6 +985,7 @@ export type Database = {
           created_at: string
           id: string
           idempotency_key: string | null
+          layaway_id: string | null
           method: Database["public"]["Enums"]["payment_method"]
           reference: string | null
           sale_id: string
@@ -995,6 +996,7 @@ export type Database = {
           created_at?: string
           id?: string
           idempotency_key?: string | null
+          layaway_id?: string | null
           method: Database["public"]["Enums"]["payment_method"]
           reference?: string | null
           sale_id: string
@@ -1005,6 +1007,7 @@ export type Database = {
           created_at?: string
           id?: string
           idempotency_key?: string | null
+          layaway_id?: string | null
           method?: Database["public"]["Enums"]["payment_method"]
           reference?: string | null
           sale_id?: string

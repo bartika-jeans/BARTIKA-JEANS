@@ -10,7 +10,7 @@ import { BRAND_LOGO_URL, BRAND_TRADEMARK, storeAddress } from "@/lib/brand";
 import { exchangePolicyText, parseReceiptConfig, publicUrl, STORE_MAP_URL } from "@/lib/receipt-config";
 import { itemCode } from "@/lib/item-code";
 import { invoiceTitle } from "@/lib/invoice-title";
-import { mergeInvoicePayments } from "@/lib/invoice-payments";
+import { mergeInvoicePayments, splitLayawayDeposits } from "@/lib/invoice-payments";
 import { paymentMethodLabel } from "@/lib/payment-labels";
 import { buildInvoiceTotals } from "@/lib/invoice-totals";
 
@@ -45,7 +45,7 @@ export default async function InvoiceDetail({
       .eq("sale_id", id),
     supabase
       .from("payments")
-      .select("method,amount,reference")
+      .select("method,amount,reference,layaway_id")
       .eq("sale_id", id),
     supabase
       .from("store_settings")
@@ -118,8 +118,9 @@ export default async function InvoiceDetail({
 
   // Separate, tolerant reads: a missing column/permission must never break the invoice.
   // Fulfilling an order copies its payments into the sale ledger, so print each payment once.
+  const { depositTotal, others: paidNow } = splitLayawayDeposits(payments || []);
   const paymentLines = mergeInvoicePayments(
-    (payments || []).map((payment) => ({
+    paidNow.map((payment) => ({
       method: String(payment.method),
       amount: Number(payment.amount) || 0,
       reference: payment.reference,
@@ -153,6 +154,10 @@ export default async function InvoiceDetail({
       discount: Number(item.discount_amount) || 0,
     })),
     payments: [
+      // A layaway's deposits were taken before this invoice existed; the paper says so.
+      ...(depositTotal > 0
+        ? [{ method: "cash", amount: depositTotal, reference: "محصّلة مقدماً" }]
+        : []),
       ...paymentLines.map((p) => ({ method: p.method, amount: p.amount, reference: p.reference || "" })),
       ...(onlineRefunds || []).map((r) => ({ method: String(r.payment_method), amount: Number(r.amount) || 0, reference: r.reference || "", refund: true })),
     ],
@@ -347,6 +352,11 @@ export default async function InvoiceDetail({
 
         <div className={cfg.show_payment_methods ? "invoice-box mt-5" : "invoice-box mt-5 print:hidden"}>
           <b className="text-sm">وسائل الدفع</b>
+          {depositTotal > 0 ? (
+            <p className="muted text-sm">
+              محصّلة مقدماً — {money(depositTotal)}
+            </p>
+          ) : null}
           {paymentLines.map((payment, index) => (
             <p key={"pay-" + index} className="muted text-sm">
               {paymentMethodLabel(payment.method)}

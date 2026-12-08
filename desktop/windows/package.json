@@ -1,6 +1,6 @@
 {
   "name": "bartika-jeans-windows",
-  "version": "1.9.6",
+  "version": "2.0.0",
   "private": true,
   "description": "BARTIKA JEANS Windows desktop app (Windows 7 compatible, Electron 22)",
   "main": "main.cjs",
@@ -60,7 +60,7 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
     },
-    "copyright": "© 2026 Muhammad Alaa"
+    "copyright": "\u00a9 2026 Muhammad Alaa"
   },
   "author": "Muhammad Alaa"
 }
