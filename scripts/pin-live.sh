@@ -66,7 +66,7 @@ with f as (
     ('exchange: refuses store credit on an invoice with no customer', 'process_sale_exchange', 'الفاتورة الأصلية بدون عميل'),
     ('exchange: refuses a voluntary return after its window', 'process_sale_exchange', 'انتهت مدة الاستبدال الطوعي'),
     ('exchange: refuses another seller''s invoice', 'process_sale_exchange', 'لا يمكنك استبدال فاتورة بائع آخر'),
-    ('exchange: refuses a return quantity above what is left', 'process_sale_exchange', 'كمية المرتجع أكبر من الكمية المتبقية'),
+    ('exchange: refuses a return quantity above what is left', 'process_sale_exchange', 'كمية المرتجع أكبر من القطع المتبقية'),
     ('layaway: refuses a payment above what is left', 'guard_layaway_payment', 'الدفعة أكبر من الباقي'),
     ('layaway: refuses a payment on a closed order', 'guard_layaway_payment', 'الطلب مقفول')
 )
@@ -97,7 +97,7 @@ for row in rows:
     ok = row["fn_present"] and row["guard_present"]
     if not ok:
         bad += 1
-    print(("   HOLD  " if ok else "   FAIL  ") + row["pin"])
+    print(("   OK    " if ok else "   FAIL  ") + row["pin"])
 print(f"   {len(rows) - bad} of {len(rows)} database rule pins hold")
 sys.exit(1 if bad else 0)
 '
@@ -130,7 +130,7 @@ backup=$(run_sql "$BACKUP_SQL") || { echo "pin-live: the database did not answer
 echo "$backup" | python3 -c '
 import json, sys
 row = json.load(sys.stdin)[0]
-print(("   HOLD  " if row["guard_present"] else "   FAIL  ") + row["pin"])
+print(("   OK    " if row["guard_present"] else "   FAIL  ") + row["pin"])
 sys.exit(0 if row["guard_present"] else 1)
 '
 backup_status=$?
