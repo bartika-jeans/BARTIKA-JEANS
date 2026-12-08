@@ -344,6 +344,11 @@ export function ExchangeForm({
               <option value="visa">Visa</option>
               {priceDifference < 0 ? <option value="store_credit">رصيد للعميل عندنا</option> : null}
             </select>
+            {priceDifference < 0 ? (
+              <span className="muted mt-1 block text-xs">
+                الرد رصيدًا يحتاج فاتورة أصلية باسم عميل؛ لو الفاتورة بدون عميل استخدم الكاش أو اربط العميل أولًا.
+              </span>
+            ) : null}
           </label>
           <label className="block text-sm font-bold">
             مرجع التحويل / الفيزا
