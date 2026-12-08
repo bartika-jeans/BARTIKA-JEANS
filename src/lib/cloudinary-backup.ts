@@ -3,7 +3,10 @@ import { gzipSync } from "node:zlib";
 
 // Backups go to a separate folder, type "authenticated" (no public URL), never under the product folder.
 export const BACKUP_FOLDER = "bartika-jeans/backups";
-export const BACKUP_KEEP = 30;
+export const BACKUP_KEEP_DAILY = 30;
+export const BACKUP_KEEP_MONTHLY = 12;
+/** Kept for callers that only speak of one number; the policy below is what runs. */
+export const BACKUP_KEEP = BACKUP_KEEP_DAILY;
 const MAX_RAW_BYTES = 10 * 1024 * 1024; // Cloudinary free plan raw file limit
 
 type Env = { cloudName: string; apiKey: string; apiSecret: string; folderMode: "fixed" | "dynamic" };
@@ -103,7 +106,7 @@ export async function uploadBackup(env: Env, json: string): Promise<BackupResult
     throw new Error("الرابط غير الموقّع لم يُرفض (الحالة " + unsignedStatus + ")، تم حذف الملف حفاظًا على الخصوصية.");
   }
 
-  const { deleted, kept } = await pruneBackups(env, BACKUP_KEEP);
+  const { deleted, kept } = await pruneBackups(env);
   return {
     publicId: out.public_id,
     bytes: gz.length,
@@ -126,8 +129,40 @@ async function deleteIds(env: Env, ids: string[]) {
   if (!res.ok) throw new Error("تعذر حذف نسخ قديمة من Cloudinary: " + res.status);
 }
 
-/** Keep only the newest `keep` files in the backup folder. Only touches raw/authenticated under BACKUP_FOLDER. */
-export async function pruneBackups(env: Env, keep: number): Promise<{ deleted: number; kept: number }> {
+/**
+ * The retention policy, as a pure function so it can be tested without the network.
+ * The newest `keepDaily` files are kept whatever their dates; behind them one file per calendar
+ * month is kept for `keepMonthly` months; everything older is deleted. Only a file that is neither
+ * in the daily window nor the chosen file for one of the monthly windows is returned.
+ */
+export function selectBackupsToPrune<T extends { public_id: string; created_at: string }>(
+  files: T[],
+  options: { keepDaily?: number; keepMonthly?: number } = {},
+): T[] {
+  const keepDaily = options.keepDaily ?? BACKUP_KEEP_DAILY;
+  const keepMonthly = options.keepMonthly ?? BACKUP_KEEP_MONTHLY;
+  const newestFirst = [...files].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const kept = new Set(newestFirst.slice(0, Math.max(0, keepDaily)).map((file) => file.public_id));
+  const months = new Set<string>();
+  for (const file of newestFirst.slice(Math.max(0, keepDaily))) {
+    if (months.size >= keepMonthly) break;
+    const month = file.created_at.slice(0, 7);
+    if (months.has(month)) continue;
+    months.add(month);
+    kept.add(file.public_id);
+  }
+  return newestFirst.filter((file) => !kept.has(file.public_id));
+}
+
+/**
+ * Prune the backup folder with that policy. Only touches raw/authenticated under BACKUP_FOLDER, and
+ * is called only after the new file is confirmed in the bucket, so a failed upload never takes the
+ * old copies with it.
+ */
+export async function pruneBackups(
+  env: Env,
+  keep: { keepDaily?: number; keepMonthly?: number } = {},
+): Promise<{ deleted: number; kept: number }> {
   const items: { public_id: string; created_at: string }[] = [];
   let cursor = "";
   for (let i = 0; i < 10; i++) {
@@ -146,8 +181,7 @@ export async function pruneBackups(env: Env, keep: number): Promise<{ deleted: n
     cursor = page.next_cursor;
   }
   const mine = items.filter((r) => r.public_id.startsWith(BACKUP_FOLDER + "/bartika-backup-"));
-  mine.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const old = mine.slice(keep).map((r) => r.public_id);
+  const old = selectBackupsToPrune(mine, keep).map((r) => r.public_id);
   for (let i = 0; i < old.length; i += 50) await deleteIds(env, old.slice(i, i + 50));
-  return { deleted: old.length, kept: Math.min(keep, mine.length) };
+  return { deleted: old.length, kept: mine.length - old.length };
 }
