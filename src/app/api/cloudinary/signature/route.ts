@@ -4,8 +4,19 @@ import { requireAdmin } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(request: Request) {
   await requireAdmin();
+
+  // The same signature route signs product images and store videos. The body is optional so the
+  // existing image uploader keeps working unchanged; anything that is not explicitly a video is
+  // signed exactly as before.
+  let kind = "image";
+  try {
+    const body = (await request.json()) as { kind?: unknown } | null;
+    if (body && body.kind === "video") kind = "video";
+  } catch {
+    kind = "image";
+  }
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
@@ -28,7 +39,7 @@ export async function POST() {
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "bartika-jeans/products";
+  const folder = kind === "video" ? "bartika-jeans/videos" : "bartika-jeans/products";
   const signedParams: Record<string, string> =
     folderMode === "fixed"
       ? { folder, timestamp: String(timestamp) }
@@ -50,6 +61,7 @@ export async function POST() {
     apiKey,
     timestamp,
     folderMode,
+    resourceType: kind === "video" ? "video" : "image",
     folder: folderMode === "fixed" ? folder : undefined,
     assetFolder: folderMode === "dynamic" ? folder : undefined,
     publicIdPrefix: folderMode === "dynamic" ? `${folder}/` : undefined,
