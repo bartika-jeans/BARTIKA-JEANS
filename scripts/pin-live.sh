@@ -66,7 +66,9 @@ with f as (
     ('exchange: refuses store credit on an invoice with no customer', 'process_sale_exchange', 'الفاتورة الأصلية بدون عميل'),
     ('exchange: refuses a voluntary return after its window', 'process_sale_exchange', 'انتهت مدة الاستبدال الطوعي'),
     ('exchange: refuses another seller''s invoice', 'process_sale_exchange', 'لا يمكنك استبدال فاتورة بائع آخر'),
-    ('exchange: refuses a return quantity above what is left', 'process_sale_exchange', 'كمية المرتجع أكبر من الكمية المتبقية')
+    ('exchange: refuses a return quantity above what is left', 'process_sale_exchange', 'كمية المرتجع أكبر من الكمية المتبقية'),
+    ('layaway: refuses a payment above what is left', 'guard_layaway_payment', 'الدفعة أكبر من الباقي'),
+    ('layaway: refuses a payment on a closed order', 'guard_layaway_payment', 'الطلب مقفول')
 )
 select want.name as pin,
        exists (select 1 from f where f.proname = want.fn) as fn_present,

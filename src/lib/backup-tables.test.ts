@@ -17,6 +17,9 @@ describe("backup table list", () => {
       "loyalty_entries",
       "device_registrations",
       "store_videos",
+      "layaway_orders",
+      "layaway_items",
+      "layaway_payments",
     ]) {
       expect(EXPORT_TABLES as readonly string[]).toContain(t);
     }

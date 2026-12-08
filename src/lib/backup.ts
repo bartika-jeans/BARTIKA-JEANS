@@ -46,6 +46,9 @@ export const EXPORT_TABLES = [
   "device_registrations",
   "seller_catalog",
   "store_videos",
+  "layaway_orders",
+  "layaway_items",
+  "layaway_payments",
 ] as const;
 
 export type Row = Record<string, unknown>;
