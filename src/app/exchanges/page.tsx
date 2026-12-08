@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { getSessionContext, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -233,7 +234,7 @@ export default async function Exchanges({
               <b>{money(Number(sale.paid))}</b>
             </div>
             <p className="muted text-xs sm:col-span-3">
-              تاريخ البيع: {new Date(sale.created_at).toLocaleString("ar-EG")}
+              تاريخ البيع: {cairoDateTime(sale.created_at)}
             </p>
           </section>
           <ExchangeForm
@@ -264,7 +265,7 @@ export default async function Exchanges({
               <tr key={exchange.id}>
                 <td>{exchange.id.slice(0, 8)}</td>
                 <td>#{numberBySale.get(exchange.original_sale_id) || "—"}</td>
-                <td>{new Date(exchange.created_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(exchange.created_at)}</td>
                 <td>{exchange.reason}</td>
                 <td>
                   {exchange.exchange_type === "defect"

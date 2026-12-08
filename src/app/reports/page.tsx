@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { ConfirmLink } from "@/components/confirm-link";
 import { requirePermission } from "@/lib/auth";
@@ -330,7 +331,7 @@ export default async function Reports({
             {(sales || []).map((sale) => (
               <tr key={sale.id}>
                 <td>{sale.invoice_number}</td>
-                <td>{new Date(sale.created_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(sale.created_at)}</td>
                 <td>{money(Number(sale.discount_amount))}</td>
                 <td>{money(Number(sale.total))}</td>
                 <td>{money(Number(sale.paid))}</td>

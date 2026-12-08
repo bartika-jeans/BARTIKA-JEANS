@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -232,7 +233,7 @@ export default async function InvoiceDetail({
             رقم الفاتورة: <b>{sale.invoice_number}</b>
           </p>
           <p>
-            التاريخ: <b>{new Date(sale.created_at).toLocaleString("ar-EG")}</b>
+            التاريخ: <b>{cairoDateTime(sale.created_at)}</b>
           </p>
           <p>
             الحالة: <b>{sale.status === "void" ? "ملغاة" : "معتمدة"}</b>

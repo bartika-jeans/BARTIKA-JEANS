@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDate } from "@/lib/cairo-time";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { addCustomer } from "@/app/actions";
@@ -87,7 +88,7 @@ export default async function Customers({
                 <td dir="ltr">{customer.phone || "—"}</td>
                 <td>{customer.email || "—"}</td>
                 <td>{customer.address || "—"}</td>
-                <td>{new Date(customer.created_at).toLocaleDateString("ar-EG")}</td>
+                <td>{cairoDate(customer.created_at)}</td>
                 <td>
                   <Link
                     className="font-bold text-emerald-800 underline"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
@@ -522,7 +523,7 @@ export default function POSClient({
             <ul className="mt-3 space-y-1 text-xs">
               {offlineRecords.slice(0,5).map((record) => (
                 <li key={record.idempotency_key}>
-                  {new Date(record.created_at).toLocaleString("ar-EG")} ·
+                  {cairoDateTime(record.created_at)} ·
                   {record.status === "needs_review" ? " تحتاج مراجعة" : " بانتظار المزامنة"}
                   {record.error ? " · " + record.error : ""}
                 </li>
@@ -581,7 +582,7 @@ export default function POSClient({
                 <li key={held.id} className="flex items-center justify-between gap-2 text-sm">
                   <span>
                     {held.label} · {held.lines.reduce((sum, line) => sum + line.qty, 0)} قطعة ·{" "}
-                    {new Date(held.at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
+                    {cairoTime(held.at)}
                   </span>
                   <span className="flex gap-2">
                     <button type="button" className="btn btn-gold text-xs" onClick={() => resumeCart(held)}>استرجاع</button>

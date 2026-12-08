@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { startStocktake } from "@/app/actions";
@@ -48,7 +49,7 @@ export default async function Stocktake() {
                     {session.id.slice(0, 8)}
                   </Link>
                 </td>
-                <td>{new Date(session.created_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(session.created_at)}</td>
                 <td>{session.status}</td>
                 <td>{session.notes || "—"}</td>
               </tr>

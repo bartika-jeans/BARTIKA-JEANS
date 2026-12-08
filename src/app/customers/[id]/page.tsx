@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
@@ -103,7 +104,7 @@ export default async function CustomerDetail({
         </div>
         <div>
           <p className="muted text-xs">تاريخ إنشاء الملف</p>
-          <b>{new Date(customer.created_at).toLocaleDateString("ar-EG")}</b>
+          <b>{cairoDate(customer.created_at)}</b>
         </div>
         {isAdmin && customer.notes ? (
           <div className="sm:col-span-2">
@@ -183,7 +184,7 @@ export default async function CustomerDetail({
                     #{sale.invoice_number}
                   </Link>
                 </td>
-                <td>{new Date(sale.created_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(sale.created_at)}</td>
                 <td>{money(Number(sale.total))}</td>
                 <td>{money(Number(sale.paid))}</td>
                 <td className={Number(sale.due) > 0 ? "font-bold text-amber-800" : ""}>
@@ -230,7 +231,7 @@ export default async function CustomerDetail({
           <tbody>
             {(exchangesRes.data || []).map((x) => (
               <tr key={x.id}>
-                <td>{new Date(x.created_at).toLocaleDateString("ar-EG")}</td>
+                <td>{cairoDate(x.created_at)}</td>
                 <td>
                   <Link className="font-bold text-emerald-800 underline" href={"/invoices/" + x.original_sale_id}>
                     #{invoiceNo.get(x.original_sale_id)}

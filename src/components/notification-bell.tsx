@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cairoDateTime } from "@/lib/cairo-time";
 import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 
@@ -170,7 +171,7 @@ export function NotificationBell() {
                     <span className="block text-xs font-bold">{item.title}</span>
                     <span className="muted block text-[11px]">{item.body}</span>
                     <span className="muted block text-[10px]">
-                      {new Date(item.at).toLocaleString("ar-EG")}
+                      {cairoDateTime(item.at)}
                     </span>
                   </Link>
                 </li>

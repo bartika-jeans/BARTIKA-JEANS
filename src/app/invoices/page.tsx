@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -87,7 +88,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
                     </Link>
                   </td>
                   <td>{c ? `${c.name} ${c.phone ? "· " + c.phone : ""}` : "—"}</td>
-                  <td>{new Date(invoice.created_at).toLocaleString("ar-EG")}</td>
+                  <td>{cairoDateTime(invoice.created_at)}</td>
                   <td>{money(Number(invoice.total))}</td>
                   <td>{money(Number(invoice.paid))}</td>
                   <td>{money(Number(invoice.due))}</td>

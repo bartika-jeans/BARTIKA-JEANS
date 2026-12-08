@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -131,7 +132,7 @@ export default async function ShopInvoice({
                 {invoice ? `${title} رقم ${invoice.number}` : `طلب رقم ${order.order_number}`}
               </p>
               <p className="text-xs text-slate-500">
-                {new Date(invoice ? invoice.issued_at : order.created_at).toLocaleString("ar-EG")}
+                {cairoDateTime(invoice ? invoice.issued_at : order.created_at)}
               </p>
               <p className="mt-1 text-xs text-slate-500">{statusLabel(order.status)}</p>
             </div>
@@ -220,7 +221,7 @@ export default async function ShopInvoice({
                 {order.payments.map((payment, index) => (
                   <li key={index} className="flex justify-between border-b border-dashed border-slate-200 py-1">
                     <span>
-                      {methodLabel(payment.method)} · {new Date(payment.at).toLocaleDateString("ar-EG")}
+                      {methodLabel(payment.method)} · {cairoDate(payment.at)}
                     </span>
                     <b>{money(Number(payment.amount))}</b>
                   </li>

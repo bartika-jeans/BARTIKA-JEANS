@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDate, cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -61,7 +62,7 @@ export default async function SupplierStatement({
 
   const tills = (openSessions || []).map((session) => ({
     id: session.id,
-    label: `بائع ${session.seller_id.slice(0, 8)} · ${new Date(session.opened_at).toLocaleTimeString("ar-EG")}`,
+    label: `بائع ${session.seller_id.slice(0, 8)} · ${cairoTime(session.opened_at)}`,
   }));
 
 
@@ -115,7 +116,7 @@ export default async function SupplierStatement({
             {invoiceRows.map((invoice) => (
               <tr key={invoice.id}>
                 <td>{invoice.invoice_reference || invoice.id.slice(0, 8)}</td>
-                <td>{new Date(invoice.created_at).toLocaleDateString("ar-EG")}</td>
+                <td>{cairoDate(invoice.created_at)}</td>
                 <td>{money(Number(invoice.subtotal))}</td>
                 <td>{money(Number(invoice.paid))}</td>
                 <td>{money(Number(invoice.due))}</td>
@@ -156,7 +157,7 @@ export default async function SupplierStatement({
           <tbody>
             {paymentRows.map((payment) => (
               <tr key={payment.id}>
-                <td>{new Date(payment.created_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(payment.created_at)}</td>
                 <td>{payment.purchase_invoice_id.slice(0, 8)}</td>
                 <td>{money(Number(payment.amount))}</td>
                 <td>{payment.payment_method}</td>

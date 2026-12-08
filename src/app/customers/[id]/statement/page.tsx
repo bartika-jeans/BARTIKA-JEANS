@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDate } from "@/lib/cairo-time";
 import { moneyNum } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
@@ -72,7 +73,7 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
             <tbody>
               {entries.map((e, i) => (
                 <tr key={i}>
-                  <td>{new Date(e.date).toLocaleDateString("ar-EG")}</td>
+                  <td>{cairoDate(e.date)}</td>
                   <td>{e.label}</td>
                   <td>{e.debit ? moneyNum(e.debit) : ""}</td>
                   <td>{e.credit ? moneyNum(e.credit) : ""}</td>

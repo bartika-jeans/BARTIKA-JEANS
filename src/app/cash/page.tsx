@@ -1,4 +1,5 @@
 import { hasPermission, requireUser } from "@/lib/auth";
+import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { Shell } from "@/components/shell";
 import { openCashSession, closeCashSession, addExpense } from "@/app/actions";
@@ -69,7 +70,7 @@ export default async function Cash() {
           <tbody>
             {(sessions || []).map((session) => (
               <tr key={session.id}>
-                <td>{new Date(session.opened_at).toLocaleString("ar-EG")}</td>
+                <td>{cairoDateTime(session.opened_at)}</td>
                 <td>{money(Number(session.opening_cash))}</td>
                 <td>{money(session.expected_cash === null ? "—" : Number(session.expected_cash))}</td>
                 <td>{money(session.counted_cash === null ? "—" : Number(session.counted_cash))}</td>
@@ -148,7 +149,7 @@ export default async function Cash() {
             <tbody>
               {(expenses || []).map((expense) => (
                 <tr key={expense.id}>
-                  <td>{new Date(expense.created_at).toLocaleDateString("ar-EG")}</td>
+                  <td>{cairoDate(expense.created_at)}</td>
                   <td>{expense.category}</td>
                   <td>{expense.description}</td>
                   <td>{money(Number(expense.amount))}</td>

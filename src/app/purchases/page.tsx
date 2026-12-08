@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { cairoDate, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
@@ -70,7 +71,7 @@ export default async function Purchases() {
 
   const tillOptions = (openSessions || []).map((session) => ({
     id: session.id,
-    label: `بائع ${session.seller_id.slice(0, 8)} · ${new Date(session.opened_at).toLocaleTimeString("ar-EG")}`,
+    label: `بائع ${session.seller_id.slice(0, 8)} · ${cairoTime(session.opened_at)}`,
   }));
 
   return (
@@ -151,7 +152,7 @@ export default async function Purchases() {
                     </Link>
                   </td>
                   <td>{invoice.invoice_reference || invoice.id.slice(0, 8)}</td>
-                  <td>{new Date(invoice.created_at).toLocaleDateString("ar-EG")}</td>
+                  <td>{cairoDate(invoice.created_at)}</td>
                   <td>{money(Number(invoice.subtotal))}</td>
                   <td>{money(Number(invoice.paid))}</td>
                   <td className={Number(invoice.due) > 0 ? "font-bold text-amber-800" : ""}>

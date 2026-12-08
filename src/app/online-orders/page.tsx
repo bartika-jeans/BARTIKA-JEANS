@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { IdempotencyKeyField } from "@/components/idempotency-key";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export default async function OnlineOrders() {
 
   const tills = (openSessions || []).map((session) => ({
     id: session.id,
-    label: `بائع ${session.seller_id.slice(0, 8)} · ${new Date(session.opened_at).toLocaleTimeString("ar-EG")}`,
+    label: `بائع ${session.seller_id.slice(0, 8)} · ${cairoTime(session.opened_at)}`,
   }));
   const methodName = (method: string) =>
     method === "cash" ? "كاش" : method === "instapay" ? "InstaPay" : "Visa";
@@ -116,10 +117,10 @@ export default async function OnlineOrders() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-black">طلب #{order.order_number}</h3>
-                  <p className="muted mt-1 text-xs">{new Date(order.created_at).toLocaleString("ar-EG")}</p>
+                  <p className="muted mt-1 text-xs">{cairoDateTime(order.created_at)}</p>
                   {(order.status === "pending" || order.status === "confirmed") && Number(order.paid) <= 0.009 ? (
                     <p className="mt-1 text-xs text-amber-800">
-                      انتهاء الحجز: {new Date(order.expires_at).toLocaleString("ar-EG")}
+                      انتهاء الحجز: {cairoDateTime(order.expires_at)}
                     </p>
                   ) : null}
                 </div>
@@ -205,8 +206,8 @@ export default async function OnlineOrders() {
                       <span className="mt-1 block">المبلغ المعلن من العميل: <b>{money(Number(extra.deposit_declared))}</b></span>
                     ) : null}
                     {extra.deposit_reference ? <>مرجع التحويل: <b dir="ltr">{extra.deposit_reference}</b></> : "لم يُدخل العميل مرجع تحويل بعد."}
-                    {extra.deposit_submitted_at ? " · أُرسل في " + new Date(extra.deposit_submitted_at).toLocaleString("ar-EG") : ""}
-                    {extra.deposit_confirmed_at ? " · أُكد في " + new Date(extra.deposit_confirmed_at).toLocaleString("ar-EG") : ""}
+                    {extra.deposit_submitted_at ? " · أُرسل في " + cairoDateTime(extra.deposit_submitted_at) : ""}
+                    {extra.deposit_confirmed_at ? " · أُكد في " + cairoDateTime(extra.deposit_confirmed_at) : ""}
                   </div>
                   {extra.deposit_proof_url ? (
                     depositProof ? (
@@ -259,7 +260,7 @@ export default async function OnlineOrders() {
                   <h4 className="mb-2 text-sm font-black">سجل التحصيل</h4>
                   {orderPayments.map((payment) => (
                     <div key={payment.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-xs last:border-0">
-                      <span>{methodName(payment.payment_method)} · {payment.reference || "بدون مرجع"} · {new Date(payment.created_at).toLocaleString("ar-EG")}</span>
+                      <span>{methodName(payment.payment_method)} · {payment.reference || "بدون مرجع"} · {cairoDateTime(payment.created_at)}</span>
                       <b>{money(Number(payment.amount))}</b>
                     </div>
                   ))}
@@ -270,7 +271,7 @@ export default async function OnlineOrders() {
                   <h4 className="mb-2 text-sm font-black text-red-800">سجل رد المبالغ</h4>
                   {orderRefunds.map((refund) => (
                     <div key={refund.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-xs last:border-0">
-                      <span>{methodName(refund.payment_method)} · {refund.reference || "بدون مرجع"} · {new Date(refund.created_at).toLocaleString("ar-EG")}</span>
+                      <span>{methodName(refund.payment_method)} · {refund.reference || "بدون مرجع"} · {cairoDateTime(refund.created_at)}</span>
                       <b className="text-red-800">− {money(Number(refund.amount))}</b>
                     </div>
                   ))}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -196,7 +197,7 @@ export default async function OnlinePayments() {
                       طلب #{order.order_number} · <span className="text-emerald-800">{order.customer_name}</span>
                     </h3>
                     <p className="muted mt-1 text-xs" dir="ltr">
-                      {order.customer_phone} · {new Date(order.created_at).toLocaleString("ar-EG")}
+                      {order.customer_phone} · {cairoDateTime(order.created_at)}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -307,7 +308,7 @@ export default async function OnlinePayments() {
                       </p>
                     ) : null}
                     {order.deposit_confirmed_at ? (
-                      <p className="muted mt-1 text-xs">تأكيد الاستلام: {new Date(order.deposit_confirmed_at).toLocaleString("ar-EG")}</p>
+                      <p className="muted mt-1 text-xs">تأكيد الاستلام: {cairoDateTime(order.deposit_confirmed_at)}</p>
                     ) : null}
                     {proof ? (
                       <a href={proof} target="_blank" rel="noreferrer" className="mt-3 block">
