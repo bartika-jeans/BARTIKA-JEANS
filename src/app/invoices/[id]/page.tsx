@@ -166,7 +166,7 @@ export default async function InvoiceDetail({
     store_name: storeName,
     store_name_ar: storeNameAr,
     phone: storeSettings?.phone || "",
-    address: storeSettings?.address || "",
+    address: storeSettings?.address?.trim() || BRAND_RECEIPT_ADDRESS,
     exchange_days: Number(storeSettings?.exchange_days ?? 3),
     receipt_config: cfg as unknown as Record<string, unknown>,
   };
