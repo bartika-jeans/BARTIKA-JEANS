@@ -86,7 +86,7 @@ export async function addLayaway(_prev: ActionState, formData: FormData): Promis
   const { data, error } = await supabase.rpc("create_layaway", {
     p_customer_id: customerId,
     p_due_date: dueDate,
-    p_notes: String(formData.get("notes") || "").trim() || null,
+    p_notes: String(formData.get("notes") || "").trim() || undefined,
     p_items: rows.map((row) => ({ variant_id: byBarcode.get(row.barcode)!, quantity: row.quantity })),
     p_deposit: toNumber(formData.get("deposit")),
   });
@@ -129,7 +129,7 @@ export async function addLayawayPayment(_prev: ActionState, formData: FormData):
     p_layaway_id: layawayId,
     p_amount: amount,
     p_method: method as (typeof METHODS)[number],
-    p_reference: String(formData.get("reference") || "").trim() || null,
+    p_reference: String(formData.get("reference") || "").trim() || undefined,
   });
   if (error) return actionFail(dbMessage(error));
 
@@ -168,7 +168,7 @@ export async function cancelLayaway(_prev: ActionState, formData: FormData): Pro
 
   const { error } = await supabase.rpc("cancel_layaway", {
     p_layaway_id: layawayId,
-    p_reason: String(formData.get("reason") || "").trim() || null,
+    p_reason: String(formData.get("reason") || "").trim() || undefined,
   });
   if (error) return actionFail(dbMessage(error));
 
