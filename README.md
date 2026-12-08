@@ -79,7 +79,9 @@
 
 ## Cloudinary
 
-- الحساب المتصل: `jv37gpv6`.
+- الحساب المتصل للإنتاج: `vqohgnxn` — وهو الحساب الذي يرفع إليه النسخ الاحتياطي الليلي (مثبت من ملفات 2026-12-04 إلى 2026-12-08).
+- أصول المتجر المنقولة في 2026-12-04 (صور المنتجات والشعار) موجودة في الحساب الأقدم `jv37gpv6` وروابطها المطلقة في قاعدة البيانات تشير إليه.
+- أي رابط موقّع أو استعلام على Cloudinary لازم يُبنى من قيمة `CLOUDINARY_CLOUD_NAME` في بيئة الإنتاج نفسها، مش من هذا الملف: اسم حساب مختلف يعطي 404 «Resource not found» أو 401 «cloud_name mismatch» ويوهم إن الملف ضايع.
 - الشعار الرسمي مرفوع في جذر الحساب تحت Public ID `bartika-brand-logo-2026`: https://res.cloudinary.com/jv37gpv6/image/upload/v1796389081/bartika-brand-logo-2026.webp.
 - تم ربط `public.store_settings.logo_url` بالشعار الجديد، وتوحيد صور الدخول واللوحة وبيانات PWA على الأصل نفسه.
 - تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` كقيم مشفرة في Production وPreview، مع `CLOUDINARY_FOLDER_MODE=fixed` (القيمة الفعلية في المشروع؛ الكود يقبل `fixed` أو `dynamic`).

@@ -47,13 +47,13 @@
 - الدومين الأساسي مربوط بآخر Production.
 - Production build وGitHub Actions نجحا على آخر Commit.
 - متغيرات Supabase العامة ومفاتيح الخادم موجودة في Production.
-- تمت إضافة `CLOUDINARY_CLOUD_NAME=jv37gpv6` إلى Production وPreview وDevelopment.
+- قيمة `CLOUDINARY_CLOUD_NAME` في الإنتاج هي `vqohgnxn`، وهي التي يرفع إليها النسخ الاحتياطي الليلي: عشرة ملفات متتالية من 2026-12-04 إلى 2026-12-08 في `bartika-jeans/backups`. (الاسم `jv37gpv6` كان مكتوبًا هنا وهو اسم الحساب الذي نُقلت إليه أصول المتجر في 2026-12-04، وليس حساب الإنتاج الحالي.)
 - تم تأكيد وجود `CLOUDINARY_API_KEY` و`CLOUDINARY_API_SECRET` و`CLOUDINARY_FOLDER_MODE=fixed` في Production وPreview (القيمة الفعلية المسجلة في المشروع).
 - لا توجد Runtime errors في آخر نافذة فحص 30 دقيقة. أخطاء `x-action-redirect` التي ظهرت سابقًا كانت على Deployment قديم قبل إصلاح ترميز رسالة الخطأ العربية.
 
 ### Cloudinary
 
-- الحساب المتصل حاليًا: `jv37gpv6` على خطة Free (نُقلت إليه أصول BARTIKA من الحساب القديم `lnsnp6km` مع الحفاظ على نفس Public IDs، وحُدّثت روابط `public.products` و`public.product_images` و`store_settings.logo_url`).
+- الحساب الذي يحمل أصول المتجر المنقولة في 2026-12-04: `jv37gpv6` على خطة Free (نُقلت إليه أصول BARTIKA من الحساب القديم `lnsnp6km` مع الحفاظ على نفس Public IDs، وحُدّثت روابط `public.products` و`public.product_images` و`store_settings.logo_url`).
 - مجلدات BARTIKA: `bartika-jeans/products`, `bartika-jeans/inventory`, `bartika-jeans/general`.
 - الصورة التي أرسلها المالك موجودة في الحساب تحت Public ID `1000062284` في الجذر؛ لم تُعيّن كصورة منتج أو شعار.
 - كود توقيع الرفع في `src/app/api/cloudinary/signature/route.ts` يشترط Admin وأسرار الحساب وFolder Mode.
