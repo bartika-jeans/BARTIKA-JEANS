@@ -80,6 +80,14 @@ export default async function CustomerDetail({
   ]);
   const storeCredit = Number(creditAccount?.balance || 0);
 
+  const [{ data: loyalty }, { data: loyaltySettings }] = await Promise.all([
+    supabase.from("customer_loyalty").select("points").eq("customer_id", id).maybeSingle(),
+    supabase.from("store_settings").select("loyalty_points_per_100,loyalty_point_value").eq("id", 1).maybeSingle(),
+  ]);
+  const loyaltyPoints = Number(loyalty?.points || 0);
+  const loyaltyRate = Number(loyaltySettings?.loyalty_points_per_100 || 0);
+  const loyaltyValue = Number(loyaltySettings?.loyalty_point_value || 0);
+
   const rows = sales || [];
   const totalSales = rows.reduce((sum, sale) => sum + Number(sale.total), 0);
   const totalPaid = rows.reduce((sum, sale) => sum + Number(sale.paid), 0);
@@ -143,6 +151,25 @@ export default async function CustomerDetail({
         ) : (
           <p className="muted mt-3 text-sm">مفيش حركات رصيد لهذا العميل.</p>
         )}
+      </section>
+
+      <section className="panel mt-5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-black">نقاط الولاء</h3>
+            {loyaltyRate === 0 ? (
+              <p className="muted mt-1 text-sm">
+                برنامج النقاط متوقف حاليًا: مفيش نقاط بتتضاف لحد ما تحدد المعدل وقيمة النقطة من الإعدادات.
+              </p>
+            ) : (
+              <p className="muted mt-1 text-sm">
+                كل ١٠٠ ج.م مدفوعة = {arabicDigits(String(loyaltyRate))} نقطة، وقيمة النقطة عند الاستخدام{" "}
+                {money(loyaltyValue)}.
+              </p>
+            )}
+          </div>
+          <b className="text-xl text-emerald-950">{arabicDigits(String(loyaltyPoints))} نقطة</b>
+        </div>
       </section>
 
       <section className="panel grid gap-3 p-5 sm:grid-cols-2">

@@ -14,6 +14,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      loyalty_entries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          kind: string
+          note: string | null
+          points: number
+          sale_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          points: number
+          sale_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          points?: number
+          sale_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_entries_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_credit_entries: {
         Row: {
           amount: number
@@ -1728,6 +1777,23 @@ export type Database = {
       }
     }
     Views: {
+      customer_loyalty: {
+        Row: {
+          customer_id: string | null
+          last_movement_at: string | null
+          points: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_store_credit: {
         Row: {
           balance: number | null
