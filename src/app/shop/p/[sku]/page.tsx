@@ -45,7 +45,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             href={whatsapp}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-white px-4 py-3 text-sm font-black text-emerald-900"
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-white px-4 py-3.5 text-base font-black text-emerald-900"
           >
             اطلب على واتساب
           </a>

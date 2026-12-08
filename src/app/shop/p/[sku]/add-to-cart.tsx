@@ -93,7 +93,7 @@ export function AddToCart({
               setSelected(variant?.id || "");
               setMessage("");
             }}
-            className={`min-w-14 rounded-xl border px-3 py-2 text-sm font-bold ${
+            className={`min-h-11 min-w-14 rounded-xl border px-4 py-2.5 text-base font-bold ${
               variant && selected === variant.id
                 ? "border-emerald-900 bg-emerald-900 text-white"
                 : "border-emerald-950/15 text-emerald-950"
@@ -106,7 +106,7 @@ export function AddToCart({
       <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-900">
         فريقنا بيتواصل معاك لتأكيد المقاس والتوفر قبل التسليم.
       </p>
-      <button type="button" onClick={add} className="mt-4 w-full rounded-xl bg-emerald-900 py-3 text-sm font-black text-white">
+      <button type="button" onClick={add} className="mt-4 min-h-12 w-full rounded-xl bg-emerald-900 py-3.5 text-base font-black text-white">
         أضف للسلة
       </button>
       {message ? (

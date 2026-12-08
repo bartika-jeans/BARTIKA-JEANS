@@ -65,7 +65,7 @@ export function CartClient({
     return (
       <div className="mt-6 rounded-2xl bg-white p-8 text-center shadow-[0_1px_2px_rgba(3,20,11,.06)]">
         <p className="text-sm font-bold text-emerald-950">السلة فاضية</p>
-        <Link href="/shop" className="mt-4 inline-block rounded-xl bg-emerald-900 px-5 py-3 text-sm font-black text-white">
+        <Link href="/shop" className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-emerald-900 px-6 py-3.5 text-base font-black text-white">
           تسوق الموديلات
         </Link>
       </div>
@@ -96,7 +96,7 @@ export function CartClient({
               <div className="mt-2 flex items-center gap-3">
                 <button
                   type="button"
-                  className="h-7 w-7 rounded-lg border border-emerald-950/15 text-sm font-black"
+                  className="h-11 w-11 rounded-lg border border-emerald-950/15 text-base font-black"
                   onClick={() =>
                     update(
                       lines.map((l) =>
@@ -110,7 +110,7 @@ export function CartClient({
                 <span className="text-sm font-bold">{line.quantity}</span>
                 <button
                   type="button"
-                  className="h-7 w-7 rounded-lg border border-emerald-950/15 text-sm font-black"
+                  className="h-11 w-11 rounded-lg border border-emerald-950/15 text-base font-black"
                   onClick={() =>
                     update(
                       lines.map((l) =>
@@ -123,7 +123,7 @@ export function CartClient({
                 </button>
                 <button
                   type="button"
-                  className="ms-auto text-xs font-bold text-red-700"
+                  className="ms-auto flex min-h-11 items-center text-sm font-bold text-red-700"
                   onClick={() => update(lines.filter((l) => l.variantId !== line.variantId))}
                 >
                   حذف

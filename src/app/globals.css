@@ -163,3 +163,9 @@ th { color: #5b6e63; font-size: 13px; font-weight: 700; }
     box-shadow: none !important;
   }
 }
+
+/* Phones: 16px inputs so iOS never zooms on focus, and a 44px floor for anything tappable. */
+@media (max-width: 640px) {
+  .field, input, select, textarea { font-size: 16px; }
+  .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}
