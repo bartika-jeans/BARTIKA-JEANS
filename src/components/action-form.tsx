@@ -9,16 +9,24 @@ type Props = {
   children: ReactNode;
   className?: string;
   successMessage?: string;
+  /** When set, the browser asks this question before the form is submitted. */
+  confirm?: string;
 };
 
 /**
  * A form whose server action returns an ActionState. The message the action
  * returns is shown under the form instead of taking the whole page down.
  */
-export function ActionForm({ action, children, className, successMessage }: Props) {
+export function ActionForm({ action, children, className, successMessage, confirm }: Props) {
   const [state, formAction, pending] = useActionState(action, initialActionState);
   return (
-    <form action={formAction} className={className}>
+    <form
+      action={formAction}
+      className={className}
+      onSubmit={(event) => {
+        if (confirm && !window.confirm(confirm)) event.preventDefault();
+      }}
+    >
       {children}
       {state.message ? (
         <p
