@@ -27,7 +27,10 @@
       "offline.html",
       "package.json",
       "offline-pos/**",
-      "build/icon.ico"
+      "build/icon.ico",
+      "settings.cjs",
+      "settings.html",
+      "settings-preload.cjs"
     ],
     "asar": true,
     "compression": "normal",

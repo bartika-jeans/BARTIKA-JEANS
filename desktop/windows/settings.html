@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>إعدادات البرنامج — BARTIKA JEANS</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#03140b;color:#f5f5f5;font-family:Tahoma,Arial,sans-serif;padding:26px}
+    main{width:min(100%,640px);margin:0 auto;padding:26px;border:1px solid #1d4a35;border-radius:18px;background:#052214}
+    h1{margin:0 0 6px;color:#f3d77b;font-size:22px;letter-spacing:.5px}
+    p.lead{margin:0 0 20px;color:#d3e5da;line-height:1.8;font-size:14px}
+    label{display:block;margin:16px 0 7px;color:#f3d77b;font-size:14px;font-weight:700}
+    input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #2c5a43;background:#031a10;color:#f5f5f5;font-size:15px;font-family:inherit}
+    input[dir=ltr]{text-align:left;direction:ltr}
+    .row{display:flex;gap:10px;align-items:center}
+    .row input{flex:1}
+    button{cursor:pointer;border-radius:10px;border:1px solid #2c5a43;background:#0a2b1b;color:#d3e5da;padding:11px 16px;font-family:inherit;font-size:14px;font-weight:700}
+    button.primary{background:#d9b95f;border-color:#d9b95f;color:#0a1a12}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .actions{display:flex;gap:12px;margin-top:20px}
+    small{display:block;margin-top:8px;color:#8aa395;line-height:1.8;font-size:12px}
+    #status{margin-top:14px;min-height:22px;font-size:14px;font-weight:700}
+    #status.ok{color:#7ee2a8}
+    #status.bad{color:#ff9a9a}
+    .source{margin-top:18px;padding:12px 14px;border:1px dashed #2c5a43;border-radius:10px;color:#d3e5da;font-size:13px;line-height:1.9}
+    .source b{color:#f3d77b}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>إعدادات البرنامج</h1>
+    <p class="lead">العنوان اللي البرنامج بيفتحه، ورمز المزامنة لو الجهاز محتاج واحد. الإعدادات بتتحفظ على الجهاز نفسه، ومش محتاجة بناء نسخة جديدة.</p>
+
+    <label for="appUrl">عنوان الموقع</label>
+    <input id="appUrl" dir="ltr" type="url" placeholder="https://bartika-jeans.vercel.app" autocomplete="off" spellcheck="false">
+    <small>لازم يبدأ بـ https. البرنامج بيفتح لوحة التحكم على العنوان ده.</small>
+
+    <label for="syncToken">رمز المزامنة</label>
+    <div class="row">
+      <input id="syncToken" dir="ltr" type="password" placeholder="اختياري" autocomplete="off" spellcheck="false">
+      <button id="toggle" type="button">إظهار</button>
+    </div>
+    <small>الرمز بيتشفر على الجهاز (DPAPI) ومش بيتكتب في الملف كنص مقروء. سيب الخانة فاضية لو مش مستخدمه.</small>
+
+    <div class="source" id="source">جاري قراءة الإعدادات الحالية…</div>
+
+    <div class="actions">
+      <button class="primary" id="save" type="button">حفظ الإعدادات</button>
+      <button id="close" type="button">إغلاق</button>
+    </div>
+    <div id="status"></div>
+  </main>
+  <script>
+    (function () {
+      var bridge = window.bartikaSettings || null;
+      var urlInput = document.getElementById("appUrl");
+      var tokenInput = document.getElementById("syncToken");
+      var toggle = document.getElementById("toggle");
+      var status = document.getElementById("status");
+      var source = document.getElementById("source");
+      var saveButton = document.getElementById("save");
+      var closeButton = document.getElementById("close");
+
+      var SOURCE_LABEL = {
+        saved: "مضبوط من البرنامج على الجهاز",
+        env: "جاي من متغير بيئة على الجهاز",
+        "built-in": "العنوان الافتراضي اللي جوه النسخة"
+      };
+      var TOKEN_LABEL = {
+        empty: "مفيش رمز محفوظ",
+        saved: "فيه رمز محفوظ ومشفر على الجهاز",
+        unreadable: "فيه رمز محفوظ بس الجهاز مش قادر يفك تشفيره",
+        plain: "فيه رمز محفوظ قديم من غير تشفير، بيتشفر أول ما تحفظ",
+        env: "الرمز جاي من متغير بيئة"
+      };
+
+      function setStatus(text, kind) {
+        status.textContent = text;
+        status.className = kind || "";
+      }
+
+      function render(state) {
+        urlInput.value = state.appUrl || "";
+        tokenInput.value = "";
+        tokenInput.placeholder = state.tokenMasked ? "محفوظ: " + state.tokenMasked : "اختياري";
+        source.innerHTML = "العنوان الحالي: <b>" + (SOURCE_LABEL[state.originSource] || state.originSource) + "</b><br>" +
+          "الرمز: <b>" + (TOKEN_LABEL[state.tokenState] || state.tokenState) + "</b>";
+      }
+
+      if (!bridge) {
+        render({ appUrl: "https://bartika-jeans.vercel.app", originSource: "built-in", tokenState: "empty", tokenMasked: "" });
+        setStatus("شاشة معاينة خارج البرنامج: الحفظ متوقف.", "bad");
+        saveButton.disabled = true;
+        return;
+      }
+
+      bridge.get().then(render).catch(function () {
+        setStatus("تعذر قراءة الإعدادات الحالية.", "bad");
+      });
+
+      toggle.addEventListener("click", function () {
+        var shown = tokenInput.type === "text";
+        tokenInput.type = shown ? "password" : "text";
+        toggle.textContent = shown ? "إظهار" : "إخفاء";
+      });
+
+      saveButton.addEventListener("click", function () {
+        saveButton.disabled = true;
+        setStatus("جاري الحفظ…", "");
+        bridge.save({ appUrl: urlInput.value, syncToken: tokenInput.value }).then(function (result) {
+          saveButton.disabled = false;
+          if (result && result.ok) {
+            setStatus("اتحفظ. اقفل البرنامج وافتحه تاني عشان العنوان الجديد يشتغل.", "ok");
+            return bridge.get().then(render).catch(function () {});
+          }
+          setStatus((result && result.error) || "تعذر الحفظ.", "bad");
+        }).catch(function () {
+          saveButton.disabled = false;
+          setStatus("تعذر الحفظ.", "bad");
+        });
+      });
+
+      closeButton.addEventListener("click", function () {
+        if (bridge && bridge.close) bridge.close();
+      });
+    })();
+  </script>
+</body>
+</html>

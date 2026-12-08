@@ -42,7 +42,21 @@ assert.match(main, /setFullScreen\(true\)/, "the app must start full screen");
 assert.match(main, /input\.key === "F11"/, "F11 must toggle full screen");
 assert.match(main, /input\.key === "Escape"/, "Escape must leave full screen");
 assert.match(main, /--windowed/, "a windowed start must be available");
-assert.match(main, /https:\/\/bartika-jeans\.vercel\.app\//, "shop URL must be the production site");
+// The address now comes from the shop's own settings file, so the production site is pinned there
+// and the main process must not carry a second hardcoded copy that could drift from it.
+const settingsSource = fs.readFileSync(path.join(root, "settings.cjs"), "utf8");
+const settingsPage = fs.readFileSync(path.join(root, "settings.html"), "utf8");
+assert.match(settingsSource, /DEFAULT_ORIGIN = "https:\/\/bartika-jeans\.vercel\.app"/, "the built-in address must be the production site");
+assert.match(main, /require\("\.\/settings\.cjs"\)/, "the app must read its address from the settings module");
+assert.doesNotMatch(main, /const APP_URL = "https:/, "the address must not be hardcoded a second time in main.cjs");
+assert.match(main, /safeStorage\.isEncryptionAvailable\(\)/, "the sync token must only be stored when the machine can encrypt it");
+assert.match(main, /isSettingsPage/, "only the settings page may read or write the settings");
+assert.match(main, /bartika:open-settings/, "the app must offer a way to open the settings screen");
+assert.ok(packageJson.build.files.includes("settings.cjs"), "settings.cjs must be packaged");
+assert.ok(packageJson.build.files.includes("settings.html"), "settings.html must be packaged");
+assert.ok(packageJson.build.files.includes("settings-preload.cjs"), "settings-preload.cjs must be packaged");
+assert.match(settingsPage, /dir="rtl"/, "the settings screen must be Arabic and right to left");
+assert.match(settingsPage, /DPAPI/, "the settings screen must say the token is encrypted on the device");
 
 assert.ok(packageJson.build.files.includes("reports.cjs"), "reports.cjs must be packaged");
 assert.match(main, /bartika:save-report/, "daily report handler must exist");

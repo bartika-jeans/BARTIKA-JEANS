@@ -12,14 +12,34 @@ const {
   session,
   ipcMain,
   dialog,
-  Notification
+  Notification,
+  safeStorage
 } = require("electron");
 
 const { saveDailyReport, autoRun } = require("./reports.cjs");
+const settings = require("./settings.cjs");
 
-// The window opens on the management dashboard, not the public store home.
-const APP_URL = "https://bartika-jeans.vercel.app/dashboard";
-const APP_HOST = "bartika-jeans.vercel.app";
+// The window opens on the management dashboard, not the public store home. The address is the
+// shop's own setting (settings.cjs), so the app can be pointed at a new host without a rebuild.
+let appSettings = {
+  origin: settings.DEFAULT_ORIGIN,
+  originSource: "built-in",
+  syncToken: "",
+  tokenState: "empty"
+};
+function appOrigin() {
+  return appSettings.origin;
+}
+function appUrl() {
+  return settings.dashboardUrl(appOrigin());
+}
+function appHost() {
+  try {
+    return new URL(appOrigin()).hostname;
+  } catch (_error) {
+    return new URL(settings.DEFAULT_ORIGIN).hostname;
+  }
+}
 // The offline POS ships inside the app: when the site is unreachable (or answers an error) this
 // local copy opens, so the shop can keep selling without any internet at all.
 const OFFLINE_POS_FILE = path.join(__dirname, "offline-pos", "offline-pos.html");
@@ -109,7 +129,7 @@ function initializeDiagnostics() {
 function isTrustedAppUrl(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === APP_HOST;
+    return url.protocol === "https:" && url.hostname === appHost();
   } catch (_error) {
     return false;
   }
@@ -123,6 +143,7 @@ function isTrustedLocalPage(value) {
     const relativePath = path.relative(path.resolve(__dirname), localPath);
     return (
       relativePath === "startup.html" ||
+      relativePath === "settings.html" ||
       relativePath === "offline.html" ||
       relativePath === path.join("offline-pos", "offline-pos.html")
     );
@@ -186,14 +207,14 @@ function startRemoteNavigation() {
   fallbackShown = false;
   clearRemoteLoadTimer();
 
-  writeLog(`Opening hosted application: ${APP_URL}`);
+  writeLog(`Opening hosted application: ${appUrl()}`);
   remoteLoadTimer = setTimeout(() => {
     if (!remotePageLoaded) {
       showLocalOfflinePage(`Hosted application did not finish loading within ${REMOTE_LOAD_TIMEOUT_MS}ms`);
     }
   }, REMOTE_LOAD_TIMEOUT_MS);
 
-  void mainWindow.loadURL(APP_URL).catch((error) => {
+  void mainWindow.loadURL(appUrl()).catch((error) => {
     const message = error && error.message ? error.message : String(error);
     // ERR_ABORTED just means our own fallback navigation replaced this one; it is not a failure.
     if (message.indexOf("ERR_ABORTED") !== -1) return;
@@ -345,6 +366,12 @@ function createMainWindow() {
   // Keyboard: F5 reloads (Ctrl+Shift+F5 ignoring cache), F11 toggles full screen, Escape leaves it.
   mainWindow.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
+    if (input.control && input.shift && (input.key === "S" || input.key === "s")) {
+      event.preventDefault();
+      openSettingsWindow();
+      writeLog("Settings screen opened from the keyboard (Ctrl+Shift+S)");
+      return;
+    }
     if (input.key === "F11") {
       event.preventDefault();
       const next = !mainWindow.isFullScreen();
@@ -455,6 +482,127 @@ ipcMain.handle("bartika:save-report", async (event, day) => {
   }
 });
 
+// ---- Program settings -----------------------------------------------------------------------
+// The shop's address and sync token live in a settings file on the machine, so the app can be
+// pointed at a new host without a new installer. The token is only ever written after safeStorage
+// encrypted it (DPAPI on Windows); when the machine cannot encrypt, the save is refused instead of
+// leaving a readable secret on disk.
+let settingsWindow = null;
+
+function encryptSecret(text) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.encryptString(text).toString("base64");
+  } catch (_error) {
+    return null;
+  }
+}
+
+function decryptSecret(blob) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    return safeStorage.decryptString(Buffer.from(blob, "base64"));
+  } catch (_error) {
+    return null;
+  }
+}
+
+function settingsDir() {
+  try {
+    return app.getPath("userData");
+  } catch (_error) {
+    return __dirname;
+  }
+}
+
+function loadAppSettings() {
+  try {
+    appSettings = settings.load(settingsDir(), { encrypt: encryptSecret, decrypt: decryptSecret, env: process.env });
+    writeLog(`Settings: opening ${appUrl()} (address from ${appSettings.originSource}); token ${appSettings.tokenState}`);
+  } catch (error) {
+    writeLog(`Could not read the settings, keeping the built-in address: ${error && error.message ? error.message : error}`);
+  }
+}
+
+function isSettingsPage(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "file:") return false;
+    return path.resolve(fileURLToPath(url)) === path.resolve(path.join(__dirname, "settings.html"));
+  } catch (_error) {
+    return false;
+  }
+}
+
+function openSettingsWindow() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 660,
+    height: 620,
+    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+    modal: false,
+    show: true,
+    autoHideMenuBar: true,
+    backgroundColor: "#03140b",
+    title: "إعدادات البرنامج",
+    icon: path.join(__dirname, "build", "icon.ico"),
+    webPreferences: {
+      preload: path.join(__dirname, "settings-preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      devTools: false
+    }
+  });
+  settingsWindow.removeMenu();
+  settingsWindow.on("closed", () => {
+    settingsWindow = null;
+  });
+  void settingsWindow.loadFile(path.join(__dirname, "settings.html")).catch((error) => {
+    writeLog(`Settings screen failed to open: ${error && error.message ? error.message : error}`);
+  });
+}
+
+ipcMain.handle("bartika:settings-get", (event) => {
+  if (!isSettingsPage(event.sender.getURL())) return { ok: false, error: "untrusted page" };
+  return {
+    ok: true,
+    appUrl: appSettings.origin,
+    originSource: appSettings.originSource,
+    tokenState: appSettings.tokenState,
+    tokenMasked: settings.maskToken(appSettings.syncToken),
+    defaultOrigin: settings.DEFAULT_ORIGIN,
+    encryptionAvailable: Boolean(encryptSecret("probe"))
+  };
+});
+
+ipcMain.handle("bartika:settings-save", (event, values) => {
+  if (!isSettingsPage(event.sender.getURL())) return { ok: false, error: "untrusted page" };
+  const result = settings.save(
+    settingsDir(),
+    { appUrl: values && values.appUrl, syncToken: values && values.syncToken },
+    { encrypt: encryptSecret }
+  );
+  writeLog(result.ok ? `Settings saved: ${result.origin}` : `Settings save refused: ${result.error}`);
+  if (result.ok) loadAppSettings();
+  return result;
+});
+
+ipcMain.on("bartika:settings-close", (event) => {
+  if (!isSettingsPage(event.sender.getURL())) return;
+  if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+});
+
+// The hosted app may ask for the settings screen, so the shop can reach it from inside the program.
+ipcMain.on("bartika:open-settings", (event) => {
+  if (!isTrustedPage(event.sender.getURL())) return;
+  openSettingsWindow();
+});
+
 app.setAppUserModelId("com.bartika.jeans.desktop");
 
 // Legacy Windows 7 machines commonly have unsupported/unstable GPU drivers, so the app runs on
@@ -475,6 +623,7 @@ process.on("unhandledRejection", (reason) => {
 
 app.whenReady().then(() => {
   initializeDiagnostics();
+  loadAppSettings();
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false);
   });
@@ -490,6 +639,8 @@ app.whenReady().then(() => {
     app.quit();
     return;
   }
+
+  if (process.argv.includes("--settings")) openSettingsWindow();
 
   // Daily report: check shortly after start, then every 30 minutes (needs the admin to be signed in).
   setTimeout(() => void autoRun(writeLog), 90 * 1000);

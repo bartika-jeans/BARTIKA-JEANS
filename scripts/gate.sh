@@ -23,6 +23,9 @@ run() {
 run "offline POS parity" node scripts/sync-offline-pos.mjs --check
 run "typecheck" npx tsc --noEmit
 run "unit and regression tests" npx vitest run
+# The Windows app is the till: its main process and its smoke checks are pinned here too, so a
+# change that breaks the desktop shell cannot ship with a green gate.
+run "windows desktop smoke" bash -c 'cd desktop/windows && npm run check --silent'
 
 if [ "$fail" -ne 0 ]; then
   echo "GATE FAILED - do not deploy"
