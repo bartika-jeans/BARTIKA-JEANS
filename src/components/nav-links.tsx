@@ -7,7 +7,7 @@ import { ChevronDown } from "lucide-react";
 import {
   LayoutDashboard, ShoppingCart, ShoppingBag, Package, Warehouse,
   ChartNoAxesCombined, Users, Settings, Receipt, ClipboardCheck,
-  Truck, Wallet, ScanLine, QrCode, MapPinned, Store, CreditCard,
+  Truck, Wallet, ScanLine, QrCode, MapPinned, Store, CreditCard, HandCoins,
 } from "lucide-react";
 
 type NavItem = { href: string; label: string; icon: React.ElementType; adminOnly?: boolean; newWindow?: boolean; permission?: string };
@@ -27,6 +27,7 @@ const allGroups: NavGroup[] = [
       { href: "/online-orders", label: "طلبات المتجر", icon: ShoppingBag, adminOnly: true },
       { href: "/online-payments", label: "مدفوعات وإثبات تحويل", icon: CreditCard, adminOnly: true },
       { href: "/exchanges", label: "الاستبدال", icon: ClipboardCheck },
+      { href: "/layaway", label: "التقسيط", icon: HandCoins, permission: "inventory.read" },
       { href: "/cash", label: "الخزينة والورديات", icon: Wallet },
     ],
   },

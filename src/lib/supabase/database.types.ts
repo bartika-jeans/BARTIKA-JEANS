@@ -1620,6 +1620,137 @@ export type Database = {
           },
         ]
       }
+      layaway_items: {
+        Row: {
+          id: string
+          layaway_id: string
+          quantity: number
+          unit_price: number
+          variant_id: string
+        }
+        Insert: {
+          id?: string
+          layaway_id: string
+          quantity: number
+          unit_price: number
+          variant_id: string
+        }
+        Update: {
+          id?: string
+          layaway_id?: string
+          quantity?: number
+          unit_price?: number
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layaway_items_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaway_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      layaway_orders: {
+        Row: {
+          completed_sale_id: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deposit_amount: number
+          due_date: string
+          id: string
+          notes: string | null
+          status: string
+          total_amount: number
+        }
+        Insert: {
+          completed_sale_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deposit_amount?: number
+          due_date: string
+          id?: string
+          notes?: string | null
+          status?: string
+          total_amount: number
+        }
+        Update: {
+          completed_sale_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deposit_amount?: number
+          due_date?: string
+          id?: string
+          notes?: string | null
+          status?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layaway_orders_completed_sale_id_fkey"
+            columns: ["completed_sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      layaway_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          layaway_id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          reference: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          layaway_id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          reference?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          layaway_id?: string
+          method?: Database["public"]["Enums"]["payment_method"]
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layaway_payments_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaway_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stocktakes: {
         Row: {
           approved_at: string | null
