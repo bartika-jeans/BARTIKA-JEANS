@@ -7,6 +7,20 @@ describe("backup table list", () => {
       expect(EXPORT_TABLES as readonly string[]).toContain(t);
     }
   });
+  // The gap register found the money tables missing: a restore from a backup without these comes
+  // back with every customer's credit balance and every loyalty point gone.
+  it("covers the customer money and device tables", () => {
+    for (const t of [
+      "customer_store_credit",
+      "store_credit_entries",
+      "customer_loyalty",
+      "loyalty_entries",
+      "device_registrations",
+      "store_videos",
+    ]) {
+      expect(EXPORT_TABLES as readonly string[]).toContain(t);
+    }
+  });
   it("has no duplicates", () => {
     expect(new Set(EXPORT_TABLES).size).toBe(EXPORT_TABLES.length);
   });

@@ -171,3 +171,36 @@ describe("thermal receipt totals add up", () => {
     expect(orderReceipt.subtotal - orderReceipt.discount_amount + 25).toBe(orderReceipt.total);
   });
 });
+
+describe("payment method names on paper", () => {
+  // Store credit and loyalty points are real ways to pay at this till since the loyalty release.
+  // The receipt used to fall through to the raw database key, so a customer's paper said
+  // "store_credit". Both the server receipt and the offline till must print the shop's Arabic name.
+  const receipt = {
+    ...offlineReceipt,
+    payments: [
+      { method: "store_credit", amount: 400 },
+      { method: "loyalty_points", amount: 100 },
+    ],
+  };
+  const store = {
+    ...fullStore,
+    receipt_config: { ...fullStore.receipt_config, receipt_language: "ar", show_payment_methods: true },
+  };
+  const opts = { temporary: false, title: "فاتورة بيع", status: "posted" };
+
+  it("prints the Arabic name for store credit and loyalty points, never the raw key", () => {
+    const html = buildReceiptHtml(receipt, store, "", opts);
+    expect(html).toContain("رصيد المتجر");
+    expect(html).toContain("نقاط ولاء");
+    expect(html).not.toContain("store_credit");
+    expect(html).not.toContain("loyalty_points");
+  });
+
+  it("prints the same names on the offline till", () => {
+    const html = core.buildReceiptHtml(receipt, store, "", opts);
+    expect(html).toContain("رصيد المتجر");
+    expect(html).toContain("نقاط ولاء");
+    expect(html).not.toContain("store_credit");
+  });
+});

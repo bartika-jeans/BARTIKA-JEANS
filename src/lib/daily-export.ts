@@ -1,5 +1,6 @@
 import { cairoDayRange } from "./day-range";
 import { cairoDate } from "./cairo-time";
+import { paymentMethodLabels } from "./payment-labels";
 import type { Sheet, Cell } from "./xlsx-writer";
 
 type Row = Record<string, unknown>;
@@ -20,7 +21,9 @@ const PAGE = 1000;
 
 const num = (v: unknown) => Number(v || 0);
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
-const methodAr: Record<string, string> = { cash: "كاش", instapay: "InstaPay", visa: "فيزا" };
+// Same names as every screen and the paper receipt: one map, so a new payment method cannot
+// show up in an export as a raw database key.
+const methodAr: Record<string, string> = paymentMethodLabels;
 const statusAr: Record<string, string> = { void: "ملغاة", completed: "معتمدة", posted: "معتمدة" };
 
 export function cairoTime(iso: unknown): string {

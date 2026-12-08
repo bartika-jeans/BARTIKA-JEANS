@@ -125,7 +125,7 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     footer: (name) => `Thank you for visiting ${name}`,
     qrFollow: "امسح الكود لمتابعة BARTIKA على منصات التواصل والمتجر",
     qrMap: "امسح الكود لفتح موقع المحل على الخريطة",
-    methods: { cash: "Cash", instapay: "InstaPay", visa: "Visa" },
+    methods: { cash: "Cash", instapay: "InstaPay", visa: "Visa", store_credit: "Store credit", loyalty_points: "Loyalty points" },
   },
   ar: {
     tempTitle: "فاتورة مؤقتة (دون اتصال)",
@@ -156,7 +156,7 @@ const STR: Record<"en" | "ar", ReceiptStrings> = {
     footer: (name) => `شكرًا لزيارتكم ${name}`,
     qrFollow: "امسح الكود لمتابعة BARTIKA على منصات التواصل والمتجر",
     qrMap: "امسح الكود لفتح موقع المحل على الخريطة",
-    methods: { cash: "نقدي", instapay: "إنستاباي", visa: "فيزا" },
+    methods: { cash: "نقدي", instapay: "إنستاباي", visa: "فيزا", store_credit: "رصيد المتجر", loyalty_points: "نقاط ولاء" },
   },
 };
 

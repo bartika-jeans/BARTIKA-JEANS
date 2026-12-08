@@ -30,6 +30,9 @@ export default function VideosEditor({ products }: { products: { id: string; nam
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
   const [ok, setOk] = useState(false);
+  // The file waits here until the owner presses upload: a mis-picked 200 MB video must not start
+  // uploading on its own the moment the picker closes.
+  const [pending, setPending] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function upload(file: File) {
@@ -104,6 +107,7 @@ export default function VideosEditor({ products }: { products: { id: string; nam
       setTitle("");
       setProgress(100);
       if (fileRef.current) fileRef.current.value = "";
+      setPending(null);
     } catch {
       setMessage("حصل خطأ غير متوقع أثناء الرفع.");
     } finally {
@@ -152,11 +156,22 @@ export default function VideosEditor({ products }: { products: { id: string; nam
           accept="video/mp4,video/webm,video/quicktime"
           disabled={busy}
           onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void upload(file);
+            setPending(event.target.files?.[0] ?? null);
+            setMessage("");
           }}
         />
       </label>
+
+      <button
+        type="button"
+        className="btn btn-primary mt-4 w-full text-sm sm:w-auto"
+        disabled={busy || !pending}
+        onClick={() => {
+          if (pending) void upload(pending);
+        }}
+      >
+        {busy ? `جارٍ الرفع… ${progress}%` : "رفع الفيديو وحفظه"}
+      </button>
 
       {busy ? (
         <div className="mt-3">

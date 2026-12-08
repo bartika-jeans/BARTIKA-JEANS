@@ -37,6 +37,15 @@ export const EXPORT_TABLES = [
   "deleted_records",
   "invoice_number_blocks",
   "offline_operations",
+  // Added after the gap register found the money tables missing: a restore without these loses
+  // every customer's credit balance, every loyalty point and every registered device.
+  "customer_store_credit",
+  "store_credit_entries",
+  "customer_loyalty",
+  "loyalty_entries",
+  "device_registrations",
+  "seller_catalog",
+  "store_videos",
 ] as const;
 
 export type Row = Record<string, unknown>;
