@@ -70,25 +70,38 @@ export async function uploadPrivateFile(
   }
   // Cloudinary answers the URL it hands back in secure_url: for an authenticated asset that URL
   // already carries a delivery signature (s--sig--/v...), so it returns 200 and proves nothing
-  // about privacy. The URL that must be refused is the unsigned one built from the public id.
+  // about privacy. The URL that must be refused is the unsigned one built from the stored public
+  // id. Only a definitive denial counts as proof; anything else (429, 5xx, a redirect, no answer)
+  // is unproven, and an unproven file is deleted rather than trusted.
   const unsignedUrl =
     `https://res.cloudinary.com/${env.cloudName}/raw/authenticated/` +
     out.public_id.split("/").map(encodeURIComponent).join("/");
-  let status: number | null = null;
-  try {
-    const head = await fetch(unsignedUrl, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(8000) });
-    status = head.status;
-    await head.body?.cancel();
-  } catch {
-    status = null;
-  }
-  if (out.type !== "authenticated" || status === null || status < 400) {
+  const probe = async (): Promise<number | null> => {
+    try {
+      const res = await fetch(unsignedUrl, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(8000) });
+      const status = res.status;
+      await res.body?.cancel();
+      return status;
+    } catch {
+      return null;
+    }
+  };
+  const DENIED = new Set([401, 403, 404]);
+  let status = await probe();
+  if (status !== null && !DENIED.has(status)) status = await probe(); // one retry before calling it unproven
+  const provenPrivate = out.type === "authenticated" && status !== null && DENIED.has(status);
+  if (!provenPrivate) {
     const q = "public_ids[]=" + encodeURIComponent(out.public_id);
     await fetch(`https://api.cloudinary.com/v1_1/${env.cloudName}/resources/raw/authenticated?${q}`, {
       method: "DELETE",
       headers: { Authorization: "Basic " + Buffer.from(`${env.apiKey}:${env.apiSecret}`).toString("base64") },
     }).catch(() => undefined);
-    throw new Error("تعذر إثبات أن الملف خاص على Cloudinary، تم حذفه ولم يُحفظ.");
+    if (status !== null && status < 400) {
+      throw new Error("الملف اتحفظ مكشوف على Cloudinary، اتمسح وما اتحفظش.");
+    }
+    throw new Error(
+      `تعذر إثبات أن الملف خاص على Cloudinary (الرد ${status === null ? "بلا رد" : status})، اتمسح وما اتحفظش.`,
+    );
   }
   return { publicId: out.public_id, bytes: opts.bytes.length };
 }
