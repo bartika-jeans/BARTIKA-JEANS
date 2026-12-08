@@ -1,6 +1,6 @@
 /**
  * Nightly BARTIKA backup and daily reports, written to the private Supabase Storage bucket
- * "bartika-backups". Scheduled by .github/workflows/nightly-backup.yml, so it needs no Vercel
+ * "bartika-private". Scheduled by .github/workflows/nightly-backup.yml, so it needs no Vercel
  * configuration and no third-party account: only the Supabase URL and service role key.
  */
 import { createClient } from "@supabase/supabase-js";
@@ -11,7 +11,7 @@ import { cairoToday } from "../../src/lib/day-range";
 
 const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const bucket = process.env.BACKUP_BUCKET || "bartika-backups";
+const bucket = process.env.BACKUP_BUCKET || "bartika-private";
 const keep = Number(process.env.BACKUP_KEEP || 30);
 const backupPrefix = "backups";
 const reportPrefix = "reports";

@@ -1,7 +1,7 @@
 name: BARTIKA nightly backup
 
 # Writes the nightly JSON backup and the daily XLSX reports into the private Supabase Storage
-# bucket "bartika-backups". This runs here instead of on Vercel because it needs only the Supabase
+# bucket "bartika-private". This runs here instead of on Vercel because it needs only the Supabase
 # URL and service role key, both stored as repository secrets, and no third-party account.
 on:
   schedule:
