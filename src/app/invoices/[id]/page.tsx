@@ -12,6 +12,7 @@ import { itemCode } from "@/lib/item-code";
 import { invoiceTitle } from "@/lib/invoice-title";
 import { mergeInvoicePayments } from "@/lib/invoice-payments";
 import { paymentMethodLabel } from "@/lib/payment-labels";
+import { buildInvoiceTotals } from "@/lib/invoice-totals";
 
 
 export default async function InvoiceDetail({
@@ -305,32 +306,15 @@ export default async function InvoiceDetail({
         </table>
 
         <div className="invoice-box mt-5 mr-auto max-w-xs space-y-2 text-sm">
-          <p className="flex justify-between">
-            <span>الإجمالي قبل الخصم</span>
-            <b>{money(Number(sale.subtotal))}</b>
-          </p>
-          {cfg.show_discount ? (
-            <p className="flex justify-between">
-              <span>الخصم</span>
-              <b>{money(Number(sale.discount_amount))}</b>
+          {buildInvoiceTotals(sale, { showDiscount: cfg.show_discount }).map((row) => (
+            <p
+              key={row.key}
+              className={row.key === "net" ? "flex justify-between border-t pt-2 text-lg" : "flex justify-between"}
+            >
+              <span>{row.label}</span>
+              <b>{money(row.amount)}</b>
             </p>
-          ) : null}
-          {Number(sale.coupon_discount || 0) > 0 ? (
-            <p className="flex justify-between">
-              <span>خصم كود {String(sale.coupon_code || "")}</span>
-              <b>{money(Number(sale.coupon_discount))}</b>
-            </p>
-          ) : null}
-          {Number(sale.shipping_amount || 0) > 0 ? (
-            <p className="flex justify-between">
-              <span>الشحن</span>
-              <b>{money(Number(sale.shipping_amount))}</b>
-            </p>
-          ) : null}
-          <p className="flex justify-between border-t pt-2 text-lg">
-            <span>الصافي</span>
-            <b>{money(Number(sale.total))}</b>
-          </p>
+          ))}
           <p className="flex justify-between">
             <span>المدفوع</span>
             <b>{money(Number(sale.paid))}</b>

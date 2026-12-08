@@ -31,8 +31,11 @@ describe("a coupon at the till", () => {
     expect(receipt).toContain("coupon: \"Coupon\",");
     expect(receipt).toContain("coupon: \"خصم الكود\",");
     expect(receipt).toContain("Number(receipt.coupon_discount || 0) > 0");
+    // The invoice builds its totals through one tested function, so the coupon row cannot bind
+    // to the subtotal or the net by accident.
     const invoice = read("src/app/invoices/[id]/page.tsx");
-    expect(invoice).toContain("خصم كود {String(sale.coupon_code || \"\")}");
+    expect(invoice).toContain("buildInvoiceTotals(sale, { showDiscount: cfg.show_discount })");
+    expect(read("src/lib/invoice-totals.ts")).toContain('"خصم كود " + String(sale.coupon_code || "")');
   });
 
   it("carries the code through an offline sale so the sync keeps the discount", () => {
