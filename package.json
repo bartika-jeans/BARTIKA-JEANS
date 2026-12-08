@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:device": "node scripts/build-device.mjs"
+    "build:device": "node scripts/sync-offline-pos.mjs && node scripts/build-device.mjs",
+    "sync:till": "node scripts/sync-offline-pos.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

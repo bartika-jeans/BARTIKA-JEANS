@@ -823,6 +823,9 @@ export default function POSClient({
 
         </details>
 
+        {message && (
+          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">{message}</p>
+        )}
         <div className="mt-4 xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:bg-white xl:px-5 xl:pb-5 xl:pt-2 xl:shadow-[0_-8px_16px_rgba(7,56,36,.08)]">
         <div className="space-y-1 rounded-xl bg-emerald-50 p-3 xl:space-y-0.5 xl:p-2">
           <div className="flex justify-between">
@@ -859,9 +862,6 @@ export default function POSClient({
         )}
         {printFrameSrc && (
           <iframe title="receipt-print" src={printFrameSrc} className="pointer-events-none absolute h-0 w-0 border-0" aria-hidden="true" />
-        )}
-        {message && (
-          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">{message}</p>
         )}
 
         <button

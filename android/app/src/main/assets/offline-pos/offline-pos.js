@@ -175,7 +175,7 @@
     });
   }
 
-  const money = (n) => Number(n || 0).toFixed(2) + " ج.م";
+  const money = (n) => core.money(n, "ar");
   const total = () => Math.round(cart.reduce((s,x)=>s+x.price*x.qty,0)*(1-Number($("discount").value||0)/100)*100)/100;
   const firstPaid = () => $("paid").value === ""
     ? (Number($("secondPaid").value || 0) > 0 ? 0 : total())
@@ -186,7 +186,9 @@
     const query = $("search").value.trim().toLowerCase();
     const root = $("catalog");
     root.replaceChildren();
-    catalog.filter(x => (x.product_name+" "+x.sku+" "+x.barcode+" "+(x.size||"")+" "+(x.color||"")).toLowerCase().includes(query))
+    const onlyStock = $("inStockOnly") && $("inStockOnly").checked;
+    catalog.filter(x => (!onlyStock || Number(x.stock)>0) && (x.product_name+" "+x.sku+" "+x.barcode+" "+(x.size||"")+" "+(x.color||"")).toLowerCase().includes(query))
+      .sort((a,b)=>(Number(b.stock>0)-Number(a.stock>0)))
       .slice(0,60).forEach(item => {
         const card = document.createElement("div");
         card.className = "product";
@@ -195,7 +197,7 @@
         meta.textContent = [item.sku,item.barcode,item.size,item.color].filter(Boolean).join(" · ");
         const price = document.createElement("p"); price.textContent=money(item.price);
         const stock = document.createElement("p"); stock.className="muted";
-        stock.textContent="آخر كمية متاحة محفوظة: "+item.stock;
+        stock.textContent="آخر كمية متاحة محفوظة: "+Number(item.stock).toLocaleString("ar-EG");
         const btn = document.createElement("button"); btn.textContent="أضف";
         btn.disabled = Number(item.stock)<1;
         btn.addEventListener("click",()=>add(item));
@@ -211,19 +213,29 @@
     renderCart();
   }
 
+  let cartInView=false;
+  function updateBar(){ $("cartBar").classList.toggle("hidden", !(cart.length>0 && !cartInView)); }
+  if(typeof IntersectionObserver!=="undefined"){
+    new IntersectionObserver(([e])=>{cartInView=e.intersectionRatio>0.25;updateBar();},{threshold:[0,0.25,0.5]}).observe($("cartPanel"));
+  }
+
   function renderCart() {
     const root=$("cart"); root.replaceChildren();
     cart.forEach(item=>{
       const line=document.createElement("div"); line.className="line";
       const title=document.createElement("b"); title.textContent=item.name;
-      const amount=document.createElement("p"); amount.className="muted"; amount.textContent=money(item.price)+" × "+item.qty;
+      const amount=document.createElement("p"); amount.className="muted"; amount.textContent=money(item.price)+" × "+Number(item.qty).toLocaleString("ar-EG");
       const actions=document.createElement("div"); actions.className="actions";
       const less=document.createElement("button"); less.className="secondary"; less.textContent="−"; less.addEventListener("click",()=>{item.qty=Math.max(1,item.qty-1);renderCart()});
       const more=document.createElement("button"); more.className="secondary"; more.textContent="+"; more.disabled=item.qty>=item.stock; more.addEventListener("click",()=>{item.qty=Math.min(item.stock,item.qty+1);renderCart()});
       const remove=document.createElement("button"); remove.className="danger"; remove.textContent="حذف"; remove.addEventListener("click",()=>{cart=cart.filter(x=>x.variant_id!==item.variant_id);renderCart()});
       actions.append(less,more,remove); line.append(title,amount,actions); root.append(line);
     });
-    $("cartCount").textContent=cart.length+" أصناف";
+    $("cartCount").textContent=cart.length.toLocaleString("ar-EG")+" أصناف";
+    $("barCount").textContent=cart.reduce((n,x)=>n+x.qty,0).toLocaleString("ar-EG")+" قطعة في الفاتورة";
+    $("barTotal").textContent=money(total());
+    if(cart.length && Math.max(0,total()-paid())>0.004) $("extra").open=true;
+    updateBar();
     $("total").textContent=money(total());
     $("due").textContent=money(Math.max(0,total()-paid()));
   }
@@ -552,7 +564,7 @@
     try{
       const saved=await getCatalog();
       if(!saved||!Array.isArray(saved.items)||!saved.items.length){
-        $("catalogMeta").textContent="لا يوجد كتالوج محفوظ. سجّل الدخول في الأعلى واضغط تحديث الكتالوج، أو افتح نقطة البيع العادية مرة واحدة وأنت متصل.";
+        $("catalogMeta").textContent="لا يوجد كتالوج محفوظ. سجّل الدخول في قسم تحديث الكتالوج أسفل الصفحة واضغط تحديث الكتالوج، أو افتح نقطة البيع العادية مرة واحدة وأنت متصل.";
       }else{
         baseCatalog=saved;store=saved.store||{};catalog=saved.items;maxDiscount=Number(saved.maxDiscount||0);
         $("discount").max=String(maxDiscount);
@@ -601,6 +613,7 @@
   const primeRefresh=$("primeRefresh"); if(primeRefresh) primeRefresh.addEventListener("click",primeCatalog);
   const primeSignOut=$("primeSignOut"); if(primeSignOut) primeSignOut.addEventListener("click",()=>{writeSession(null);$("primeMessage").textContent="تم تسجيل الخروج من هذا الجهاز.";renderPrime();});
   $("search").addEventListener("input",renderCatalog);
+  $("inStockOnly").addEventListener("change",renderCatalog);
   ["discount","paid","secondPaid"].forEach(id=>$(id).addEventListener("input",renderCart));
   $("saveSale").addEventListener("click",saveSale);
   $("sync").addEventListener("click",syncSales);
