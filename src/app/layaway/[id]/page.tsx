@@ -7,7 +7,7 @@ import { money } from "@/lib/money";
 import { cairoDateTime } from "@/lib/cairo-time";
 import { displayDay } from "@/lib/date-input";
 import { canComplete, layawayState, paidTotal, progressPercent, remainingAmount, type LayawayStatus } from "@/lib/layaway";
-import { addLayawayPayment } from "@/app/layaway/actions";
+import { addLayawayPayment, cancelLayaway, completeLayaway } from "@/app/layaway/actions";
 
 const statusLabel: Record<string, string> = { open: "مفتوح", completed: "مسلَّم", cancelled: "ملغي" };
 const methodLabel: Record<string, string> = { cash: "كاش", instapay: "إنستاباي", visa: "فيزا" };
@@ -174,9 +174,15 @@ export default async function LayawayDetail({ params }: { params: Promise<{ id: 
           {order.status !== "open" ? (
             <p className="muted">الطلب مقفول، مش بيقبل دفعات جديدة.</p>
           ) : ready ? (
-            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">
-              الطلب مسدد بالكامل. التسليم وإنشاء الفاتورة وحركة المخزون لسه مش متاح من الشاشة دي.
-            </p>
+            <div className="grid gap-2">
+              <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">
+                الطلب مسدد بالكامل. التسليم بيعمل فاتورة وحركة مخزون، والمبلغ المسدد بيتسجل «محصّلة مقدماً».
+              </p>
+              <ActionForm action={completeLayaway} className="grid gap-2">
+                <input type="hidden" name="layaway_id" value={order.id} />
+                <button className="btn btn-primary">تسليم الطلب وإنشاء الفاتورة</button>
+              </ActionForm>
+            </div>
           ) : (
             <ActionForm action={addLayawayPayment} className="grid gap-2">
               <input type="hidden" name="layaway_id" value={order.id} />
@@ -199,6 +205,16 @@ export default async function LayawayDetail({ params }: { params: Promise<{ id: 
               <button className="btn btn-primary mt-1">تسجيل الدفعة</button>
             </ActionForm>
           )}
+          {order.status === "open" ? (
+            <ActionForm action={cancelLayaway} className="mt-4 grid gap-2 border-t border-emerald-100 pt-3">
+              <input type="hidden" name="layaway_id" value={order.id} />
+              <label className="grid gap-1">
+                <span className="text-xs font-bold">سبب الإلغاء (اختياري)</span>
+                <input className="field" name="reason" placeholder="مثال: العميل تراجع" />
+              </label>
+              <button className="btn">إلغاء الطلب ورجوع القطع للمخزون</button>
+            </ActionForm>
+          ) : null}
           {order.notes ? <p className="muted mt-3 text-xs">ملاحظات: {order.notes}</p> : null}
         </div>
       </div>

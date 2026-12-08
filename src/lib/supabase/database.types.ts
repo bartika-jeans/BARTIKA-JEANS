@@ -2104,6 +2104,33 @@ export type Database = {
         }
         Returns: Json
       }
+      add_layaway_payment: {
+        Args: {
+          p_amount: number
+          p_layaway_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_reference?: string
+        }
+        Returns: Json
+      }
+      cancel_layaway: {
+        Args: { p_layaway_id: string; p_reason?: string }
+        Returns: Json
+      }
+      complete_layaway: {
+        Args: { p_layaway_id: string }
+        Returns: Json
+      }
+      create_layaway: {
+        Args: {
+          p_customer_id: string
+          p_deposit?: number
+          p_due_date: string
+          p_items: Json
+          p_notes?: string
+        }
+        Returns: Json
+      }
       create_sale: {
         Args: {
           p_customer_phone?: string

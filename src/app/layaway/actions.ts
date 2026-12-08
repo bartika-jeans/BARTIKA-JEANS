@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { actionFail, actionOk, dbMessage, type ActionState } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/auth";
-import { latinDigits, parseDayInput } from "@/lib/date-input";
-import { depositError, paidTotal, paymentError, type Layaway } from "@/lib/layaway";
+import { arabicDigits, latinDigits, parseDayInput } from "@/lib/date-input";
+import { paidTotal, paymentError, type Layaway } from "@/lib/layaway";
 
 const uuid = z.string().uuid();
 const METHODS = ["cash", "instapay", "visa"] as const;
@@ -49,7 +49,7 @@ async function loadLayaway(
  * No invoice and no stock movement yet — those happen when the pieces are handed over.
  */
 export async function addLayaway(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireAdmin();
+  const { supabase } = await requireAdmin();
 
   const customerId = String(formData.get("customer_id") || "");
   if (!uuid.safeParse(customerId).success) return actionFail("اختر العميل من القائمة.");
@@ -71,67 +71,36 @@ export async function addLayaway(_prev: ActionState, formData: FormData): Promis
 
   const { data: variants, error: variantsError } = await supabase
     .from("product_variants")
-    .select("id,barcode,products(name,sale_price)")
+    .select("id,barcode")
     .in("barcode", rows.map((row) => row.barcode));
   if (variantsError) return actionFail(dbMessage(variantsError));
 
-  const byBarcode = new Map<string, { id: string; price: number }>();
-  for (const variant of variants || []) {
-    const product = variant.products as unknown as { name?: string; sale_price?: number | string } | null;
-    byBarcode.set(String(variant.barcode), { id: String(variant.id), price: Number(product?.sale_price || 0) });
-  }
+  const byBarcode = new Map<string, string>();
+  for (const variant of variants || []) byBarcode.set(String(variant.barcode), String(variant.id));
 
   const missing = rows.filter((row) => !byBarcode.has(row.barcode)).map((row) => row.barcode);
   if (missing.length) return actionFail("مفيش قطعة بالباركود: " + missing.join("، "));
 
-  const items = rows.map((row) => {
-    const variant = byBarcode.get(row.barcode)!;
-    return { variant_id: variant.id, quantity: row.quantity, unit_price: variant.price };
+  // The database prices the pieces from the shelf, holds the stock and stamps the deposit with the
+  // open shift, all in one transaction. A failure halfway cannot leave a promise with no hold.
+  const { data, error } = await supabase.rpc("create_layaway", {
+    p_customer_id: customerId,
+    p_due_date: dueDate,
+    p_notes: String(formData.get("notes") || "").trim() || undefined,
+    p_items: rows.map((row) => ({ variant_id: byBarcode.get(row.barcode)!, quantity: row.quantity })),
+    p_deposit: toNumber(formData.get("deposit")),
   });
-  const total = Math.round(items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0) * 100) / 100;
+  if (error) return actionFail(dbMessage(error));
 
-  const deposit = toNumber(formData.get("deposit"));
-  const depositProblem = depositError(total, deposit);
-  if (depositProblem) return actionFail(depositProblem);
-
-  const notes = String(formData.get("notes") || "").trim().slice(0, 500);
-
-  const { data: order, error: orderError } = await supabase
-    .from("layaway_orders")
-    .insert({
-      customer_id: customerId,
-      total_amount: total,
-      deposit_amount: deposit,
-      due_date: dueDate,
-      notes: notes || null,
-      created_by: user.id,
-    })
-    .select("id")
-    .single();
-  if (orderError || !order) return actionFail(dbMessage(orderError, "تعذر حفظ طلب التقسيط."));
-
-  const { error: itemsError } = await supabase
-    .from("layaway_items")
-    .insert(items.map((item) => ({ ...item, layaway_id: order.id })));
-  if (itemsError) return actionFail(dbMessage(itemsError));
-
-  if (deposit > 0) {
-    const { error: depositErrorRow } = await supabase.from("layaway_payments").insert({
-      layaway_id: order.id,
-      amount: deposit,
-      method: "cash",
-      created_by: user.id,
-    });
-    if (depositErrorRow) return actionFail(dbMessage(depositErrorRow));
-  }
-
+  const created = data as { id?: string } | null;
   revalidatePath("/layaway");
-  redirect(`/layaway/${order.id}`);
+  if (created?.id) redirect(`/layaway/${created.id}`);
+  return actionOk();
 }
 
 /** Records one payment against an open layaway. The database guard is the final word. */
 export async function addLayawayPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireAdmin();
+  const { supabase } = await requireAdmin();
 
   const layawayId = String(formData.get("layaway_id") || "");
   if (!uuid.safeParse(layawayId).success) return actionFail("طلب غير صحيح.");
@@ -139,11 +108,11 @@ export async function addLayawayPayment(_prev: ActionState, formData: FormData):
   const amount = toNumber(formData.get("amount"));
   const method = String(formData.get("method") || "cash");
   if (!METHODS.includes(method as (typeof METHODS)[number])) return actionFail("اختر طريقة الدفع.");
-  const reference = String(formData.get("reference") || "").trim().slice(0, 120);
 
+  // The screen refuses early with the same words; the database guard is still the last word, and it
+  // is the function that records which shift took the money.
   const loaded = await loadLayaway(supabase, layawayId);
   if (!loaded) return actionFail("الطلب غير موجود.");
-
   const problem = paymentError(
     {
       total: Number(loaded.order.total_amount),
@@ -156,16 +125,55 @@ export async function addLayawayPayment(_prev: ActionState, formData: FormData):
   );
   if (problem) return actionFail(problem);
 
-  const { error } = await supabase.from("layaway_payments").insert({
-    layaway_id: layawayId,
-    amount,
-    method: method as (typeof METHODS)[number],
-    reference: reference || null,
-    created_by: user.id,
+  const { error } = await supabase.rpc("add_layaway_payment", {
+    p_layaway_id: layawayId,
+    p_amount: amount,
+    p_method: method as (typeof METHODS)[number],
+    p_reference: String(formData.get("reference") || "").trim() || undefined,
   });
   if (error) return actionFail(dbMessage(error));
 
   revalidatePath("/layaway");
   revalidatePath(`/layaway/${layawayId}`);
   return { ...actionOk(), message: "تم تسجيل الدفعة." };
+}
+
+/** Hands a paid-off layaway over: a real sale, its invoice and its stock movement, once. */
+export async function completeLayaway(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const layawayId = String(formData.get("layaway_id") || "");
+  if (!uuid.safeParse(layawayId).success) return actionFail("طلب غير صحيح.");
+
+  const { data, error } = await supabase.rpc("complete_layaway", { p_layaway_id: layawayId });
+  if (error) return actionFail(dbMessage(error));
+
+  const result = data as { invoice_number?: string | number } | null;
+  revalidatePath("/layaway");
+  revalidatePath(`/layaway/${layawayId}`);
+  revalidatePath("/invoices");
+  revalidatePath("/inventory");
+  return {
+    ...actionOk(),
+    message: result?.invoice_number
+      ? `تم التسليم وإنشاء الفاتورة رقم ${arabicDigits(String(result.invoice_number))}.`
+      : "تم التسليم وإنشاء الفاتورة.",
+  };
+}
+
+/** Cancels an open layaway and puts its pieces back on the shelf. */
+export async function cancelLayaway(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const layawayId = String(formData.get("layaway_id") || "");
+  if (!uuid.safeParse(layawayId).success) return actionFail("طلب غير صحيح.");
+
+  const { error } = await supabase.rpc("cancel_layaway", {
+    p_layaway_id: layawayId,
+    p_reason: String(formData.get("reason") || "").trim() || undefined,
+  });
+  if (error) return actionFail(dbMessage(error));
+
+  revalidatePath("/layaway");
+  revalidatePath(`/layaway/${layawayId}`);
+  revalidatePath("/inventory");
+  return { ...actionOk(), message: "تم إلغاء الطلب ورجوع القطع للمخزون." };
 }
