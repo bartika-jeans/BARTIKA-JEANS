@@ -173,7 +173,15 @@ function money(n: number, lang: "en" | "ar"): string {
 function formatDate(value: string, lang: "en" | "ar"): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  // The shop is in Cairo: a receipt printed in UTC is two hours off and looks authoritative.
+  return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", {
+    timeZone: "Africa/Cairo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /** Nested QR markup must carry the SVG namespace or it will not render inside the rasterized image. */
