@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
-import { colorsOf, loadProduct, loadProductImages, sizesOf } from "@/lib/storefront/catalog";
+import { colorsOf, loadProduct, loadProductImages, orderableVariants, sizesOf } from "@/lib/storefront/catalog";
 import { StoreHeader } from "@/components/store-header";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
@@ -55,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           name={product.name}
           price={product.price}
           image={product.image}
-          variants={product.variants}
+          variants={orderableVariants(product)}
         />
       </div>
     </main>

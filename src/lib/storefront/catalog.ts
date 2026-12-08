@@ -87,11 +87,4 @@ export async function loadProduct(sku: string): Promise<CatalogProduct | null> {
   return catalog.find((product) => product.sku === sku) ?? null;
 }
 
-export function colorsOf(product: CatalogProduct): string[] {
-  return Array.from(new Set(product.variants.map((v) => v.color).filter((c): c is string => Boolean(c))));
-}
-
-export function sizesOf(product: CatalogProduct): string[] {
-  const sizes = product.variants.map((v) => v.size).filter((s): s is string => Boolean(s));
-  return Array.from(new Set(sizes)).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
-}
+export { colorsOf, orderableVariants, sizesOf } from "@/lib/storefront/variants";
