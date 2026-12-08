@@ -21,6 +21,8 @@ export type SettingsPatch = {
   quick_discount_percent?: number;
   deposit_percent?: number;
   deposit_minimum?: number;
+  loyalty_points_per_100?: number;
+  loyalty_point_value?: number;
 };
 
 const REQUIRED_TEXT = ["store_name", "store_name_ar"] as const;
@@ -34,7 +36,14 @@ const NULLABLE_TEXT = [
   "instapay_ipa",
   "instapay_url",
 ] as const;
-const NUMBERS = ["exchange_days", "quick_discount_percent", "deposit_percent", "deposit_minimum"] as const;
+const NUMBERS = [
+  "exchange_days",
+  "quick_discount_percent",
+  "deposit_percent",
+  "deposit_minimum",
+  "loyalty_points_per_100",
+  "loyalty_point_value",
+] as const;
 
 export function buildSettingsPatch(values: SettingsValues): SettingsPatch {
   const patch: SettingsPatch = {};

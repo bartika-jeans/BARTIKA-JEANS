@@ -1576,6 +1576,8 @@ export type Database = {
           exchange_days: number
           facebook_url: string | null
           id: number
+          loyalty_point_value: number
+          loyalty_points_per_100: number
           instagram_url: string | null
           instapay_ipa: string | null
           instapay_url: string | null
@@ -1592,6 +1594,8 @@ export type Database = {
           address?: string | null
           deposit_minimum?: number
           deposit_percent?: number
+          loyalty_point_value?: number
+          loyalty_points_per_100?: number
           exchange_days?: number
           facebook_url?: string | null
           id?: number
@@ -1611,6 +1615,8 @@ export type Database = {
           address?: string | null
           deposit_minimum?: number
           deposit_percent?: number
+          loyalty_point_value?: number
+          loyalty_points_per_100?: number
           exchange_days?: number
           facebook_url?: string | null
           id?: number

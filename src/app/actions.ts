@@ -44,6 +44,8 @@ const storeSettingsSchema = z.object({
   quick_discount_percent: z.coerce.number().finite().min(0).max(20),
   deposit_percent: z.coerce.number().finite().min(0).max(100).optional(),
   deposit_minimum: z.coerce.number().finite().min(0).optional(),
+  loyalty_points_per_100: z.coerce.number().finite().min(0).max(100).optional(),
+  loyalty_point_value: z.coerce.number().finite().min(0).max(1000).optional(),
 });
 
 export async function updateStoreSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {

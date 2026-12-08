@@ -166,6 +166,41 @@ export default async function Settings() {
             </div>
           )}
         </ActionForm>
+        <ActionForm action={updateStoreSettingsSection} className="panel grid gap-4 p-5 sm:grid-cols-2">
+          <h3 className="font-black sm:col-span-2">نقاط الولاء</h3>
+          <label className="block text-sm font-bold">
+            نقاط لكل ١٠٠ ج.م من المدفوع
+            <input
+              className="field mt-2"
+              name="loyalty_points_per_100"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              defaultValue={Number(settings.loyalty_points_per_100 ?? 0)}
+              required
+            />
+          </label>
+          <label className="block text-sm font-bold">
+            قيمة النقطة عند الاستخدام (ج.م)
+            <input
+              className="field mt-2"
+              name="loyalty_point_value"
+              type="number"
+              min="0"
+              max="1000"
+              step="0.01"
+              defaultValue={Number(settings.loyalty_point_value ?? 0)}
+              required
+            />
+          </label>
+          <p className="muted text-xs leading-6 sm:col-span-2">
+            القيمة ٠ تعني إن العميل مايكسبش نقاط لحد ما تحدد الرقمين. النقاط بتتسجل في كشف العميل وبتُستخدم في فاتورة قادمة.
+          </p>
+          <div className="sm:col-span-2">
+            <button className="btn btn-primary text-sm">حفظ نقاط الولاء</button>
+          </div>
+        </ActionForm>
       </div>
 
       <ActionForm action={updateReceiptConfig} className="panel mt-5 space-y-4 p-5">
