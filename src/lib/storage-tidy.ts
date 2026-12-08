@@ -10,6 +10,7 @@ export const SUPERSEDED_ARTIFACTS: { bucket: string; name: string }[] = [
   ...["0", "1", "2", "3"].map((n) => ({ bucket: "bartika-private", name: `BARTIKA-JEANS-1.9.7-Setup.part${n}` })),
   ...["0", "1", "2", "3"].map((n) => ({ bucket: "bartika-private", name: `BARTIKA-JEANS-1.9.8-Setup.part${n}` })),
   ...["0", "1", "2", "3"].map((n) => ({ bucket: "bartika-private", name: `BARTIKA-JEANS-1.9.9-Setup.part${n}` })),
+  ...["0", "1", "2", "3"].map((n) => ({ bucket: "bartika-private", name: `BARTIKA-JEANS-1.9.10.part${n}` })),
   ...["0", "1", "2", "3"].map((n) => ({ bucket: "downloads", name: `SHOP-DEVICE-0.2.0-Setupb.part${n}` })),
 ];
 

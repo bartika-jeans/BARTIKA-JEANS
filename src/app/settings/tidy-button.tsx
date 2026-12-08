@@ -61,7 +61,7 @@ export function TidyStorageButton() {
     <div className="mt-4 rounded-xl border border-[var(--bartika-line)] p-3">
       <p className="text-sm font-bold">تنظيف نسخ التسطيب القديمة</p>
       <p className="muted mt-1 text-xs leading-6">
-        يحذف نسخ الويندوز القديمة ١.٩.٧ و١.٩.٨ و١.٩.٩ والنسخة المكررة من SHOP-DEVICE فقط. لا يمس أي بيانات عملاء ولا
+        يحذف نسخ الويندوز القديمة ١.٩.٧ و١.٩.٨ و١.٩.٩ و١.٩.١٠ والنسخة المكررة من SHOP-DEVICE فقط. لا يمس أي بيانات عملاء ولا
         النسخ الاحتياطية ولا مفاتيح التوقيع. الحذف نهائي.
       </p>
       {plan ? (
