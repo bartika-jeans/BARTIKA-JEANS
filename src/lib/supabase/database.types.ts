@@ -2174,7 +2174,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "seller" | "manager"
-      payment_method: "cash" | "instapay" | "visa" | "store_credit"
+      payment_method: "cash" | "instapay" | "visa" | "store_credit" | "loyalty_points"
       sale_status: "completed" | "void"
       stock_movement_type:
         | "opening"

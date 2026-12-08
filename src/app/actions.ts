@@ -288,7 +288,7 @@ const saleSchema = z.object({
   ).min(1).max(100),
   payments: z.array(
     z.object({
-      method: z.enum(["cash", "instapay", "visa", "store_credit"]),
+      method: z.enum(["cash", "instapay", "visa", "store_credit", "loyalty_points"]),
       amount: z.number().finite().positive(),
       reference: z.string().max(120).optional(),
     }),
@@ -356,13 +356,26 @@ export async function checkoutSale(input: unknown): Promise<CheckoutSaleResult> 
   }
 }
 
-/** Find the saved name for a phone number so the POS can autofill it. */
-export async function lookupCustomerByPhone(phone: string): Promise<{ name: string } | null> {
+/**
+ * Find the saved name and points balance for a phone number so the POS can autofill the name and
+ * show what the customer can spend. Points are read from the signed ledger, the same balance the
+ * database checks when the sale is written.
+ */
+export async function lookupCustomerByPhone(phone: string): Promise<{ name: string; points: number } | null> {
   const { supabase } = await requireUser();
   const value = String(phone || "").trim().slice(0, 30);
   if (value.length < 6) return null;
-  const { data } = await supabase.from("customers").select("name").eq("phone", value).maybeSingle();
-  return data && data.name && data.name !== "عميل" ? { name: data.name } : null;
+  const { data } = await supabase.from("customers").select("id,name").eq("phone", value).maybeSingle();
+  if (!data) return null;
+  const { data: loyalty } = await supabase
+    .from("customer_loyalty")
+    .select("points")
+    .eq("customer_id", data.id)
+    .maybeSingle();
+  return {
+    name: data.name && data.name !== "عميل" ? data.name : "",
+    points: Number(loyalty?.points || 0),
+  };
 }
 
 const managerPermissionKeys = [

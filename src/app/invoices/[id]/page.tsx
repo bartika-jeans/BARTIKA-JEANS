@@ -11,6 +11,7 @@ import { exchangePolicyText, parseReceiptConfig, publicUrl, STORE_MAP_URL } from
 import { itemCode } from "@/lib/item-code";
 import { invoiceTitle } from "@/lib/invoice-title";
 import { mergeInvoicePayments } from "@/lib/invoice-payments";
+import { paymentMethodLabel } from "@/lib/payment-labels";
 
 
 export default async function InvoiceDetail({
@@ -356,7 +357,7 @@ export default async function InvoiceDetail({
           <b className="text-sm">وسائل الدفع</b>
           {paymentLines.map((payment, index) => (
             <p key={"pay-" + index} className="muted text-sm">
-              {payment.method === "cash" ? "كاش" : payment.method === "instapay" ? "InstaPay" : "فيزا"}
+              {paymentMethodLabel(payment.method)}
               {" — "}{money(Number(payment.amount))}
               {payment.reference ? ` · ${payment.reference}` : ""}
               {payment.source === "order" ? <span className="muted"> · طلب إلكتروني</span> : null}
@@ -364,7 +365,7 @@ export default async function InvoiceDetail({
           ))}
           {(onlineRefunds || []).map((refund, index) => (
             <p key={"refund-" + index} className="muted text-sm text-red-700">
-              رد {refund.payment_method === "cash" ? "كاش" : refund.payment_method === "instapay" ? "InstaPay" : "فيزا"}
+              رد {paymentMethodLabel(refund.payment_method)}
               {" — −"}{money(Number(refund.amount))}
               {refund.reference ? ` · ${refund.reference}` : ""}
             </p>

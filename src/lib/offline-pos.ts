@@ -1,7 +1,7 @@
 export type OfflineSalePayload = {
   idempotency_key: string;
   items: { variant_id: string; quantity: number }[];
-  payments: { method: "cash" | "instapay" | "visa" | "store_credit"; amount: number; reference?: string }[];
+  payments: { method: "cash" | "instapay" | "visa" | "store_credit" | "loyalty_points"; amount: number; reference?: string }[];
   discount_percent: number;
   customer_phone?: string;
   customer_name?: string;

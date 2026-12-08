@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
+import { arabicDigits } from "@/lib/date-input";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
 import { checkoutSale, lookupCustomerByPhone } from "@/app/actions";
+import { maxRedeemablePoints, pointsToMoney } from "@/lib/loyalty";
 import { switchCartVariant, variantAlternatives } from "@/lib/pos-variants";
 import {
   cachePosCatalog,
@@ -81,6 +83,10 @@ export default function POSClient({
   const [reference, setReference] = useState("");
   const [customer, setCustomer] = useState("");
   const [customerName, setCustomerName] = useState("");
+  // Points the customer spends on this invoice. The balance is read from the ledger when the
+  // phone is entered; the money value is priced here and checked again by the database.
+  const [pointsBalance, setPointsBalance] = useState<number | null>(null);
+  const [pointsInput, setPointsInput] = useState("");
   const [message, setMessage] = useState("");
   const [lastSaleId, setLastSaleId] = useState("");
   const [printFrameSrc, setPrintFrameSrc] = useState("");
@@ -261,7 +267,12 @@ export default function POSClient({
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
   const total = Math.round(subtotal * (1 - discount / 100) * 100) / 100;
-  const firstAmount = paid === "" ? (secondPaid ? 0 : total) : Number(paid);
+  // 0 while the shop has not set a point value in settings, which switches spending off.
+  const pointValue = Number((store as Record<string, unknown>).loyalty_point_value || 0);
+  const pointsUsed = Math.max(0, Math.floor(Number(pointsInput || 0) || 0));
+  const pointsMoney = pointsToMoney(pointsUsed, pointValue);
+  const maxPoints = maxRedeemablePoints(pointsBalance ?? 0, pointValue, Math.max(0, total));
+  const firstAmount = paid === "" ? (secondPaid ? 0 : Math.max(0, Math.round((total - pointsMoney) * 100) / 100)) : Number(paid);
   const secondAmount = Number(secondPaid || 0);
   const paidValue = firstAmount + secondAmount;
 
@@ -294,6 +305,8 @@ export default function POSClient({
     setPaid("");
     setSecondPaid("");
     setCustomer("");
+    setPointsInput("");
+    setPointsBalance(null);
     setReference("");
     setDiscount(0);
     setMessage("تم تعليق الفاتورة. يمكنك استرجاعها من قائمة الفواتير المعلّقة.");
@@ -411,15 +424,24 @@ export default function POSClient({
     setMessage("");
 
     if (!cart.length) return setMessage("أضف صنفًا أولًا");
+    if (pointsUsed > 0) {
+      // Points are a live balance in the database, exactly like store credit: never queued offline.
+      if (!navigator.onLine) return setMessage("النقاط تحتاج اتصالًا بالإنترنت؛ لا يمكن استخدامها بدون اتصال");
+      if (!customer.trim()) return setMessage("النقاط تحتاج رقم عميل على الفاتورة");
+      if (pointsBalance === null) return setMessage("اكتب رقم العميل واطلع من الحقل لتحديث رصيد النقاط");
+      if (pointsUsed > pointsBalance) return setMessage("نقاط العميل لا تكفي");
+      if (pointsMoney > total + 0.004) return setMessage("قيمة النقاط أكبر من إجمالي الفاتورة");
+      if (pointsUsed > maxPoints) return setMessage("قلل النقاط المستخدمة لتغطية المتبقي");
+    }
     if (
       firstAmount < 0 ||
       secondAmount < 0 ||
-      paidValue > total ||
-      (total > 0 && paidValue <= 0)
+      paidValue > Math.round((total - pointsMoney) * 100) / 100 ||
+      (total - pointsMoney > 0.004 && paidValue <= 0)
     ) {
       return setMessage("راجع المبالغ المدفوعة والإجمالي");
     }
-    if (paidValue < total && !customer.trim()) {
+    if (paidValue + pointsMoney < total - 0.004 && !customer.trim()) {
       return setMessage("أدخل رقم هاتف العميل عند وجود مبلغ متبقٍ");
     }
 
@@ -441,6 +463,7 @@ export default function POSClient({
       payments: [
         ...(firstAmount > 0 ? [{ method, amount: firstAmount, reference }] : []),
         ...(secondAmount > 0 ? [{ method: secondMethod, amount: secondAmount, reference }] : []),
+        ...(pointsMoney > 0 ? [{ method: "loyalty_points" as const, amount: pointsMoney }] : []),
       ],
       discount_percent: discount,
       customer_phone: customer || undefined,
@@ -806,7 +829,10 @@ export default function POSClient({
               if (customerName.trim() || customer.trim().length < 6 || !navigator.onLine) return;
               try {
                 const found = await lookupCustomerByPhone(customer);
-                if (found) setCustomerName(found.name);
+                if (found) {
+                  if (found.name) setCustomerName(found.name);
+                  setPointsBalance(found.points);
+                }
               } catch {
                 /* lookup is optional */
               }
@@ -824,6 +850,37 @@ export default function POSClient({
             maxLength={120}
           />
         </label>
+
+        {pointValue > 0 ? (
+          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <p className="text-sm font-bold">
+              نقاط العميل:{" "}
+              {pointsBalance === null
+                ? "اكتب رقم العميل واطلع من الحقل"
+                : arabicDigits(String(pointsBalance)) + " نقطة"}
+              {" · "}
+              قيمة النقطة {money(pointValue)}
+            </p>
+            <label className="mt-2 block text-sm">
+              استخدام نقاط (بالعدد)
+              <input
+                className="field mt-1"
+                type="number"
+                min="0"
+                step="1"
+                value={pointsInput}
+                onChange={(event) => setPointsInput(event.target.value)}
+                placeholder="0"
+              />
+            </label>
+            {pointsUsed > 0 ? (
+              <p className="muted mt-1 text-xs">
+                {arabicDigits(String(pointsUsed))} نقطة = {money(pointsMoney)}، وأقصى ما يمكن استخدامه الآن{" "}
+                {arabicDigits(String(maxPoints))} نقطة.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <label className="mt-3 block text-sm">
           مرجع التحويل / الفيزا
@@ -849,13 +906,19 @@ export default function POSClient({
             <span>الإجمالي بعد الخصم</span>
             <b className="text-xl text-emerald-950">{money(total)}</b>
           </div>
+          {pointsMoney > 0 ? (
+            <div className="flex justify-between text-sm">
+              <span>مدفوع بالنقاط ({arabicDigits(String(pointsUsed))} نقطة)</span>
+              <b>{money(pointsMoney)}</b>
+            </div>
+          ) : null}
           <div className="flex justify-between text-sm">
             <span>إجمالي المدفوع</span>
             <b>{money(paidValue)}</b>
           </div>
           <div className="flex justify-between text-sm">
             <span>المتبقي</span>
-            <b>{money(Math.max(0, total - paidValue))}</b>
+            <b>{money(Math.max(0, total - paidValue - pointsMoney))}</b>
           </div>
         </div>
 

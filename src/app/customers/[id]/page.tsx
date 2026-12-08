@@ -87,6 +87,12 @@ export default async function CustomerDetail({
   const loyaltyPoints = Number(loyalty?.points || 0);
   const loyaltyRate = Number(loyaltySettings?.loyalty_points_per_100 || 0);
   const loyaltyValue = Number(loyaltySettings?.loyalty_point_value || 0);
+  const { data: loyaltyRows } = await supabase
+    .from("loyalty_entries")
+    .select("id,points,kind,note,created_at")
+    .eq("customer_id", id)
+    .order("created_at", { ascending: false })
+    .limit(10);
 
   const rows = sales || [];
   const totalSales = rows.reduce((sum, sale) => sum + Number(sale.total), 0);
@@ -170,6 +176,34 @@ export default async function CustomerDetail({
           </div>
           <b className="text-xl text-emerald-950">{arabicDigits(String(loyaltyPoints))} نقطة</b>
         </div>
+        {(loyaltyRows || []).length ? (
+          <div className="table-wrap mt-3">
+            <table>
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>الحركة</th>
+                  <th>النقاط</th>
+                  <th>الملاحظة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(loyaltyRows || []).map((row) => (
+                  <tr key={row.id}>
+                    <td>{cairoDateTime(row.created_at)}</td>
+                    <td>
+                      {row.kind === "earn" ? "نقاط مكتسبة" : row.kind === "redeem" ? "نقاط مستخدمة" : "تسوية"}
+                    </td>
+                    <td>{arabicDigits(String(Number(row.points)))}</td>
+                    <td className="muted text-xs">{row.note || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted mt-3 text-sm">مفيش حركات نقاط لهذا العميل.</p>
+        )}
       </section>
 
       <section className="panel grid gap-3 p-5 sm:grid-cols-2">

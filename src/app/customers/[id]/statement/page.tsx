@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { cairoDate } from "@/lib/cairo-time";
 import { moneyNum } from "@/lib/money";
+import { paymentMethodLabels } from "@/lib/payment-labels";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { buildLedger } from "@/lib/ledger";
 import { PrintButton } from "@/app/reports/daily/print-button";
 
-const methodNames: Record<string, string> = { cash: "كاش", instapay: "InstaPay", visa: "فيزا" };
+const methodNames: Record<string, string> = paymentMethodLabels;
 
 
 export default async function Statement({ params }: { params: Promise<{ id: string }> }) {
