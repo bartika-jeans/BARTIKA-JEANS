@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
+import { emptyCartCouponMessage } from "@/lib/pos-coupon";
 import { arabicDigits } from "@/lib/date-input";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
@@ -759,9 +760,17 @@ export default function POSClient({
             <button
               type="button"
               className="btn btn-gold"
-              disabled={couponPending || coupon !== null || !couponCode.trim() || cart.length === 0}
+              disabled={couponPending || coupon !== null || !couponCode.trim()}
               onClick={async () => {
                 setCouponPending(true);
+                if (cart.length === 0) {
+                  // Answer even with nothing in the cart: the code's own reason first, so the
+                  // cashier learns whether the code is wrong or the cart is simply empty.
+                  const probe = await applyCoupon(couponCode, 0);
+                  setCouponPending(false);
+                  setCouponMessage(emptyCartCouponMessage(probe));
+                  return;
+                }
                 const result = await applyCoupon(couponCode, afterPercent);
                 setCouponPending(false);
                 if (!result.ok) {
