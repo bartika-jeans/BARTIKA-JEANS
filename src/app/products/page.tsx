@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/action-form";
 import { money } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { PageHeader } from "@/components/page-header";
 import { addProduct } from "@/app/actions";
 import { CloudinaryProductImage } from "@/components/cloudinary-product-image";
 import Link from "next/link";
@@ -21,7 +22,7 @@ export default async function Products() {
 
   return (
     <Shell user={user.email || ""} role="admin">
-      <h2 className="mb-5 text-2xl font-black">إدارة المنتجات</h2>
+      <PageHeader title="إدارة المنتجات" subtitle="إضافة وتعديل وأرشفة الأصناف" />
       <details className="mb-6">
       <summary className="btn btn-gold mb-3 inline-block cursor-pointer text-sm">＋ إضافة صنف جديد</summary>
       <ActionForm

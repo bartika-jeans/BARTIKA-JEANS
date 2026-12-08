@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { StockIn } from "./stock-in";
+import { PageHeader } from "@/components/page-header";
 import { reorderSuggestions } from "@/lib/reorder";
 
 const LOW = 2; // same threshold the dashboard counts as low stock
@@ -103,10 +104,11 @@ export default async function Inventory({
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-black">المخزون والجرد</h2>
-        <Link href="/inventory/matrix" className="btn btn-gold text-sm">مصفوفة المقاسات والنواقص</Link>
-      </div>
+      <PageHeader
+        title="المخزون والجرد"
+        subtitle="كل مقاس وكميته، والوارد، واللي ناقص"
+        action={<Link href="/inventory/matrix" className="btn btn-gold text-sm">مصفوفة المقاسات والنواقص</Link>}
+      />
 
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="panel p-4 text-center"><div className="muted text-xs">المتاح للبيع</div><div className="text-2xl font-black">{n(available)}</div><div className="muted text-xs">قطعة</div></div>

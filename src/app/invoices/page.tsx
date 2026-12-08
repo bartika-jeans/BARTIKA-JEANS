@@ -3,6 +3,7 @@ import { cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { PageHeader } from "@/components/page-header";
 import { formatDayInput, parseDayInput } from "@/lib/date-input";
 import { cairoDayRange } from "@/lib/day-range";
 
@@ -46,10 +47,11 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-black">الفواتير</h2>
-        <Link className="btn btn-primary" href="/pos">＋ بيع جديد</Link>
-      </div>
+      <PageHeader
+        title="الفواتير"
+        subtitle="كل فاتورة ومدفوعاتها وحالتها"
+        action={<Link className="btn btn-primary" href="/pos">＋ بيع جديد</Link>}
+      />
       <form method="get" className="panel mb-4 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-6">
         <input className="field xl:col-span-2" name="q" defaultValue={q} placeholder="رقم الفاتورة أو اسم/رقم العميل" />
         <input className="field" name="from" defaultValue={formatDayInput(fromDay)} placeholder="يوم/شهر/سنة" inputMode="numeric" dir="ltr" aria-label="من تاريخ" />

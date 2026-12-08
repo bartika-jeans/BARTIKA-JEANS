@@ -2,6 +2,7 @@ import { hasPermission, requireUser } from "@/lib/auth";
 import { cairoDate, cairoDateTime } from "@/lib/cairo-time";
 import { money } from "@/lib/money";
 import { Shell } from "@/components/shell";
+import { PageHeader } from "@/components/page-header";
 import { openCashSession, closeCashSession, addExpense } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 
@@ -36,7 +37,7 @@ export default async function Cash() {
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
-      <h2 className="mb-5 text-2xl font-black">الخزينة والورديات</h2>
+      <PageHeader title="الخزينة والورديات" subtitle="فتح وردية، عدّ الدرج، وإغلاق اليوم" />
 
       <ActionForm action={openCashSession} className="panel mb-5 flex flex-wrap items-end gap-3 p-5">
         <label className="min-w-52 flex-1 text-sm">
