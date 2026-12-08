@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { moneyNum } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -6,7 +7,7 @@ import { buildLedger } from "@/lib/ledger";
 import { PrintButton } from "@/app/reports/daily/print-button";
 
 const methodNames: Record<string, string> = { cash: "كاش", instapay: "InstaPay", visa: "فيزا" };
-const fmt = (v: number) => v.toFixed(2);
+
 
 export default async function Statement({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -73,9 +74,9 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
                 <tr key={i}>
                   <td>{new Date(e.date).toLocaleDateString("ar-EG")}</td>
                   <td>{e.label}</td>
-                  <td>{e.debit ? fmt(e.debit) : ""}</td>
-                  <td>{e.credit ? fmt(e.credit) : ""}</td>
-                  <td className="font-bold">{fmt(e.balance)}</td>
+                  <td>{e.debit ? moneyNum(e.debit) : ""}</td>
+                  <td>{e.credit ? moneyNum(e.credit) : ""}</td>
+                  <td className="font-bold">{moneyNum(e.balance)}</td>
                 </tr>
               ))}
               {!entries.length ? (
@@ -84,10 +85,10 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
             </tbody>
           </table>
         </div>
-        <p className="mt-4 font-black">الرصيد المستحق: {fmt(balance)} ج.م</p>
+        <p className="mt-4 font-black">الرصيد المستحق: {moneyNum(balance)} ج.م</p>
         {Math.abs(balance - dueSum) > 0.01 ? (
           <p className="mt-2 text-xs text-amber-800">
-            تنبيه: رصيد الكشف ({fmt(balance)}) يختلف عن مجموع المتبقي في الفواتير ({fmt(dueSum)}). راجع الفواتير.
+            تنبيه: رصيد الكشف ({moneyNum(balance)}) يختلف عن مجموع المتبقي في الفواتير ({moneyNum(dueSum)}). راجع الفواتير.
           </p>
         ) : null}
       </div>

@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { money } from "@/lib/money";
 import { IdempotencyKeyField } from "@/components/idempotency-key";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
@@ -78,8 +79,6 @@ export default async function OnlineOrders() {
     id: session.id,
     label: `بائع ${session.seller_id.slice(0, 8)} · ${new Date(session.opened_at).toLocaleTimeString("ar-EG")}`,
   }));
-  const money = (value: number) =>
-    new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(value);
   const methodName = (method: string) =>
     method === "cash" ? "كاش" : method === "instapay" ? "InstaPay" : "Visa";
 

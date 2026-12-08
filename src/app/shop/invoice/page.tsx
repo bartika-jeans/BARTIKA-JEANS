@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BRAND_LOGO_URL, BRAND_RECEIPT_ADDRESS, BRAND_TRADEMARK } from "@/lib/brand";
@@ -49,8 +50,6 @@ type OrderInvoice = {
   invoice: Invoice | null;
 };
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(value);
 
 const methodLabel = (method: string) =>
   method === "cash" ? "كاش" : method === "instapay" ? "InstaPay" : method === "visa" ? "Visa" : method;

@@ -1,3 +1,4 @@
+import { money as sharedMoney } from "./money";
 import { exchangePolicyText } from "./receipt-config";
 
 /**
@@ -166,8 +167,10 @@ function esc(value: unknown): string {
 }
 
 function money(n: number, lang: "en" | "ar"): string {
+  // Arabic receipts use the shop's one money format, so paper and screen agree.
+  if (lang === "ar") return sharedMoney(n);
   const s = (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return lang === "ar" ? `${s} ج.م` : `${s} EGP`;
+  return `${s} EGP`;
 }
 
 function formatDate(value: string, lang: "en" | "ar"): string {

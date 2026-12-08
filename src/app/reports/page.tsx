@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { ConfirmLink } from "@/components/confirm-link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -26,12 +27,6 @@ type ReportJson = {
   matched_gross_profit?: number | null;
 };
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-EG", {
-    style: "currency",
-    currency: "EGP",
-    maximumFractionDigits: 2,
-  }).format(value);
 
 function metric(title: string, value: number, note?: string) {
   return (

@@ -1,4 +1,5 @@
 import { hasPermission, requireUser } from "@/lib/auth";
+import { money } from "@/lib/money";
 import { Shell } from "@/components/shell";
 import { openCashSession, closeCashSession, addExpense } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
@@ -69,10 +70,10 @@ export default async function Cash() {
             {(sessions || []).map((session) => (
               <tr key={session.id}>
                 <td>{new Date(session.opened_at).toLocaleString("ar-EG")}</td>
-                <td>{Number(session.opening_cash).toFixed(2)}</td>
-                <td>{session.expected_cash === null ? "—" : Number(session.expected_cash).toFixed(2)}</td>
-                <td>{session.counted_cash === null ? "—" : Number(session.counted_cash).toFixed(2)}</td>
-                <td>{session.variance === null ? "—" : Number(session.variance).toFixed(2)}</td>
+                <td>{money(Number(session.opening_cash))}</td>
+                <td>{money(session.expected_cash === null ? "—" : Number(session.expected_cash))}</td>
+                <td>{money(session.counted_cash === null ? "—" : Number(session.counted_cash))}</td>
+                <td>{money(session.variance === null ? "—" : Number(session.variance))}</td>
                 <td>{session.status === "open" ? "مفتوحة" : "مغلقة"}</td>
                 <td>
                   {session.status === "open" && (session.seller_id === user.id || isAdmin) ? (
@@ -150,7 +151,7 @@ export default async function Cash() {
                   <td>{new Date(expense.created_at).toLocaleDateString("ar-EG")}</td>
                   <td>{expense.category}</td>
                   <td>{expense.description}</td>
-                  <td>{Number(expense.amount).toFixed(2)}</td>
+                  <td>{money(Number(expense.amount))}</td>
                   <td>{expense.payment_method}</td>
                   <td>
                     {expense.cash_session_id

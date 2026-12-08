@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { money } from "@/lib/money";
 import { processSaleExchange } from "@/app/actions";
 import { initialActionState } from "@/lib/action-result";
 
@@ -32,12 +33,6 @@ const newLine = (id: string): ExchangeLine => ({
   replacement_variant_id: "",
 });
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-EG", {
-    style: "currency",
-    currency: "EGP",
-    maximumFractionDigits: 2,
-  }).format(value);
 
 export function ExchangeForm({
   saleId,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 
@@ -87,9 +88,9 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
                   </td>
                   <td>{c ? `${c.name} ${c.phone ? "· " + c.phone : ""}` : "—"}</td>
                   <td>{new Date(invoice.created_at).toLocaleString("ar-EG")}</td>
-                  <td>{Number(invoice.total).toFixed(2)}</td>
-                  <td>{Number(invoice.paid).toFixed(2)}</td>
-                  <td>{Number(invoice.due).toFixed(2)}</td>
+                  <td>{money(Number(invoice.total))}</td>
+                  <td>{money(Number(invoice.paid))}</td>
+                  <td>{money(Number(invoice.due))}</td>
                   <td>{invoice.status === "void" ? "ملغاة" : invoice.status === "completed" ? "مكتملة" : invoice.status}</td>
                 </tr>
               );

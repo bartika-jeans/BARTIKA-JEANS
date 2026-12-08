@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 
@@ -43,8 +44,6 @@ type PaymentRow = {
 
 type RefundRow = PaymentRow;
 
-const money = (value: number) =>
-  new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(value);
 
 const methodLabel = (method: string) =>
   method === "cash" ? "كاش" : method === "instapay" ? "InstaPay" : method === "visa" ? "Visa" : method;

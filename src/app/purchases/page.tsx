@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { money } from "@/lib/money";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -151,10 +152,10 @@ export default async function Purchases() {
                   </td>
                   <td>{invoice.invoice_reference || invoice.id.slice(0, 8)}</td>
                   <td>{new Date(invoice.created_at).toLocaleDateString("ar-EG")}</td>
-                  <td>{Number(invoice.subtotal).toFixed(2)} ج.م</td>
-                  <td>{Number(invoice.paid).toFixed(2)} ج.م</td>
+                  <td>{money(Number(invoice.subtotal))}</td>
+                  <td>{money(Number(invoice.paid))}</td>
                   <td className={Number(invoice.due) > 0 ? "font-bold text-amber-800" : ""}>
-                    {Number(invoice.due).toFixed(2)} ج.م
+                    {money(Number(invoice.due))}
                   </td>
                   <td>{invoice.status}</td>
                   {isAdmin ? (

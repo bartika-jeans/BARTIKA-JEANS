@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -29,7 +30,7 @@ export default async function Home({
   if (queryError) throw new Error("تعذر تحميل مؤشرات لوحة التحكم: " + queryError.message);
   const total = (sales.data || []).reduce((sum,row)=>sum+Number(row.total),0);
   const quantity = (stock.data || []).reduce((sum,row)=>sum+Number(row.quantity),0);
-  const money = new Intl.NumberFormat("ar-EG",{style:"currency",currency:"EGP",maximumFractionDigits:2}).format(total);
+  const moneyValue = money(total);
 
   return (
     <Shell user={user.email || "مستخدم"} role={profile.role}>
@@ -38,7 +39,7 @@ export default async function Home({
         <Link className="btn btn-primary" href="/pos">＋ فاتورة جديدة</Link>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat title="مبيعات اليوم" value={money}/>
+        <Stat title="مبيعات اليوم" value={moneyValue}/>
         <Stat title="فواتير اليوم" value={String(sales.data?.length||0)}/>
         <Stat title="الأصناف النشطة" value={String(products.count||0)}/>
         <Stat title="إجمالي القطع بالمخزون" value={String(quantity)}/>

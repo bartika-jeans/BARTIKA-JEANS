@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionForm } from "@/components/action-form";
+import { money } from "@/lib/money";
 import { useMemo, useState } from "react";
 import { receivePurchase } from "@/app/actions";
 
@@ -179,7 +180,7 @@ export function PurchaseInvoiceForm({
                 <b className="text-emerald-950">
                   {line.quantity && line.unit_cost !== "" &&
                   Number.isFinite(Number(line.quantity) * Number(line.unit_cost))
-                    ? (Number(line.quantity) * Number(line.unit_cost)).toFixed(2)
+                    ? money(Number(line.quantity) * Number(line.unit_cost))
                     : "0.00"}{" "}
                   ج.م
                 </b>
@@ -201,11 +202,11 @@ export function PurchaseInvoiceForm({
       <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
         <div>
           <p className="muted text-xs">إجمالي فاتورة الشراء</p>
-          <b className="text-lg">{subtotal.toFixed(2)} ج.م</b>
+          <b className="text-lg">{money(subtotal)}</b>
         </div>
         <div>
           <p className="muted text-xs">المتبقي بعد الاستلام</p>
-          <b className="text-lg">{subtotal.toFixed(2)} ج.م</b>
+          <b className="text-lg">{money(subtotal)}</b>
           <p className="muted mt-1 text-xs">يتم تسجيل أي سداد لاحق من كشف حساب المورد بشكل منفصل وموثق.</p>
         </div>
       </div>

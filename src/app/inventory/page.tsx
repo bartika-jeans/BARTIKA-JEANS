@@ -142,11 +142,11 @@ export default async function Inventory({
             <tr>
               <th>الصورة</th>
               <th>الصنف</th>
-              <th>القسم</th>
-              <th>النوع</th>
-              <th>الستايل</th>
-              <th>SKU</th>
-              <th>باركود</th>
+              <th className="hidden 2xl:table-cell">القسم</th>
+              <th className="hidden 2xl:table-cell">النوع</th>
+              <th className="hidden 2xl:table-cell">الستايل</th>
+              <th className="hidden 2xl:table-cell">SKU</th>
+              <th className="hidden 2xl:table-cell">باركود</th>
               <th>المقاس</th>
               <th>اللون</th>
               <th>الرصيد الفعلي</th>
@@ -170,11 +170,11 @@ export default async function Inventory({
                     ) : "—"}
                   </td>
                   <td>{product?.name || "—"}</td>
-                  <td>{product?.category || "—"}</td>
-                  <td>{product?.product_type || "—"}</td>
-                  <td>{product?.style || "—"}</td>
-                  <td>{product?.sku || "—"}</td>
-                  <td>{variant?.barcode || "—"}</td>
+                  <td className="hidden 2xl:table-cell">{product?.category || "—"}</td>
+                  <td className="hidden 2xl:table-cell">{product?.product_type || "—"}</td>
+                  <td className="hidden 2xl:table-cell">{product?.style || "—"}</td>
+                  <td className="hidden 2xl:table-cell">{product?.sku || "—"}</td>
+                  <td className="hidden 2xl:table-cell">{variant?.barcode || "—"}</td>
                   <td>{variant?.size || "—"}</td>
                   <td>{variant?.color || "—"}</td>
                   <td>{row.quantity}</td>

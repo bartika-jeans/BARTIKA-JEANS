@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -10,11 +11,6 @@ import { itemCode } from "@/lib/item-code";
 import { invoiceTitle } from "@/lib/invoice-title";
 import { mergeInvoicePayments } from "@/lib/invoice-payments";
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat("ar-EG", {
-    style: "currency",
-    currency: "EGP",
-  }).format(n);
 
 export default async function InvoiceDetail({
   params,
@@ -242,7 +238,7 @@ export default async function InvoiceDetail({
             الحالة: <b>{sale.status === "void" ? "ملغاة" : "معتمدة"}</b>
           </p>
           <p>
-            المدفوع: <b>{fmt(Number(sale.paid))}</b>
+            المدفوع: <b>{money(Number(sale.paid))}</b>
           </p>
           {cfg.show_customer && customerRow ? (
             <p>
@@ -262,11 +258,11 @@ export default async function InvoiceDetail({
             <div className="thermal-item" key={"thermal-" + index}>
               <div className="thermal-item-name">{item.product_name_snapshot}</div>
               <div className="thermal-item-meta">
-                <span>الكمية: {item.quantity} × {fmt(Number(item.unit_price))}</span>
-                <strong>{fmt(Number(item.line_total) - Number(item.discount_amount))}</strong>
+                <span>الكمية: {item.quantity} × {money(Number(item.unit_price))}</span>
+                <strong>{money(Number(item.line_total) - Number(item.discount_amount))}</strong>
               </div>
               {Number(item.discount_amount) > 0 ? (
-                <small className="thermal-item-discount">خصم الصنف: {fmt(Number(item.discount_amount))}</small>
+                <small className="thermal-item-discount">خصم الصنف: {money(Number(item.discount_amount))}</small>
               ) : null}
             </div>
           ))}
@@ -295,9 +291,9 @@ export default async function InvoiceDetail({
                 <td>{item.product_name_snapshot}</td>
                 {cfg.show_barcode_column ? <td className="thermal-hide">{codeForItem(item)}</td> : null}
                 <td>{item.quantity}</td>
-                <td>{fmt(Number(item.unit_price))}</td>
+                <td>{money(Number(item.unit_price))}</td>
                 <td>
-                  {fmt(Number(item.line_total) - Number(item.discount_amount))}
+                  {money(Number(item.line_total) - Number(item.discount_amount))}
                 </td>
               </tr>
             ))}
@@ -307,31 +303,31 @@ export default async function InvoiceDetail({
         <div className="invoice-box mt-5 mr-auto max-w-xs space-y-2 text-sm">
           <p className="flex justify-between">
             <span>الإجمالي قبل الخصم</span>
-            <b>{fmt(Number(sale.subtotal))}</b>
+            <b>{money(Number(sale.subtotal))}</b>
           </p>
           {cfg.show_discount ? (
             <p className="flex justify-between">
               <span>الخصم</span>
-              <b>{fmt(Number(sale.discount_amount))}</b>
+              <b>{money(Number(sale.discount_amount))}</b>
             </p>
           ) : null}
           {Number(sale.shipping_amount || 0) > 0 ? (
             <p className="flex justify-between">
               <span>الشحن</span>
-              <b>{fmt(Number(sale.shipping_amount))}</b>
+              <b>{money(Number(sale.shipping_amount))}</b>
             </p>
           ) : null}
           <p className="flex justify-between border-t pt-2 text-lg">
             <span>الصافي</span>
-            <b>{fmt(Number(sale.total))}</b>
+            <b>{money(Number(sale.total))}</b>
           </p>
           <p className="flex justify-between">
             <span>المدفوع</span>
-            <b>{fmt(Number(sale.paid))}</b>
+            <b>{money(Number(sale.paid))}</b>
           </p>
           <p className="flex justify-between">
             <span>المتبقي</span>
-            <b>{fmt(Number(sale.due))}</b>
+            <b>{money(Number(sale.due))}</b>
           </p>
         </div>
 
@@ -360,7 +356,7 @@ export default async function InvoiceDetail({
           {paymentLines.map((payment, index) => (
             <p key={"pay-" + index} className="muted text-sm">
               {payment.method === "cash" ? "كاش" : payment.method === "instapay" ? "InstaPay" : "فيزا"}
-              {" — "}{fmt(Number(payment.amount))}
+              {" — "}{money(Number(payment.amount))}
               {payment.reference ? ` · ${payment.reference}` : ""}
               {payment.source === "order" ? <span className="muted"> · طلب إلكتروني</span> : null}
             </p>
@@ -368,7 +364,7 @@ export default async function InvoiceDetail({
           {(onlineRefunds || []).map((refund, index) => (
             <p key={"refund-" + index} className="muted text-sm text-red-700">
               رد {refund.payment_method === "cash" ? "كاش" : refund.payment_method === "instapay" ? "InstaPay" : "فيزا"}
-              {" — −"}{fmt(Number(refund.amount))}
+              {" — −"}{money(Number(refund.amount))}
               {refund.reference ? ` · ${refund.reference}` : ""}
             </p>
           ))}

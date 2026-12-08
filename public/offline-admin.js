@@ -35,8 +35,13 @@
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arNumber(s) {
+    return String(s).replace(/[0-9]/g, function (d) { return AR_DIGITS[Number(d)]; })
+      .replace(/\./g, "\u066B").replace(/,/g, "\u066C");
+  }
   function money(n) {
-    return (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ج.م";
+    return arNumber((Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + " ج.م";
   }
   function el(id) { return document.getElementById(id); }
 

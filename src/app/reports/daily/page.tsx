@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { cairoDayRange, cairoToday, isValidDay } from "@/lib/day-range";
@@ -11,7 +12,7 @@ import {
 import { PrintButton } from "./print-button";
 import { SavePanel } from "./save-panel";
 
-const money = (v: number) => `${v.toFixed(2)} ج.م`;
+
 const methodNames: Record<string, string> = { cash: "كاش", instapay: "InstaPay", visa: "فيزا" };
 
 export default async function DailyReport({

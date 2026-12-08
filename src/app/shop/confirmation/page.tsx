@@ -1,12 +1,9 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { DepositForm } from "./deposit-form";
 
 export const dynamic = "force-dynamic";
-
-function money(value: number) {
-  return new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(value) + " ج.م";
-}
 
 export default async function OrderConfirmation({
   searchParams,

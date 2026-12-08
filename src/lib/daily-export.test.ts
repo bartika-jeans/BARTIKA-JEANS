@@ -45,9 +45,9 @@ describe("buildDayReport", () => {
     const r = await buildDayReport(db, "2026-12-01");
     const get = (label: string) => r.summary.find((s) => s.label.startsWith(label))?.value;
     expect(get("عدد الفواتير")).toBe("1");
-    expect(get("إجمالي المبيعات")).toBe("100.00 ج.م");
-    expect(get("مقبوضات كاش")).toBe("100.00 ج.م");
-    expect(get("مقبوضات فيزا")).toBe("0.00 ج.م"); // void sale payment excluded
+    expect(get("إجمالي المبيعات")).toBe(100); // real number, so the accountant can SUM it
+    expect(get("مقبوضات كاش")).toBe(100);
+    expect(get("مقبوضات فيزا")).toBe(0); // void sale payment excluded
     expect(r.sheets.find((s) => s.name === "الفواتير")?.rows).toHaveLength(2); // void is listed, not summed
     expect(r.sheets.find((s) => s.name === "النواقص")?.rows).toHaveLength(1);
     expect(r.sheets.find((s) => s.name === "مستحقات الموردين")?.rows[0]).toContain(600);

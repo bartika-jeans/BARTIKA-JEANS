@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { moneyNum } from "@/lib/money";
 import { getSessionContext } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ function parseSince(raw: string | null) {
   return parsed;
 }
 
-const money = (value: number) => new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(value);
+const money = (value: number) => moneyNum(value);
 
 /**
  * Small polled feed for the admin bell: new online orders and new transfer receipts since a

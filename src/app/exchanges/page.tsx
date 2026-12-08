@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { money } from "@/lib/money";
 import { getSessionContext, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { ExchangeForm } from "./exchange-form";
@@ -225,11 +226,11 @@ export default async function Exchanges({
             </div>
             <div>
               <p className="muted text-xs">الإجمالي</p>
-              <b>{Number(sale.total).toFixed(2)} ج.م</b>
+              <b>{money(Number(sale.total))}</b>
             </div>
             <div>
               <p className="muted text-xs">المدفوع</p>
-              <b>{Number(sale.paid).toFixed(2)} ج.م</b>
+              <b>{money(Number(sale.paid))}</b>
             </div>
             <p className="muted text-xs sm:col-span-3">
               تاريخ البيع: {new Date(sale.created_at).toLocaleString("ar-EG")}
@@ -272,7 +273,7 @@ export default async function Exchanges({
                       ? "غير مطابق"
                       : "طوعي"}
                 </td>
-                <td>{Number(exchange.price_difference).toFixed(2)} ج.م</td>
+                <td>{money(Number(exchange.price_difference))}</td>
                 <td>{exchange.status === "completed" ? "مكتملة" : exchange.status}</td>
               </tr>
             ))}

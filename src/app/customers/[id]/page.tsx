@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -70,12 +71,6 @@ export default async function CustomerDetail({
   const totalSales = rows.reduce((sum, sale) => sum + Number(sale.total), 0);
   const totalPaid = rows.reduce((sum, sale) => sum + Number(sale.paid), 0);
   const totalDue = rows.reduce((sum, sale) => sum + Number(sale.due), 0);
-  const fmt = (value: number) =>
-    new Intl.NumberFormat("ar-EG", {
-      style: "currency",
-      currency: "EGP",
-      maximumFractionDigits: 2,
-    }).format(value);
 
   return (
     <Shell user={user.email || ""} role={profile.role}>
@@ -121,21 +116,21 @@ export default async function CustomerDetail({
       <section className="my-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="panel p-4">
           <p className="muted text-xs">إجمالي قيمة الفواتير الظاهرة</p>
-          <b className="mt-2 block text-xl">{fmt(totalSales)}</b>
+          <b className="mt-2 block text-xl">{money(totalSales)}</b>
         </div>
         <div className="panel p-4">
           <p className="muted text-xs">إجمالي المدفوع</p>
-          <b className="mt-2 block text-xl">{fmt(totalPaid)}</b>
+          <b className="mt-2 block text-xl">{money(totalPaid)}</b>
         </div>
         <div className="panel p-4">
           <p className="muted text-xs">إجمالي الرصيد المستحق الظاهر</p>
-          <b className="mt-2 block text-xl">{fmt(totalDue)}</b>
+          <b className="mt-2 block text-xl">{money(totalDue)}</b>
         </div>
         {isAdmin ? (
           <div className="panel p-4">
             <p className="muted text-xs">حد الائتمان المعتمد</p>
-            <b className="mt-2 block text-xl">{fmt(creditLimit)}</b>
-            <p className="muted mt-1 text-xs">المتاح حاليًا: {fmt(Math.max(0, creditLimit - totalDue))}</p>
+            <b className="mt-2 block text-xl">{money(creditLimit)}</b>
+            <p className="muted mt-1 text-xs">المتاح حاليًا: {money(Math.max(0, creditLimit - totalDue))}</p>
           </div>
         ) : null}
       </section>
@@ -189,10 +184,10 @@ export default async function CustomerDetail({
                   </Link>
                 </td>
                 <td>{new Date(sale.created_at).toLocaleString("ar-EG")}</td>
-                <td>{fmt(Number(sale.total))}</td>
-                <td>{fmt(Number(sale.paid))}</td>
+                <td>{money(Number(sale.total))}</td>
+                <td>{money(Number(sale.paid))}</td>
                 <td className={Number(sale.due) > 0 ? "font-bold text-amber-800" : ""}>
-                  {fmt(Number(sale.due))}
+                  {money(Number(sale.due))}
                 </td>
                 <td>{sale.status === "completed" ? "مكتملة" : "ملغاة"}</td>
               </tr>
@@ -210,7 +205,7 @@ export default async function CustomerDetail({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <b>الفاتورة #{sale.invoice_number}</b>
                   <span className="text-sm font-bold text-amber-800">
-                    المتبقي: {fmt(Number(sale.due))}
+                    المتبقي: {money(Number(sale.due))}
                   </span>
                 </div>
                 <CustomerCollectionForm saleId={sale.id} due={Number(sale.due)} />
@@ -242,7 +237,7 @@ export default async function CustomerDetail({
                   </Link>
                 </td>
                 <td>{x.reason}</td>
-                <td>{Number(x.price_difference).toFixed(2)}</td>
+                <td>{money(Number(x.price_difference))}</td>
                 <td>{x.status}</td>
               </tr>
             ))}

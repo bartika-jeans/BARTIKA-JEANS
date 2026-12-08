@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { money } from "@/lib/money";
 import { QRCodeSVG } from "qrcode.react";
 import { STORE_MAP_URL, publicUrl } from "@/lib/receipt-config";
 import { checkoutSale, lookupCustomerByPhone } from "@/app/actions";
@@ -803,19 +804,19 @@ export default function POSClient({
         <div className="mt-4 space-y-2 rounded-xl bg-emerald-50 p-4">
           <div className="flex justify-between">
             <span>قبل الخصم</span>
-            <b>{subtotal.toFixed(2)} ج.م</b>
+            <b>{money(subtotal)}</b>
           </div>
           <div className="flex justify-between">
             <span>الإجمالي بعد الخصم</span>
-            <b className="text-xl text-emerald-950">{total.toFixed(2)} ج.م</b>
+            <b className="text-xl text-emerald-950">{money(total)}</b>
           </div>
           <div className="flex justify-between text-sm">
             <span>إجمالي المدفوع</span>
-            <b>{paidValue.toFixed(2)} ج.م</b>
+            <b>{money(paidValue)}</b>
           </div>
           <div className="flex justify-between text-sm">
             <span>المتبقي</span>
-            <b>{Math.max(0, total - paidValue).toFixed(2)} ج.م</b>
+            <b>{money(Math.max(0, total - paidValue))}</b>
           </div>
         </div>
 

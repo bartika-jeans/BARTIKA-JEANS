@@ -93,12 +93,12 @@ async function variantMap(db: DbClient, variantIds: string[]): Promise<Map<strin
 export type DayReport = {
   title: string;
   day: string | null;
-  summary: { label: string; value: string }[];
+  summary: { label: string; value: string | number }[];
   sheets: Sheet[];
   note: string;
 };
 
-async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promise<{ sheets: Sheet[]; summary: { label: string; value: string }[] }> {
+async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promise<{ sheets: Sheet[]; summary: { label: string; value: string | number }[] }> {
   const sales = await read(db, "sales", "id,invoice_number,created_at,status,subtotal,discount_amount,shipping_amount,total,paid,due,customer_id,seller_id,source_online_order_id", p);
   const saleIds = sales.map((s) => str(s.id));
   const invoiceOf = new Map(sales.map((s) => [str(s.id), num(s.invoice_number)]));
@@ -142,7 +142,8 @@ async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promi
   const voidIds = new Set(sales.filter((s) => s.status === "void").map((s) => str(s.id)));
   for (const x of pays) if (!voidIds.has(str(x.sale_id))) byMethod[str(x.method)] = (byMethod[str(x.method)] || 0) + num(x.amount);
   const refunds = settlements.filter((s) => s.direction === "refund").reduce((a, s) => a + num(s.amount), 0);
-  const money = (v: number) => v.toFixed(2) + " ج.م";
+  // Excel cells stay real numbers: an accountant's SUM has to work, whatever digits his machine shows.
+  const money = (v: number) => Math.round((Number(v) || 0) * 100) / 100;
 
   const shortages = inventory
     .filter((i) => num(i.quantity) <= LOW_STOCK_LIMIT)

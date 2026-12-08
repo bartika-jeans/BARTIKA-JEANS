@@ -175,7 +175,7 @@
     });
   }
 
-  const money = (n) => Number(n || 0).toFixed(2) + " ج.م";
+  const money = (n) => core.money(n, "ar");
   const total = () => Math.round(cart.reduce((s,x)=>s+x.price*x.qty,0)*(1-Number($("discount").value||0)/100)*100)/100;
   const firstPaid = () => $("paid").value === ""
     ? (Number($("secondPaid").value || 0) > 0 ? 0 : total())

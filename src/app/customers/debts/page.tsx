@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { moneyNum } from "@/lib/money";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { agingBucket } from "@/lib/ledger";
 
-const fmt = (v: number) => v.toFixed(2);
+
 
 export default async function Debts() {
   const { supabase, user, profile } = await requireUser();
@@ -72,10 +73,10 @@ export default async function Debts() {
               <tr key={id}>
                 <td><Link className="font-bold text-emerald-800 underline" href={`/customers/${id}`}>{r.name}</Link></td>
                 <td dir="ltr">{r.phone}</td>
-                <td className="font-bold text-amber-800">{fmt(r.due)}</td>
-                <td>{fmt(r.b["0-30"])}</td>
-                <td>{fmt(r.b["31-60"])}</td>
-                <td className={r.b["61+"] > 0 ? "font-bold text-red-700" : ""}>{fmt(r.b["61+"])}</td>
+                <td className="font-bold text-amber-800">{moneyNum(r.due)}</td>
+                <td>{moneyNum(r.b["0-30"])}</td>
+                <td>{moneyNum(r.b["31-60"])}</td>
+                <td className={r.b["61+"] > 0 ? "font-bold text-red-700" : ""}>{moneyNum(r.b["61+"])}</td>
                 <td><Link className="underline" href={`/customers/${id}/statement`}>كشف حساب</Link></td>
               </tr>
             ))}
@@ -84,7 +85,7 @@ export default async function Debts() {
             ) : null}
           </tbody>
         </table>
-        <p className="mt-3 font-black">إجمالي المديونيات: {fmt(total)} ج.م</p>
+        <p className="mt-3 font-black">إجمالي المديونيات: {moneyNum(total)} ج.م</p>
         <p className="muted mt-1 text-xs">العمر محسوب من تاريخ الفاتورة.</p>
       </div>
     </Shell>

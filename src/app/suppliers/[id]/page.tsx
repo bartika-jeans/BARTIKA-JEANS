@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
@@ -63,12 +64,6 @@ export default async function SupplierStatement({
     label: `بائع ${session.seller_id.slice(0, 8)} · ${new Date(session.opened_at).toLocaleTimeString("ar-EG")}`,
   }));
 
-  const money = (amount: number) =>
-    new Intl.NumberFormat("ar-EG", {
-      style: "currency",
-      currency: "EGP",
-      maximumFractionDigits: 2,
-    }).format(amount);
 
   return (
     <Shell user={user.email || ""} role={profile.role}>

@@ -148,15 +148,21 @@
     return "الاستبدال خلال " + unit + "، مع الحفاظ على الحقوق القانونية للمستهلك.";
   }
 
+  var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  function arNumber(s) {
+    return String(s).replace(/[0-9]/g, function (d) { return AR_DIGITS[Number(d)]; })
+      .replace(/\./g, "\u066B").replace(/,/g, "\u066C");
+  }
+
   function money(n, lang) {
     var s = (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return lang === "ar" ? s + " ج.م" : s + " EGP";
+    return lang === "ar" ? arNumber(s) + " ج.م" : s + " EGP";
   }
 
   function formatDate(value, lang) {
     var d = new Date(value);
     if (isNaN(d.getTime())) return "";
-    return d.toLocaleString(lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
 
   /* Nested QR markup must carry the SVG namespace or it will not render inside the
@@ -184,6 +190,7 @@
     var show = function (key, dflt) { return cfg[key] === undefined ? dflt : !!cfg[key]; };
     var lang = cfg.receipt_language === "ar" ? "ar" : "en";
     var T = STR[lang];
+    var variantHead = lang === "ar" ? "المقاس/اللون" : "Size/Colour";
     var name = lang === "ar" ? (store.store_name_ar || store.store_name || "بارتيكا جينز") : (store.store_name || "BARTIKA JEANS");
     var temporary = opts.temporary !== false;
     var M = function (n) { return money(n, lang); };
@@ -191,9 +198,9 @@
     for (var i = 0; i < receipt.lines.length; i++) {
       var l = receipt.lines[i];
       var variantNote = [l.size, l.color].filter(Boolean).map(function (v) { return esc(v); }).join(" · ");
-      var label = esc(l.name) + (variantNote ? '<br /><small class="r-variant">' + variantNote + "</small>" : "");
-      var meta = T.qty + " " + esc(l.qty) + " × " + M(l.price) + (Number(l.discount) > 0 ? " · " + T.itemDiscount + " " + M(l.discount) : "");
-      rows += '<tr><td class="r-cell-item"><b>' + label + "</b><br /><small>" + meta + '</small></td><td class="r-cell-amt">' + M(l.price * l.qty) + "</td></tr>";
+      var code = String(l.code == null ? "" : l.code).trim();
+      var meta = (code ? esc(T.code) + " " + esc(code) + " · " : "") + T.qty + " " + esc(l.qty) + " × " + M(l.price) + (Number(l.discount) > 0 ? " · " + T.itemDiscount + " " + M(l.discount) : "");
+      rows += '<tr><td class="r-cell-item"><b>' + esc(l.name) + "</b><br /><small>" + meta + '</small></td><td class="r-cell-var">' + (variantNote || "—") + '</td><td class="r-cell-amt">' + M(l.price * l.qty) + "</td></tr>";
     }
     var pays = "";
     for (var p = 0; p < (receipt.payments || []).length; p++) {
@@ -223,7 +230,7 @@
     }
     if (opts.status === "void") fields += "<tr><th>" + T.voidMark + "</th><td><b>" + T.voidMark + "</b></td></tr>";
     out += '<table class="r-tbl">' + fields + "</table>";
-    out += '<table class="r-tbl"><tr><th>' + T.itemHead + "</th><th>" + T.amountHead + "</th></tr>" + rows + "</table>";
+    out += '<table class="r-tbl"><tr><th>' + T.itemHead + "</th><th>" + variantHead + "</th><th>" + T.amountHead + "</th></tr>" + rows + "</table>";
     var totRows = "<tr><th>" + T.subtotal + "</th><td>" + M(receipt.subtotal) + "</td></tr>";
     if (show("show_discount", true) && receipt.discount_amount > 0) totRows += "<tr><th>" + T.discount + "</th><td>" + M(receipt.discount_amount) + "</td></tr>";
     if (Number(opts.shipping_amount) > 0) totRows += "<tr><th>" + T.delivery + "</th><td>" + M(opts.shipping_amount) + "</td></tr>";
@@ -347,6 +354,8 @@
     RECEIPT_CSS: RECEIPT_CSS,
     RECEIPT_WIDTH_PX: RECEIPT_WIDTH_PX,
     round2: round2,
+    money: money,
+    arNumber: arNumber,
     exchangePolicyText: exchangePolicyText,
     exchangePolicyTextAr: exchangePolicyTextAr,
     ADDRESS_FALLBACK: ADDRESS_FALLBACK,

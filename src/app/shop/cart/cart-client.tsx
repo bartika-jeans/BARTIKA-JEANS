@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { money } from "@/lib/money";
 import Link from "next/link";
 import { createOnlineOrder } from "@/app/actions";
 import { readCart, writeCart, type CartLine } from "../p/[sku]/add-to-cart";
@@ -213,22 +214,22 @@ export function CartClient({
         <dl className="space-y-1 border-t border-emerald-950/10 pt-3 text-sm">
           <div className="flex justify-between">
             <dt className="text-emerald-900/70">المنتجات</dt>
-            <dd className="font-bold">{subtotal.toFixed(2)} ج.م</dd>
+            <dd className="font-bold">{money(subtotal)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-emerald-900/70">الشحن</dt>
-            <dd className="font-bold">{shipping.toFixed(2)} ج.م</dd>
+            <dd className="font-bold">{money(shipping)}</dd>
           </div>
           <div className="flex justify-between text-base">
             <dt className="font-black">الإجمالي</dt>
-            <dd className="font-black">{total.toFixed(2)} ج.م</dd>
+            <dd className="font-black">{money(total)}</dd>
           </div>
           {deposit > 0 ? (
             <div className="flex justify-between text-emerald-800">
               <dt>
                 الديبوزيت المطلوب ({depositPercent}% بحد أدنى {depositMinimum.toFixed(0)} ج.م)
               </dt>
-              <dd className="font-black">{deposit.toFixed(2)} ج.م</dd>
+              <dd className="font-black">{money(deposit)}</dd>
             </div>
           ) : null}
         </dl>

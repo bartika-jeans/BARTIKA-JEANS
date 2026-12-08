@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { money } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { addProduct } from "@/app/actions";
@@ -86,7 +87,7 @@ export default async function Products() {
                 </td>
                 <td>{product.name}{product.is_active ? "" : " (مؤرشف)"}</td>
                 <td>{product.sku}</td>
-                <td>{Number(product.sale_price).toFixed(2)} ج.م</td>
+                <td>{money(Number(product.sale_price))}</td>
                 <td>
                   {product.product_variants.map((variant) => (
                     <div key={variant.id} className="text-sm">
