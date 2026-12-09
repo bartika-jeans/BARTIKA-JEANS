@@ -43,7 +43,7 @@ export default async function Products() {
             name="cost"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             placeholder="جنيه مصري"
             required
           />

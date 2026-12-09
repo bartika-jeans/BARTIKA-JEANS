@@ -163,7 +163,9 @@ const productSchema = z.object({
   description_en: z.string().trim().max(2000).optional(),
   sku: z.string().trim().min(2).max(80),
   category: z.string().trim().max(80).optional(),
-  cost: z.coerce.number().finite().min(0),
+  // Cost is what makes the profit reports possible: with a zero cost the reports return a null
+  // profit for every line that touches the product, so the owner sees no margin at all.
+  cost: z.coerce.number().finite().positive("سعر التكلفة مطلوب لحساب الربح"),
   price: z.coerce.number().finite().positive(),
   variants_json: z.string().min(2),
   image_url: z.union([z.string().url(), z.literal("")]).optional(),
@@ -1386,7 +1388,9 @@ const productEditSchema = z.object({
   name: z.string().trim().min(2).max(160),
   sku: z.string().trim().min(2).max(80),
   category: z.string().trim().max(80),
-  cost: z.coerce.number().finite().min(0),
+  // Cost is what makes the profit reports possible: with a zero cost the reports return a null
+  // profit for every line that touches the product, so the owner sees no margin at all.
+  cost: z.coerce.number().finite().positive("سعر التكلفة مطلوب لحساب الربح"),
   price: z.coerce.number().finite().positive(),
   variants_json: z.string().min(2),
 });
