@@ -2,12 +2,12 @@
 
 منصة عربية RTL لمتجر BARTIKA JEANS تجمع بين الكتالوج العام وطلبات الشراء الإلكترونية ونظام نقاط البيع وإدارة الفرع. الهوية البصرية كحلي شبه أسود وأزرق ملكي مع ذهبي معدني، مطابقة لمرجع الشعار المعتمد، والعملة الجنيه المصري (EGP).
 
-> آخر تحقق تشغيلي: 16 نوفمبر 2026. المرجع التفصيلي للحالة الحية هو `docs/IMPLEMENTATION_STATUS_AR.md`، وخطوات التجهيز في `docs/PRODUCTION_SETUP_AR.md`.
+> آخر تحقق تشغيلي: 9 ديسمبر 2026. للبناء من نسخة نضيفة: `BUILD.md`، وللتثبيت: `INSTALL.md`، ولمشاكل التشغيل: `docs/TROUBLESHOOTING_AR.md`، وقاعدة البيانات: `docs/DATABASE.md`.
 
 ## الخدمات والإطلاق الحالي
 
-- GitHub: `zikrofficial-X/BARTIKA-JEANS` — المستودع ما زال **Public**. يجب تحويله إلى Private قبل إدخال بيانات عملاء أو أسرار تشغيل.
-- Supabase BARTIKA: Project Ref `gnebcwgaahwowxwiqqlj`، Frankfurt (`eu-central-1`)؛ قاعدة مستقلة عن ZIKR.
+- GitHub: `mohamedalaa7785-afk/BARTIKA-JEANS` — مستودع المشروع الكامل (تاريخ كامل، المخطط، أدوات البناء). عام بطلب صاحب المحل، ومفيهوش أي بيانات عملاء ولا أسرار: راجع `docs/DATABASE.md`. المستودع القديم `bartikajeansbartikastore-arch/BARTIKA-JEANS` موقوف من GitHub وطلبه للاستعادة مفتوح.
+- Supabase BARTIKA: Project Ref `ltmjpqpuqaknnfjdgflp`. قاعدة الجهاز المحلية (pglite) بتستخدم نفس المخطط: 52 جدول في `public` و121 migration.
 - Vercel: المشروع `bartika-jeans` مربوط بالمستودع والفرع `main`.
 - الدومين الأساسي: [https://bartika-jeans.vercel.app](https://bartika-jeans.vercel.app).
 - آخر Production: Deployment `dpl_Bo8o2pqJ4kwJx22LbUAEYVNpHN9m` بحالة READY على Commit `b3559c7715ce514b513184ceb71d9d2445d10f55`.
