@@ -8,7 +8,7 @@
 
 - GitHub: `bartika-jeans/BARTIKA-JEANS` — المستودع الكامل بتاريخه ومخططه وأدوات البناء. عام بطلب صاحب المحل، ولا يحتوي أي أسرار ولا بيانات عملاء: راجع `docs/DATABASE.md`.
 - Supabase (مشروع الإنتاج الحالي): Project Ref `rhrwdrqrmqsuoaujhwuo`. المخطط كامل من `supabase/migrations` (121 migration): 47 جدولًا و3 views و67 دالة و102 سياسة RLS، وbucket `product-images` عام لصور المنتجات.
-- Vercel: مشروع `bartika-jeans` على حساب Vercel جديد، والدومين الأساسي [https://bartika-jeans-six.vercel.app](https://bartika-jeans-six.vercel.app).
+- Vercel: مشروع `bartika-jeans` على حساب Vercel جديد، والدومين الأساسي [https://bartikajeansstore.vercel.app](https://bartikajeansstore.vercel.app).
 - Cloudinary: cloud name `vqohgnxn`، والصور تُرفع داخل مجلد `bartika-jeans/products`.
 - GitHub Actions: install وtypecheck وtests وlint وproduction build على كل push إلى `main`.
 
