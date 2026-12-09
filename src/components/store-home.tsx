@@ -6,12 +6,16 @@ import { loadVideos } from "@/lib/storefront/videos";
 import { StoreVideos } from "@/components/store-videos";
 import { StoreHeader } from "@/components/store-header";
 import { money } from "@/lib/money";
+import { loadWhatsappNumber } from "@/lib/storefront/contact";
+import { productAskLink } from "@/lib/storefront/whatsapp";
+import { publicUrl } from "@/lib/receipt-config";
 
 export const revalidate = 60;
 
 export async function StoreHome() {
   const catalog = await loadCatalog();
   const videos = await loadVideos();
+  const whatsappNumber = await loadWhatsappNumber();
   // The hero must always show a photo: the first product that has one.
   const hero = catalog.find((product) => product.image) ?? catalog[0];
   // Rows instead of one grid: what just arrived, what is cheap enough to move, and the bigger sizes.
@@ -58,8 +62,11 @@ export async function StoreHome() {
             </Link>
           </div>
           <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {row.products.map((product) => (
-              <Link key={`${row.title}-${product.id}`} href={`/shop/p/${product.sku}`} className="group block">
+            {row.products.map((product) => {
+              const ask = productAskLink(whatsappNumber, product.name, `${publicUrl("")}/shop/p/${product.sku}`);
+              return (
+              <div key={`${row.title}-${product.id}`}>
+              <Link href={`/shop/p/${product.sku}`} className="group block">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
                   {product.image ? (
                     <Image
@@ -79,7 +86,20 @@ export async function StoreHome() {
                 <h3 className="mt-3 text-sm font-bold text-emerald-950">{product.name}</h3>
                 <p className="mt-1 text-sm font-black text-gold-700">{money(product.price)}</p>
               </Link>
-            ))}
+              {ask ? (
+                <a
+                  href={ask}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`اسأل عن ${product.name} على واتساب`}
+                  className="mt-2 flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-[11px] font-bold text-emerald-900"
+                >
+                  اسأل على واتساب
+                </a>
+              ) : null}
+              </div>
+              );
+            })}
           </div>
         </section>
       ))}

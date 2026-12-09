@@ -15,6 +15,7 @@ export type SettingsPatch = {
   instagram_url?: string | null;
   tiktok_url?: string | null;
   whatsapp_url?: string | null;
+  whatsapp_number?: string | null;
   instapay_ipa?: string | null;
   instapay_url?: string | null;
   exchange_days?: number;
@@ -33,6 +34,7 @@ const NULLABLE_TEXT = [
   "instagram_url",
   "tiktok_url",
   "whatsapp_url",
+  "whatsapp_number",
   "instapay_ipa",
   "instapay_url",
 ] as const;

@@ -1918,6 +1918,7 @@ export type Database = {
           store_name_ar: string
           tiktok_url: string | null
           whatsapp_url: string | null
+          whatsapp_number: string | null
         }
         Insert: {
           address?: string | null
@@ -1939,6 +1940,7 @@ export type Database = {
           store_name_ar?: string
           tiktok_url?: string | null
           whatsapp_url?: string | null
+          whatsapp_number?: string | null
         }
         Update: {
           address?: string | null
@@ -1960,6 +1962,7 @@ export type Database = {
           store_name_ar?: string
           tiktok_url?: string | null
           whatsapp_url?: string | null
+          whatsapp_number?: string | null
         }
         Relationships: []
       }

@@ -114,6 +114,10 @@ export default async function Settings() {
             WhatsApp
             <input className="field mt-2" name="whatsapp_url" type="url" dir="ltr" defaultValue={settings.whatsapp_url || ""} placeholder="https://wa.me/..." />
           </label>
+          <label className="block text-sm font-bold">
+            رقم واتساب للطلبات (بصيغة دولية أو محلية)
+            <input className="field mt-2" name="whatsapp_number" dir="ltr" defaultValue={settings.whatsapp_number || ""} placeholder="01133238551 أو 201133238551" />
+          </label>
           <div className="sm:col-span-2">
             <button className="btn btn-primary text-sm">حفظ الروابط</button>
           </div>
