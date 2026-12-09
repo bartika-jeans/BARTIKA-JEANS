@@ -8,6 +8,7 @@
 // The window only ever loads http://127.0.0.1:3100 - fully offline.
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { app, BrowserWindow, dialog, shell } = require("electron");
 const { pathToFileURL } = require("node:url");
@@ -123,6 +124,86 @@ function pickDataDir() {
   return preferred;
 }
 
+
+// Facts about the machine and the data folder, written into the log so a failure that only
+// happens on the shop's own PC can be read from the log instead of guessed at.
+function machineFacts(dir) {
+  const facts = {
+    platform: process.platform,
+    arch: process.arch,
+    release: os.release(),
+    totalMemMB: Math.round(os.totalmem() / 1048576),
+    freeMemMB: Math.round(os.freemem() / 1048576),
+    dir,
+  };
+  try {
+    let files = 0;
+    let bytes = 0;
+    let stopped = false;
+    const walk = (d) => {
+      if (stopped) return;
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        if (files > 20000) { stopped = true; return; }
+        const child = path.join(d, e.name);
+        if (e.isDirectory()) walk(child);
+        else {
+          files += 1;
+          try { bytes += fs.statSync(child).size; } catch (_e) { /* gone */ }
+        }
+      }
+    };
+    if (fs.existsSync(dir)) walk(dir);
+    facts.files = files;
+    facts.bytes = bytes;
+    facts.walkStopped = stopped;
+  } catch (e) {
+    facts.walkError = e && e.message;
+  }
+  try {
+    facts.pgVersion = fs.readFileSync(path.join(dir, "PG_VERSION"), "utf8").trim();
+  } catch (_e) {
+    facts.pgVersion = "missing";
+  }
+  return JSON.stringify(facts);
+}
+
+// A local database that will not open must never leave the shop without a till. A fresh
+// database is proved to work first, the old folder is moved aside and kept, and only then
+// does the fresh one become the live database. Nothing is ever deleted.
+async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const asideDir = `${brokenDataDir}.broken-${stamp}`;
+  try {
+    fs.renameSync(brokenDataDir, asideDir);
+    writeLog(`recovery: the old database is kept whole at ${asideDir}`);
+  } catch (e) {
+    writeLog(`recovery: could not move the old database aside (${e && e.message})`);
+    return null;
+  }
+  try {
+    fs.mkdirSync(brokenDataDir, { recursive: true });
+    const fresh = await startDb(brokenDataDir, migrationsDir, deviceMigrationsDir);
+    writeLog("recovery: the shop is running on a fresh database, the old one is kept aside");
+    dialog.showMessageBox({
+      type: "warning",
+      title: "اتعملت قاعدة بيانات جديدة",
+      message: "قاعدة البيانات القديمة ما فتحتش، والبرنامج فتح بقاعدة جديدة",
+      detail:
+        "مفيش أي بيانات اتمسحت. القاعدة القديمة اتنقلت كاملة إلى:\n" +
+        asideDir +
+        "\n\nالبرنامج هينزّل بيانات المحل من السحابة. ولو في فواتير قديمة لسه ما وصلتش للسحابة، هي موجودة في المجلد اللي فوق وممكن نرجّعها.",
+      buttons: ["تمام"],
+      noLink: true,
+    }).catch(() => {});
+    return { db: fresh.db, dataDir: brokenDataDir };
+  } catch (e) {
+    writeLog(`recovery: a fresh database fails on this machine too (${e && e.message}); putting the old folder back`);
+    try { fs.rmSync(brokenDataDir, { recursive: true, force: true }); } catch (_e) { /* best effort */ }
+    try { fs.renameSync(asideDir, brokenDataDir); } catch (_e) { /* best effort */ }
+    return null;
+  }
+}
+
 async function startStack() {
   const deviceDir = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar.unpacked", "device")
@@ -132,7 +213,7 @@ async function startStack() {
     : path.join(__dirname, "..", "..", "supabase", "migrations");
   // His old install kept its shop in its own app-data folder. If that folder is there and
   // this one is empty, use the old folder instead of starting a second, empty shop.
-  const dataDir = pickDataDir();
+  let dataDir = pickDataDir();
   if (!dirHasFiles(dataDir)) firstRunDataDir = dataDir;
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
@@ -144,7 +225,19 @@ async function startStack() {
   const deviceMigrationsDir = app.isPackaged
     ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "migrations")
     : path.join(__dirname, "..", "migrations");
-  const { db } = await startDb(dataDir, migrationsDir, deviceMigrationsDir);
+  let db;
+  try {
+    ({ db } = await startDb(dataDir, migrationsDir, deviceMigrationsDir));
+  } catch (error) {
+    const why = error && error.message ? error.message : String(error);
+    writeLog(`database failed to open: ${why}`);
+    writeLog(`machine: ${machineFacts(dataDir)}`);
+    if (firstRunDataDir) throw error;
+    const recovered = await recoverDatabase(dataDir, migrationsDir, deviceMigrationsDir);
+    if (!recovered) throw error;
+    db = recovered.db;
+    dataDir = recovered.dataDir;
+  }
   dbHandle = db;
   writeLog("database up");
 
