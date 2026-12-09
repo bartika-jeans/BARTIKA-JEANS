@@ -47,14 +47,25 @@ export default function VideosEditor({ products }: { products: { id: string; nam
     setBusy(true);
     setProgress(0);
     try {
+      // Every step reports its own reason: a generic "unexpected error" hides a refused signature,
+      // a refused file and a failed save behind the same words.
       const sigRes = await fetch("/api/cloudinary/signature", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind: "video" }),
       });
-      const sig = (await sigRes.json()) as Signature & { error?: string };
-      if (!sigRes.ok || sig.error) {
-        setMessage(sig.error || "تعذر تجهيز الرفع. راجع إعدادات Cloudinary.");
+      const sigText = await sigRes.text();
+      let sig: (Signature & { error?: string }) | null = null;
+      try {
+        sig = JSON.parse(sigText) as Signature & { error?: string };
+      } catch {
+        sig = null;
+      }
+      if (!sigRes.ok || !sig || sig.error) {
+        setMessage(
+          sig?.error ||
+            `تعذر تجهيز الرفع (${sigRes.status}). ${sigText.slice(0, 160) || "رد غير مفهوم من السيرفر."}`,
+        );
         return;
       }
 
@@ -77,12 +88,16 @@ export default function VideosEditor({ products }: { products: { id: string; nam
           try {
             const body = JSON.parse(xhr.responseText);
             if (xhr.status >= 200 && xhr.status < 300 && body.public_id) resolve({ public_id: body.public_id });
-            else resolve({ error: body?.error?.message || "فشل رفع الفيديو." });
+            else
+              resolve({
+                error: `فشل رفع الفيديو (${xhr.status}): ${body?.error?.message || "رد غير مفهوم من Cloudinary"}`,
+              });
           } catch {
-            resolve({ error: "فشل رفع الفيديو." });
+            resolve({ error: `فشل رفع الفيديو (${xhr.status}): رد غير مفهوم من Cloudinary` });
           }
         };
-        xhr.onerror = () => resolve({ error: "انقطع الاتصال أثناء الرفع." });
+        xhr.onerror = () => resolve({ error: "انقطع الاتصال أثناء الرفع. جرّب شبكة أفضل." });
+        xhr.ontimeout = () => resolve({ error: "انتهت مهلة الرفع قبل اكتماله. جرّب ملفًا أصغر." });
         xhr.send(form);
       });
 
@@ -97,7 +112,17 @@ export default function VideosEditor({ products }: { products: { id: string; nam
       fd.set("video_url", videoUrl(sig.cloudName, uploaded.public_id));
       fd.set("poster_url", videoPosterUrl(sig.cloudName, uploaded.public_id));
       if (productId) fd.set("product_id", productId);
-      const saved = await addStoreVideo(initialActionState, fd);
+      let saved;
+      try {
+        saved = await addStoreVideo(initialActionState, fd);
+      } catch (error) {
+        setMessage(
+          "تم رفع الفيديو لكن حفظه فشل: " +
+            (error instanceof Error ? error.message : "خطأ غير معروف") +
+            " — الفيديو موجود على Cloudinary، أعد المحاولة بعد تحديث الصفحة.",
+        );
+        return;
+      }
       if (!saved.ok) {
         setMessage(saved.message || "تم الرفع لكن لم يتم حفظه في المتجر.");
         return;
@@ -108,8 +133,10 @@ export default function VideosEditor({ products }: { products: { id: string; nam
       setProgress(100);
       if (fileRef.current) fileRef.current.value = "";
       setPending(null);
-    } catch {
-      setMessage("حصل خطأ غير متوقع أثناء الرفع.");
+    } catch (error) {
+      setMessage(
+        "حصل خطأ أثناء الرفع: " + (error instanceof Error ? error.message : "خطأ غير معروف") + ". جرّب تاني.",
+      );
     } finally {
       setBusy(false);
     }

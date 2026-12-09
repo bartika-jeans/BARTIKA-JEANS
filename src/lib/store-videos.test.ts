@@ -31,4 +31,11 @@ describe("store video rules", () => {
     expect(videoUrl("shop", "bartika-jeans/videos/a")).toBe("https://res.cloudinary.com/shop/video/upload/bartika-jeans/videos/a");
     expect(videoPosterUrl("shop", "bartika-jeans/videos/a")).toContain("so_1");
   });
+
+  it("accepts the names a phone hands over, with the format as the type or a leading word", () => {
+    expect(checkVideoFile({ name: "mp4.1000080043", size: 5_000_000, type: "video/mp4" })).toMatchObject({ ok: true });
+    expect(checkVideoFile({ name: "mp4.1000080043", size: 5_000_000, type: "" })).toMatchObject({ ok: true });
+    expect(checkVideoFile({ name: "VID_20261209.mp4", size: 5_000_000, type: "" })).toMatchObject({ ok: true });
+    expect(checkVideoFile({ name: "clip.pdf", size: 5_000_000, type: "application/pdf" })).toMatchObject({ ok: false });
+  });
 });

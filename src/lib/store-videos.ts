@@ -21,7 +21,14 @@ export type VideoCheck =
 /** Accepts mp4, webm and mov only, and says why in Arabic when it refuses. */
 export function checkVideoFile(file: { name: string; size: number; type?: string }): VideoCheck {
   const name = (file.name || "").toLowerCase();
-  const ext = ALLOWED.find((entry) => name.endsWith(entry.ext));
+  const type = (file.type || "").toLowerCase();
+  // Phones hand over names that carry no extension ("mp4.1000080043" from Android), so the
+  // MIME type and a leading format word count as proof too; otherwise a real MP4 is refused.
+  const ext =
+    ALLOWED.find((entry) => name.endsWith(entry.ext)) ||
+    ALLOWED.find((entry) => entry.mime.includes(type as never)) ||
+    ALLOWED.find((entry) => !name.includes(".") && name.startsWith(entry.ext.slice(1))) ||
+    ALLOWED.find((entry) => name.startsWith(entry.ext.slice(1) + "."));
   if (!ext) {
     return { ok: false, error: "الصيغة غير مدعومة. المسموح: MP4 أو WebM أو MOV." };
   }
