@@ -96,6 +96,10 @@
         "provider": "generic",
         "url": "https://github.com/bartikajeansbartikastore-arch/BARTIKA-JEANS-RELEASES/releases/latest/download"
       }
+    ],
+    "electronLanguages": [
+      "ar",
+      "en-US"
     ]
   },
   "dependencies": {
