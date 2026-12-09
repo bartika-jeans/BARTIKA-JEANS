@@ -1,5 +1,6 @@
 "use client";
 import { STALE_BUILD_EVENT } from "@/components/stale-build-guard";
+import { InvoiceBlockBanner } from "./invoice-block-banner";
 import { isStaleBuildError } from "@/lib/build-id";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -550,6 +551,7 @@ export default function POSClient({
 
   return (
     <main className="grid gap-5 pb-24 xl:grid-cols-[1.4fr_1fr] xl:pb-0">
+      <InvoiceBlockBanner refreshKey={offlineRecords.length} />
       <div ref={qrRef} hidden aria-hidden="true">
         <QRCodeSVG value={publicUrl("/links")} size={84} level="H" marginSize={3} />
         <QRCodeSVG value={store.receipt_config?.location_url || STORE_MAP_URL} size={84} level="H" marginSize={3} />

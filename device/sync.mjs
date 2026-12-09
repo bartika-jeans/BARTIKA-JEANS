@@ -193,6 +193,11 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
 
   // The block of invoice numbers this till prints comes from the cloud, so every till in the
   // shop draws from one sequence. Top up while there is still runway; the till never waits.
+  // A bigger block means fewer round trips and enough runway to warn before it empties; the
+  // top-up fires at a quarter of it, and the till shows the same warning on screen.
+  const INVOICE_BLOCK_SIZE = 100;
+  const INVOICE_TOP_UP_AT = 25;
+
   async function ensureInvoiceBlock() {
     try {
       const r = await db.query(
@@ -200,12 +205,15 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
       );
       const row = r.rows[0];
       const left = row ? Number(row.to_no) - Number(row.next_no) + 1 : 0;
-      if (left > 10) return;
+      // Top up while the till still has runway: the cashier must never reach the last number
+      // without a warning, and a block of 100 numbers is reserved well before this fires.
+      if (left > INVOICE_TOP_UP_AT) return;
+      log(`invoice numbers low (${left} left): asking the cloud for the next block`);
       const code = installId(dataDir).replace(/-/g, "").slice(0, 20);
       const reserve = () => fetch(`${config.url}/api/device/invoice-block`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-device-token": config.token },
-        body: JSON.stringify({ device_code: code, size: 20 }),
+        body: JSON.stringify({ device_code: code, size: INVOICE_BLOCK_SIZE }),
         signal: AbortSignal.timeout(20000),
       });
       let res = await reserve();
