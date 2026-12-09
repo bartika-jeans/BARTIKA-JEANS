@@ -16,6 +16,78 @@ type Signature = {
   signature: string;
 };
 
+type UploadOutcome = { ok: true; public_id: string } | { ok: false; error: string; retryable: boolean };
+
+/**
+ * Ask our server for an upload signature. Every failure carries its own reason: a refused
+ * signature and an unreachable server look the same to the owner otherwise.
+ */
+async function readSignature(): Promise<{ sig?: Signature; error?: string }> {
+  try {
+    const res = await fetch("/api/cloudinary/signature", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "video" }),
+    });
+    const text = await res.text();
+    let parsed: (Signature & { error?: string }) | null = null;
+    try {
+      parsed = JSON.parse(text) as Signature & { error?: string };
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok || !parsed || parsed.error) {
+      return {
+        error: parsed?.error || `تعذر تجهيز الرفع (${res.status}). ${text.slice(0, 160) || "رد غير مفهوم من السيرفر."}`,
+      };
+    }
+    return { sig: parsed };
+  } catch {
+    return { error: "تعذر الوصول للسيرفر لتجهيز الرفع. اتأكد من الاتصال وجرّب تاني." };
+  }
+}
+
+/**
+ * Send the file straight to Cloudinary. A dropped connection is marked retryable so the caller can
+ * try once more instead of telling the owner his upload failed when the network only blinked.
+ */
+function postVideo(sig: Signature, file: File, onProgress: (percent: number) => void): Promise<UploadOutcome> {
+  return new Promise<UploadOutcome>((resolve) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("api_key", sig.apiKey);
+    form.append("timestamp", String(sig.timestamp));
+    form.append("signature", sig.signature);
+    if (sig.folderMode === "fixed" && sig.folder) form.append("folder", sig.folder);
+    if (sig.folderMode === "dynamic" && sig.assetFolder) form.append("asset_folder", sig.assetFolder);
+    if (sig.folderMode === "dynamic" && sig.publicIdPrefix) form.append("public_id_prefix", sig.publicIdPrefix);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      try {
+        const body = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300 && body.public_id) resolve({ ok: true, public_id: body.public_id });
+        else
+          resolve({
+            ok: false,
+            retryable: false,
+            error: `فشل رفع الفيديو (${xhr.status}): ${body?.error?.message || "رد غير مفهوم من Cloudinary"}`,
+          });
+      } catch {
+        resolve({ ok: false, retryable: false, error: `فشل رفع الفيديو (${xhr.status}): رد غير مفهوم من Cloudinary` });
+      }
+    };
+    xhr.onerror = () => resolve({ ok: false, retryable: true, error: "انقطع الاتصال أثناء الرفع. جرّب شبكة أفضل." });
+    xhr.ontimeout = () =>
+      resolve({ ok: false, retryable: true, error: "انتهت مهلة الرفع قبل اكتماله. جرّب ملفًا أصغر." });
+    xhr.send(form);
+  });
+}
+
 /**
  * Upload a video straight to Cloudinary with a signature the server signs, then save the row.
  *
@@ -49,59 +121,22 @@ export default function VideosEditor({ products }: { products: { id: string; nam
     try {
       // Every step reports its own reason: a generic "unexpected error" hides a refused signature,
       // a refused file and a failed save behind the same words.
-      const sigRes = await fetch("/api/cloudinary/signature", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "video" }),
-      });
-      const sigText = await sigRes.text();
-      let sig: (Signature & { error?: string }) | null = null;
-      try {
-        sig = JSON.parse(sigText) as Signature & { error?: string };
-      } catch {
-        sig = null;
-      }
-      if (!sigRes.ok || !sig || sig.error) {
-        setMessage(
-          sig?.error ||
-            `تعذر تجهيز الرفع (${sigRes.status}). ${sigText.slice(0, 160) || "رد غير مفهوم من السيرفر."}`,
-        );
+      const first = await readSignature();
+      if (!first.sig) {
+        setMessage(first.error || "تعذر تجهيز الرفع.");
         return;
       }
+      const sig = first.sig;
 
-      const form = new FormData();
-      form.append("file", file);
-      form.append("api_key", sig.apiKey);
-      form.append("timestamp", String(sig.timestamp));
-      form.append("signature", sig.signature);
-      if (sig.folderMode === "fixed" && sig.folder) form.append("folder", sig.folder);
-      if (sig.folderMode === "dynamic" && sig.assetFolder) form.append("asset_folder", sig.assetFolder);
-      if (sig.folderMode === "dynamic" && sig.publicIdPrefix) form.append("public_id_prefix", sig.publicIdPrefix);
-
-      const uploaded = await new Promise<{ public_id: string } | { error: string }>((resolve) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`);
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) setProgress(Math.round((event.loaded / event.total) * 100));
-        };
-        xhr.onload = () => {
-          try {
-            const body = JSON.parse(xhr.responseText);
-            if (xhr.status >= 200 && xhr.status < 300 && body.public_id) resolve({ public_id: body.public_id });
-            else
-              resolve({
-                error: `فشل رفع الفيديو (${xhr.status}): ${body?.error?.message || "رد غير مفهوم من Cloudinary"}`,
-              });
-          } catch {
-            resolve({ error: `فشل رفع الفيديو (${xhr.status}): رد غير مفهوم من Cloudinary` });
-          }
-        };
-        xhr.onerror = () => resolve({ error: "انقطع الاتصال أثناء الرفع. جرّب شبكة أفضل." });
-        xhr.ontimeout = () => resolve({ error: "انتهت مهلة الرفع قبل اكتماله. جرّب ملفًا أصغر." });
-        xhr.send(form);
-      });
-
-      if ("error" in uploaded) {
+      // One silent retry: a phone on a weak network drops mid-upload and the same file usually
+      // goes through. The owner only hears about it when the second attempt fails too.
+      let uploaded = await postVideo(sig, file, setProgress);
+      if (!uploaded.ok && uploaded.retryable) {
+        setProgress(0);
+        const again = await readSignature();
+        if (again.sig) uploaded = await postVideo(again.sig, file, setProgress);
+      }
+      if (!uploaded.ok) {
         setMessage(uploaded.error);
         return;
       }
