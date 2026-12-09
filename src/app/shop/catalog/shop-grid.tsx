@@ -168,7 +168,7 @@ export function ShopGrid({
 
       <section className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
         {shown.map((product) => {
-          const ask = productAskLink(whatsappNumber, product.name, `${siteBase}/shop/p/${product.sku}`);
+          const ask = productAskLink(whatsappNumber, product.name, `${siteBase.replace(/\/+$/, "")}/shop/p/${product.sku}`);
           return (
           <div key={product.id}>
           <Link href={`/shop/p/${product.sku}`} className="group block">

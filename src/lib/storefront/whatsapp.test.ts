@@ -22,6 +22,13 @@ describe("the WhatsApp number a customer's tap uses", () => {
     expect(decodeURIComponent(link!.split("?text=")[1])).not.toMatch(/مقاس|لون|size|color/i);
   });
 
+  it("never writes a double slash into the link the customer sees", () => {
+    const base = "https://bartika-jeans.vercel.app/";
+    const link = productAskLink("01133238551", "جينز", `${base.replace(/\/+$/, "")}/shop/p/BJ-1`);
+    expect(decodeURIComponent(link!.split("?text=")[1])).toContain("https://bartika-jeans.vercel.app/shop/p/BJ-1");
+    expect(decodeURIComponent(link!.split("?text=")[1])).not.toContain("app//shop");
+  });
+
   it("has no button when the shop has no number, instead of inventing one", () => {
     expect(productAskLink(null, "جينز برتيكا", "https://example.test/p/1")).toBeNull();
   });

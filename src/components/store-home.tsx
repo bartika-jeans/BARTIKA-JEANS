@@ -63,7 +63,7 @@ export async function StoreHome() {
           </div>
           <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {row.products.map((product) => {
-              const ask = productAskLink(whatsappNumber, product.name, `${publicUrl("")}/shop/p/${product.sku}`);
+              const ask = productAskLink(whatsappNumber, product.name, publicUrl(`/shop/p/${product.sku}`));
               return (
               <div key={`${row.title}-${product.id}`}>
               <Link href={`/shop/p/${product.sku}`} className="group block">
