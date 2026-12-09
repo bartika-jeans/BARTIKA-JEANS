@@ -21,7 +21,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - name: Install the SDK pieces this build needs
+        run: |
+          set -euo pipefail
+          # The runner image already ships the Android SDK; setup-android v3 is not used
+          # because it runs "sdkmanager tools", a package that no longer exists and fails the job.
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" > /dev/null
       - name: Build APK and AAB
         run: |
           gradle -p android assembleSideload bundleRelease \
