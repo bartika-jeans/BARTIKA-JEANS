@@ -193,12 +193,12 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
       );
       const row = r.rows[0];
       const left = row ? Number(row.to_no) - Number(row.next_no) + 1 : 0;
-      if (left > 100) return;
+      if (left > 10) return;
       const code = installId(dataDir).replace(/-/g, "").slice(0, 20);
       const reserve = () => fetch(`${config.url}/api/device/invoice-block`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-device-token": config.token },
-        body: JSON.stringify({ device_code: code, size: 500 }),
+        body: JSON.stringify({ device_code: code, size: 20 }),
         signal: AbortSignal.timeout(20000),
       });
       let res = await reserve();
@@ -226,6 +226,35 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
       log(`invoice block reserved: ${block.from_no}-${block.to_no}`);
     } catch (e) {
       log(`invoice block reservation failed: ${e && e.message ? e.message : e}`);
+    }
+  }
+
+  // After a successful push, tell the cloud how far this till actually got, so the next
+  // reservation starts near the frontier instead of leaving the rest of the block stranded.
+  async function handBackBlock() {
+    try {
+      const r = await db.query(
+        "select from_no, to_no, next_no from public.invoice_number_blocks where next_no <= to_no order by created_at desc, id desc limit 1",
+      );
+      const row = r.rows[0];
+      if (!row) return;
+      const left = Number(row.to_no) - Number(row.next_no) + 1;
+      if (left <= 0) return;
+      const code = installId(dataDir).replace(/-/g, "").slice(0, 20);
+      const res = await fetch(`${config.url}/api/device/invoice-block/release`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-device-token": config.token },
+        body: JSON.stringify({ device_code: code, next_no: Number(row.next_no) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) return;
+      const said = await res.json().catch(() => null);
+      if (said && Number(said.released) > 0) {
+        await db.query("update public.invoice_number_blocks set to_no = $1 where next_no = $2", [Number(row.next_no) - 1, Number(row.next_no)]);
+        log(`invoice block handed back: ${said.released} unused numbers`);
+      }
+    } catch (e) {
+      log(`invoice block hand-back failed: ${e && e.message ? e.message : e}`);
     }
   }
 
