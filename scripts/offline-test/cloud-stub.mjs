@@ -11,10 +11,8 @@ import fs from "node:fs";
 import { randomUUID, randomBytes } from "node:crypto";
 
 const P = process.env.DEVICE_PAYLOAD || "/tmp/x202/resources/app.asar.unpacked";
-const dataDir = process.argv[2] || "/tmp/h/cloud-stub";
-const port = Number(process.argv[3] || 4100);
+export async function startStub({ dataDir, port }) {
 fs.mkdirSync(dataDir, { recursive: true });
-
 const { startDb } = await import(`${P}/device/db.mjs`);
 const { db } = await startDb(dataDir, "/tmp/bjm/supabase/migrations", "/tmp/bjm/device/migrations");
 
@@ -81,4 +79,12 @@ const server = http.createServer(async (req, res) => {
   return json(res, 404, { error: "not found" });
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`cloud stub on 127.0.0.1:${port}, data ${dataDir}`));
+await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+console.log(`cloud stub on 127.0.0.1:${port}, data ${dataDir}`);
+return { server, db, tokens };
+}
+
+if (process.argv[1] && process.argv[1].endsWith("cloud-stub.mjs")) {
+  const port = Number(process.argv[3] || 4100);
+  await startStub({ dataDir: process.argv[2] || "/tmp/h/cloud-stub", port });
+}

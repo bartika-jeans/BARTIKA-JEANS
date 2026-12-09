@@ -45,18 +45,24 @@ function report(name, child) {
   if (child.err.trim()) console.log("--- stderr ---\n" + child.err.trim().slice(0, 2000));
 }
 
-let cloud;
+let cloudServer;
 try {
-  cloud = start("cloud", [path.join(repo, "scripts/offline-test/cloud-stub.mjs"), path.join(workDir, "cloud"), String(cloudPort)], { BARTIKA_DB_PORT: "5435" });
+  // The stand-in cloud runs inside this process: one child only, so nothing can hang behind a
+  // pipe and the teardown is a single close().
+  process.env.BARTIKA_DB_PORT = "5435";
+  const { startStub } = await import("./cloud-stub.mjs");
+  const stub = await startStub({ dataDir: path.join(workDir, "cloud"), port: cloudPort });
+  cloudServer = stub.server;
   const healthy = await waitForHealth(cloudPort);
   console.log(`cloud healthy: ${healthy}`);
-  if (!healthy) { report("cloud", cloud); process.exitCode = 1; }
+  if (!healthy) { process.exitCode = 1; }
   else {
     const device = start("device", [path.join(repo, "scripts/offline-test/device-online-once.mjs"), path.join(workDir, "device"), `http://127.0.0.1:${cloudPort}`], {});
     await new Promise((r) => { device.on("exit", r); setTimeout(r, 120000); });
     report("device", device);
   }
 } finally {
+  if (cloudServer) { try { cloudServer.close(); } catch { /* gone */ } }
   for (const child of children) { try { child.kill("SIGKILL"); } catch { /* gone */ } }
   const strays = children.filter((c) => c.exit === undefined).length;
   console.log(`\nchildren still running after teardown: ${strays}`);
