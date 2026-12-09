@@ -92,7 +92,7 @@ export async function StoreHome() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`اسأل عن ${product.name} على واتساب`}
-                  className="mt-2 flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-900/15 bg-white px-2 py-1.5 text-[11px] font-bold text-emerald-900"
+                  className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-xs font-bold text-emerald-900"
                 >
                   اسأل على واتساب
                 </a>
