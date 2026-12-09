@@ -555,10 +555,64 @@ function assertSameBuild() {
   return true;
 }
 
+// Ports this app owns. 3001 is handled separately: clearStalePostgrest kills a leftover
+// postgrest from a dead session. The others can be held by a different program, and then
+// the launch used to die with a generic message that told the shop nothing.
+const OWNED_PORTS = [3100, 5433, 3002];
+
+function portIsFree(port) {
+  return new Promise((resolve) => {
+    const srv = require("node:net").createServer();
+    srv.once("error", (e) => resolve(e && e.code === "EADDRINUSE" ? false : true));
+    srv.once("listening", () => srv.close(() => resolve(true)));
+    try { srv.listen(port, "127.0.0.1"); } catch (_e) { resolve(true); }
+  });
+}
+
+// Best effort: name the program holding the port so the message is actionable.
+async function whoHoldsPort(port) {
+  if (process.platform !== "win32") return "";
+  const { execFile } = require("node:child_process");
+  const run = (cmd, args) => new Promise((r) => {
+    try { execFile(cmd, args, { timeout: 4000, windowsHide: true }, (err, out) => r(err ? "" : String(out))); }
+    catch (_e) { r(""); }
+  });
+  const netstat = await run("netstat", ["-ano", "-p", "TCP"]);
+  const line = netstat.split(/\r?\n/).find((l) => l.includes(`:${port} `) && /LISTENING/i.test(l));
+  const pid = line ? line.trim().split(/\s+/).pop() : "";
+  if (!pid) return "";
+  const tasks = await run("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"]);
+  const name = (tasks.split(",")[0] || "").replace(/"/g, "").trim();
+  return name && !/^INFO/i.test(name) ? `${name} (PID ${pid})` : `PID ${pid}`;
+}
+
+async function assertPortsFree() {
+  const busy = [];
+  for (const port of OWNED_PORTS) {
+    if (!(await portIsFree(port))) busy.push(port);
+  }
+  if (!busy.length) return true;
+  const holders = [];
+  for (const port of busy) {
+    const who = await whoHoldsPort(port);
+    holders.push(who ? `${port} - ${who}` : String(port));
+  }
+  writeLog(`startup refused: port(s) busy: ${holders.join(", ")}`);
+  dialog.showErrorBox(
+    "البرنامج مش قادر يبدأ",
+    "فيه برنامج تاني واخد منفذ البرنامج شغال عليه:\n" +
+      holders.join("\n") +
+      "\n\nاقفل البرنامج التاني (أو أعد تشغيل الويندوز لو مش عارف هو إيه) وافتح المحل تاني." +
+      `\n\nملف السجل: ${logFilePath || "startup.log"}`,
+  );
+  return false;
+}
+
 app.whenReady().then(async () => {
   logFilePath = resolveLogPath();
   writeLog(`app ready, version ${app.getVersion()}, ${process.resourcesPath}`);
   if (!assertSameBuild()) return;
+  if (!(await assertPortsFree())) { app.exit(1); return; }
   try {
     await startStack();
   } catch (error) {
