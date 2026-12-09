@@ -26,3 +26,16 @@
 ## 4. بيانات ناقصة عند المحل
 
 - **sku 22 «بالون»**: مفيش صورة (`products.image_url` فاضي و`product_images` صفر صفوف). المنتج **سايب شغال** والمتجر بيعرض أول حرف من الاسم مكان الصورة، لحد ما صورة تتبعت. مش مخفي ومش متشال.
+
+## The counter's start-up path changed after 2.0.5 was built
+
+2.0.5's installer still starts the site with `next start` on a `standalone` build, which Next
+itself calls unsupported. `device/main.mjs` now runs `.next/standalone/server.js` with
+PORT/HOSTNAME, and `scripts/build-device.mjs` copies `.next/static` and `public/` beside it and
+fails loudly if either is missing.
+
+Nothing in the 2.0.5 artifacts has this. So the first thing to verify on the next installer is
+that it boots with the standalone server (the log line `[device] app: standalone server.js` and
+no `next start does not work with output: standalone` warning), and that a page still loads with
+its CSS, icons and manifest. Do not call the shop's start-up path fixed until an installer built
+from this tree has been installed and booted.
