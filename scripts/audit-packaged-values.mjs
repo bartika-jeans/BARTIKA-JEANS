@@ -68,6 +68,16 @@ else {
   want(upd.includes(FEED), `update feed is ${FEED}`, `update feed does not point at ${FEED}: ${upd.trim().split("\n").join(" ")}`);
 }
 
+// 3b. the bundled Next server and the module it loads must be in the package. The install test
+// found "Cannot find module 'next'" from a package that shipped without it, and that check took
+// thirteen minutes; this one takes a second.
+const serverJs = path.join(R, "next-standalone/server.js");
+const nextPkg = path.join(R, "next-standalone/node_modules/next/package.json");
+const reactPkg = path.join(R, "next-standalone/node_modules/react/package.json");
+want(fs.existsSync(serverJs), "next-standalone/server.js is packaged", "next-standalone/server.js is missing from the package");
+want(fs.existsSync(nextPkg), "next-standalone/node_modules/next is packaged", "next-standalone/node_modules/next is missing: the app would fail at startup with Cannot find module 'next'");
+want(fs.existsSync(reactPkg), "next-standalone/node_modules/react is packaged", "next-standalone/node_modules/react is missing");
+
 // 4. version stamp
 const stamp = fs.existsSync(path.join(R, "version.txt")) ? read(path.join(R, "version.txt")).trim() : "";
 want(stamp === pkg.version, `version stamp is ${stamp}`, `version stamp ${JSON.stringify(stamp)} does not match package version ${pkg.version}`);
