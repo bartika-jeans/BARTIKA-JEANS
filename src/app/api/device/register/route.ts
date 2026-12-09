@@ -67,13 +67,23 @@ export async function POST(request: NextRequest) {
   const knownInstall = Array.isArray(existing) && existing.length > 0 && Boolean(existing[0].id);
 
   let activeCodeHashes: string[] = [];
+  // Before 0114 is applied the table does not exist yet. Until then a new install registers the
+  // way it always did, so shipping this code can never lock a shop out of adding a till; the code
+  // requirement starts the moment the table exists.
+  let enrollmentTableMissing = false;
   if (!knownInstall) {
     const codes = await rest("device_enrollment_codes?revoked_at=is.null&select=code_hash").catch(() => null);
-    const rows = codes && codes.ok ? ((await codes.json().catch(() => [])) as { code_hash?: string }[]) : [];
-    activeCodeHashes = rows.map((r) => String(r.code_hash || "")).filter(Boolean);
+    if (codes && codes.ok) {
+      const rows = (await codes.json().catch(() => [])) as { code_hash?: string }[];
+      activeCodeHashes = rows.map((r) => String(r.code_hash || "")).filter(Boolean);
+    } else if (codes && (codes.status === 404 || codes.status === 400)) {
+      enrollmentTableMissing = true;
+    }
   }
 
-  const decision = decideRegistration({ knownInstall, providedCode: enrollmentCode, activeCodeHashes });
+  const decision = enrollmentTableMissing
+    ? ({ allowed: true, mode: "new" } as const)
+    : decideRegistration({ knownInstall, providedCode: enrollmentCode, activeCodeHashes });
   if (!decision.allowed) {
     await note(decision.outcome, decision.message);
     return NextResponse.json({ error: decision.message }, { status: decision.status });
@@ -139,6 +149,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `registration failed: ${text}` }, { status: 503 });
   }
 
-  await note("issued");
+  await note(enrollmentTableMissing ? "issued_no_enrollment_table" : "issued");
   return NextResponse.json({ token, device: deviceName });
 }
