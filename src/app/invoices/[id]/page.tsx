@@ -68,14 +68,23 @@ export default async function InvoiceDetail({
   // Two plain reads instead of a nested select: a missing embed must never break the invoice.
   const variantIds = Array.from(new Set((items || []).map((item) => item.variant_id).filter(Boolean)));
   const { data: variantRows } = variantIds.length
-    ? await supabase.from("product_variants").select("id,barcode,product_id").in("id", variantIds)
-    : { data: [] as { id: string; barcode: string; product_id: string }[] };
+    ? await supabase.from("product_variants").select("id,barcode,product_id,size,color").in("id", variantIds)
+    : { data: [] as { id: string; barcode: string; product_id: string; size: string | null; color: string | null }[] };
   const productIds = Array.from(new Set((variantRows || []).map((row) => row.product_id)));
   const { data: productRows } = productIds.length
     ? await supabase.from("products").select("id,sku").in("id", productIds)
     : { data: [] as { id: string; sku: string | null }[] };
   const variantById = new Map((variantRows || []).map((row) => [row.id, row]));
   const skuByProduct = new Map((productRows || []).map((row) => [row.id, row.sku]));
+  // Size and colour come from the variant that was actually sold, not from the product.
+  const variantOfItem = (item: { variant_id: string | null }) => {
+    const variant = item.variant_id ? variantById.get(item.variant_id) : undefined;
+    return { size: (variant?.size || "").trim(), color: (variant?.color || "").trim() };
+  };
+  const sizeColorOfItem = (item: { variant_id: string | null }) => {
+    const { size, color } = variantOfItem(item);
+    return [size, color].filter(Boolean).join(" · ");
+  };
   const codeForItem = (item: { variant_id: string | null; barcode_snapshot: string | null }) => {
     const variant = item.variant_id ? variantById.get(item.variant_id) : undefined;
     return itemCode({
@@ -165,6 +174,8 @@ export default async function InvoiceDetail({
     created_at: String(sale.created_at),
     lines: (items || []).map((item) => ({
       name: String(item.product_name_snapshot || ""),
+      size: variantOfItem(item).size,
+      color: variantOfItem(item).color,
       code: codeForItem(item),
       qty: Number(item.quantity) || 0,
       price: Number(item.unit_price) || 0,
@@ -318,6 +329,9 @@ export default async function InvoiceDetail({
           {(items || []).map((item, index) => (
             <div className="thermal-item" key={"thermal-" + index}>
               <div className="thermal-item-name">{item.product_name_snapshot}</div>
+              {sizeColorOfItem(item) ? (
+                <div className="thermal-item-variant">{sizeColorOfItem(item)}</div>
+              ) : null}
               <div className="thermal-item-meta">
                 <span>الكمية: {item.quantity} × {money(Number(item.unit_price))}</span>
                 <strong>{money(Number(item.line_total) - Number(item.discount_amount))}</strong>
@@ -349,7 +363,12 @@ export default async function InvoiceDetail({
           <tbody>
             {(items || []).map((item, index) => (
               <tr key={index}>
-                <td>{item.product_name_snapshot}</td>
+                <td>
+                  {item.product_name_snapshot}
+                  {sizeColorOfItem(item) ? (
+                    <div className="invoice-item-variant">{sizeColorOfItem(item)}</div>
+                  ) : null}
+                </td>
                 {cfg.show_barcode_column ? <td className="thermal-hide">{codeForItem(item)}</td> : null}
                 <td>{item.quantity}</td>
                 <td>{money(Number(item.unit_price))}</td>
@@ -439,6 +458,8 @@ export default async function InvoiceDetail({
         @media (max-width: 640px) {
           .invoice-paper { padding: 12px !important; }
           .invoice-items-table { font-size: 11px; }
+          .invoice-item-variant { font-size: 10px; color: #444; margin-top: 1px; }
+          .thermal-item-variant { font-size: 10px; color: #333; }
           .invoice-items-table th, .invoice-items-table td { padding: 5px 3px; }
           .invoice-box { padding: 8px 9px; }
         }
