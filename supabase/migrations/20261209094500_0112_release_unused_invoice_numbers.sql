@@ -36,6 +36,20 @@ begin
     v_next := least(p_next_no, v_to + 1);
   end if;
 
+  -- When this block is still the newest thing the sequence has handed out, the unused tail can
+  -- go back to the frontier itself, so the next reservation continues exactly where this device
+  -- stopped: one device selling all day prints 1, 2, 3, ... with no gaps. If another device has
+  -- reserved after this one, the tail stays burned (a skip, never a reused number).
+  if not exists (select 1 from public.invoice_number_blocks where from_no > v_to) then
+    delete from public.invoice_number_blocks where id = v_id;
+    if v_next <= v_from then
+      perform setval('public.sales_invoice_number_seq', greatest(v_from - 1, 1), v_from > 1);
+      return jsonb_build_object('released', v_to - v_from + 1, 'rewound_to', v_from - 1, 'from_no', v_from, 'to_no', v_to);
+    end if;
+    perform setval('public.sales_invoice_number_seq', v_next - 1, true);
+    return jsonb_build_object('released', v_to - v_next + 1, 'rewound_to', v_next - 1, 'from_no', v_from, 'to_no', v_next - 1);
+  end if;
+
   if v_next <= v_from then
     delete from public.invoice_number_blocks where id = v_id;
     return jsonb_build_object('released', v_to - v_from + 1, 'from_no', v_from, 'to_no', v_to);
