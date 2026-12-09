@@ -8,6 +8,7 @@ import { CloudinaryProductImage } from "@/components/cloudinary-product-image";
 import Link from "next/link";
 import { ProductVariantsEditor } from "./product-variants-editor";
 import { sizedImage } from "@/lib/cloudinary-image";
+import { arabicDigits } from "@/lib/date-input";
 
 export default async function Products() {
   const { supabase, user } = await requireAdmin();
@@ -21,9 +22,37 @@ export default async function Products() {
 
   if (error) throw new Error(error.message);
 
+  // Cost is what every profit number is built on, so a product without one is called out by name
+  // instead of quietly reporting a 100% margin.
+  const { data: costRows, error: costError } = await supabase.from("product_costs").select("product_id,cost_price");
+  if (costError) throw new Error(costError.message);
+  const costByProduct = new Map((costRows || []).map((row) => [row.product_id, Number(row.cost_price)]));
+  const missingCost = (data || []).filter((product) => product.is_active && !(Number(costByProduct.get(product.id) || 0) > 0));
+
   return (
     <Shell user={user.email || ""} role="admin">
       <PageHeader title="إدارة المنتجات" subtitle="إضافة وتعديل وأرشفة الأصناف" />
+      {missingCost.length ? (
+        <div className="panel mb-6 border-r-4 border-red-600 p-5">
+          <h3 className="font-black text-red-800">
+            أصناف بدون سعر تكلفة ({arabicDigits(String(missingCost.length))})
+          </h3>
+          <p className="muted mt-1 text-sm leading-6">
+            من غير التكلفة تقارير الربح بتطلع غلط، والصنف مش بيتحفظ من غيرها. افتح الصنف وحط سعر التكلفة.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {missingCost.map((product) => (
+              <Link key={product.id} className="btn btn-gold text-sm" href={"/products/" + product.id}>
+                {product.name} · {product.sku}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="panel mb-6 p-4 text-sm font-bold text-emerald-900">
+          كل الأصناف النشطة عليها سعر تكلفة ✔
+        </div>
+      )}
       <details className="mb-6">
       <summary className="btn btn-gold mb-3 inline-block cursor-pointer text-sm">＋ إضافة صنف جديد</summary>
       <ActionForm

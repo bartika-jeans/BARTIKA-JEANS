@@ -40,7 +40,20 @@ export function EditProductForm({ product }: { product: P }) {
         <label className="text-sm">القسم<input className="field mt-1" name="category" defaultValue={product.category} /></label>
         <span />
         <h3 className="mt-2 font-black sm:col-span-2 xl:col-span-4">٢. الأسعار</h3>
-        <label className="text-sm">سعر التكلفة<input className="field mt-1" name="cost" type="number" step="0.01" min="0" defaultValue={product.cost} required /></label>
+        <label className="text-sm">
+          سعر التكلفة
+          <input
+            className="field mt-1"
+            name="cost"
+            type="number"
+            step="0.01"
+            min="0.01"
+            defaultValue={product.cost > 0 ? product.cost : ""}
+            placeholder="مطلوب — مثال 400"
+            required
+          />
+          <span className="muted mt-1 block text-xs">مطلوب: من غيره الأرباح وتقارير الربح تطلع غلط.</span>
+        </label>
         <label className="text-sm">سعر البيع<input className="field mt-1" name="price" type="number" step="0.01" min="0.01" defaultValue={product.price} required /></label>
         <div className="sm:col-span-2 xl:col-span-4">
           <h3 className="mb-2 mt-2 font-black">٣. المقاسات والألوان (المخزون الحالي بيتغير من صفحة المخزون بزر «+ كمية»)</h3>

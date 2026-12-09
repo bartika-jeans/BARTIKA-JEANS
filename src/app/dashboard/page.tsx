@@ -7,6 +7,10 @@ import { Shell } from "@/components/shell";
 import { PasswordRecoveryForm } from "@/app/password-recovery-form";
 import { ActionForm } from "@/components/action-form";
 import { openCashSession, closeCashSession } from "@/app/actions";
+import { SetupChecklist } from "./setup-checklist";
+import { BackupStatusCard } from "./backup-status";
+import { summariseRuns, type BackupRun, type RunsDb } from "@/lib/backup-status";
+import { countDevices, setupFlags, type DeviceCountDb, type SetupSettings } from "@/lib/setup-status";
 
 export default async function Home({
   searchParams,
@@ -36,6 +40,26 @@ export default async function Home({
     .eq("seller_id", user.id)
     .eq("status", "open")
     .maybeSingle();
+  // The setup card and the backup card are admin questions; sellers never see them.
+  let setup: ReturnType<typeof setupFlags> | null = null;
+  let backup = summariseRuns([]);
+  if (admin) {
+    const [{ data: settingsRow }, devices, { data: runs }] = await Promise.all([
+      supabase.from("store_settings").select("*").eq("id", 1).maybeSingle(),
+      countDevices(supabase as unknown as DeviceCountDb),
+      (supabase as unknown as RunsDb)
+        .from("backup_runs")
+        .select("started_at,finished_at,ok,stage,error,bytes,public_id,source")
+        .order("started_at", { ascending: false })
+        .limit(20),
+    ]);
+    setup = setupFlags({
+      settings: (settingsRow as SetupSettings | null) ?? null,
+      stockRows: (stock.data || []).filter((row) => Number(row.quantity) > 0).length,
+      devices,
+    });
+    backup = summariseRuns((runs || []) as BackupRun[]);
+  }
   const queryError = sales.error || products.error || stock.error;
   if (queryError) throw new Error("تعذر تحميل مؤشرات لوحة التحكم: " + queryError.message);
   const total = (sales.data || []).reduce((sum,row)=>sum+Number(row.total),0);
@@ -48,6 +72,45 @@ export default async function Home({
         <div><h2 className="text-2xl font-black">لوحة التحكم</h2><p className="muted mt-1">ملخص حركة المحل اليوم</p></div>
         <Link className="btn btn-primary" href="/pos">＋ فاتورة جديدة</Link>
       </div>
+      {admin && setup ? (
+        <SetupChecklist
+          items={[
+            {
+              key: "branch",
+              title: "بيانات الفرع",
+              hint: "عنوان المحل أو موقعه على الخريطة",
+              done: setup.branch,
+              href: "/settings",
+              action: "افتح الإعدادات",
+            },
+            {
+              key: "identity",
+              title: "إعدادات المتجر",
+              hint: "الاسم بالعربي والإنجليزي ورقم التواصل",
+              done: setup.storeSettings,
+              href: "/settings",
+              action: "افتح الإعدادات",
+            },
+            {
+              key: "stock",
+              title: "مخزون افتتاحي",
+              hint: "قطعة واحدة على الأقل على الرف",
+              done: setup.openingStock,
+              href: "/products",
+              action: "أضف أصناف",
+            },
+            {
+              key: "device",
+              title: "كود تسجيل الجهاز",
+              hint: "تسجيل الكاشير على جهاز من شاشة الإعدادات",
+              done: setup.device,
+              href: "/settings",
+              action: "سجّل جهاز",
+            },
+          ]}
+        />
+      ) : null}
+      {admin ? <BackupStatusCard summary={backup} /> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat title="مبيعات اليوم" value={moneyValue}/>
         <Stat title="فواتير اليوم" value={arabicDigits(String(sales.data?.length||0))}/>

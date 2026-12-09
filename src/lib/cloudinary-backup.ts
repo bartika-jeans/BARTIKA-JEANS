@@ -119,6 +119,17 @@ export async function uploadBackup(env: Env, json: string): Promise<BackupResult
   };
 }
 
+/**
+ * A short-lived signed URL for one private backup. Cloudinary refuses the plain delivery URL, so
+ * the admin download goes through this instead of exposing the file.
+ */
+export function privateDownloadUrl(env: Env, publicId: string) {
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const params: Record<string, string> = { public_id: publicId, timestamp, type: "authenticated" };
+  const query = new URLSearchParams({ ...params, signature: sign(params, env.apiSecret), api_key: env.apiKey });
+  return `https://api.cloudinary.com/v1_1/${env.cloudName}/raw/download?${query.toString()}`;
+}
+
 async function deleteIds(env: Env, ids: string[]) {
   const q = ids.map((id) => "public_ids[]=" + encodeURIComponent(id)).join("&");
   const res = await tfetch(
