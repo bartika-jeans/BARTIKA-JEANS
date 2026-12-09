@@ -36,6 +36,8 @@ describe("store video rules", () => {
     expect(checkVideoFile({ name: "mp4.1000080043", size: 5_000_000, type: "video/mp4" })).toMatchObject({ ok: true });
     expect(checkVideoFile({ name: "mp4.1000080043", size: 5_000_000, type: "" })).toMatchObject({ ok: true });
     expect(checkVideoFile({ name: "VID_20261209.mp4", size: 5_000_000, type: "" })).toMatchObject({ ok: true });
+    expect(checkVideoFile({ name: "4-mp4.1000080043", size: 5_000_000, type: "" })).toMatchObject({ ok: true });
+    expect(checkVideoFile({ name: "clip.unknown", size: 5_000_000, type: "video/mp4" })).toMatchObject({ ok: true });
     expect(checkVideoFile({ name: "clip.pdf", size: 5_000_000, type: "application/pdf" })).toMatchObject({ ok: false });
   });
 });

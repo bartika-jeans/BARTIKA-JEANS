@@ -27,8 +27,11 @@ export function checkVideoFile(file: { name: string; size: number; type?: string
   const ext =
     ALLOWED.find((entry) => name.endsWith(entry.ext)) ||
     ALLOWED.find((entry) => entry.mime.includes(type as never)) ||
-    ALLOWED.find((entry) => !name.includes(".") && name.startsWith(entry.ext.slice(1))) ||
-    ALLOWED.find((entry) => name.startsWith(entry.ext.slice(1) + "."));
+    // The format word anywhere as a whole token: "mp4.1000080043", "4-mp4.1000080043", "VID-mov".
+    ALLOWED.find((entry) =>
+      new RegExp(`(^|[^a-z0-9])${entry.ext.slice(1)}($|[^a-z0-9])`).test(name),
+    ) ||
+    (type.startsWith("video/") ? ALLOWED[0] : undefined);
   if (!ext) {
     return { ok: false, error: "الصيغة غير مدعومة. المسموح: MP4 أو WebM أو MOV." };
   }
