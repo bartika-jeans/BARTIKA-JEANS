@@ -1917,6 +1917,12 @@ export type Database = {
           store_name: string
           store_name_ar: string
           tiktok_url: string | null
+          youtube_url: string | null
+          telegram_url: string | null
+          x_url: string | null
+          maps_url: string | null
+          maps_lat: number | null
+          maps_lng: number | null
           whatsapp_url: string | null
           whatsapp_number: string | null
         }
@@ -1939,6 +1945,12 @@ export type Database = {
           store_name?: string
           store_name_ar?: string
           tiktok_url?: string | null
+          youtube_url?: string | null
+          telegram_url?: string | null
+          x_url?: string | null
+          maps_url?: string | null
+          maps_lat?: number | null
+          maps_lng?: number | null
           whatsapp_url?: string | null
           whatsapp_number?: string | null
         }
@@ -1961,6 +1973,12 @@ export type Database = {
           store_name?: string
           store_name_ar?: string
           tiktok_url?: string | null
+          youtube_url?: string | null
+          telegram_url?: string | null
+          x_url?: string | null
+          maps_url?: string | null
+          maps_lat?: number | null
+          maps_lng?: number | null
           whatsapp_url?: string | null
           whatsapp_number?: string | null
         }

@@ -3,10 +3,11 @@ import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { colorsOf, loadProduct, loadProductImages, orderableVariants, sizesOf } from "@/lib/storefront/catalog";
 import { StoreHeader } from "@/components/store-header";
+import { mapsHref, socialLinks } from "@/lib/storefront/social";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
-import { loadWhatsappNumber, productAskLink, whatsappOrderLink, loadWhatsappUrl } from "@/lib/storefront/contact";
+import { loadWhatsappNumber, productAskLink, whatsappOrderLink, loadWhatsappUrl, loadPublicSettings} from "@/lib/storefront/contact";
 import { publicUrl } from "@/lib/receipt-config";
 import { loadVideos } from "@/lib/storefront/videos";
 import { StoreVideos } from "@/components/store-videos";
@@ -24,6 +25,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   const sizes = sizesOf(product);
   // The store never states availability: every model can be ordered and the shop confirms by phone.
   const status = "متاح للطلب";
+  const settings = await loadPublicSettings();
   // The owner's own WhatsApp line, with the model already written into the message.
   // Names the product and carries its link; never a guessed size, because the size is the
   // customer's choice and a wrong guess makes the shop answer the wrong question.
@@ -33,7 +35,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-16">
-      <StoreHeader logo={BRAND_LOGO_URL} />
+      <StoreHeader logo={BRAND_LOGO_URL} social={socialLinks(settings)} maps={mapsHref(settings)} />
       <div className="mx-auto max-w-3xl px-4 pt-4">
         <Link href="/shop" className="text-sm font-bold text-emerald-800">
           → رجوع للمتجر

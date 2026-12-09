@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
  * The storefront reads its settings through get_public_store_settings, never the table: the table is
  * closed to the anon role, so a direct select returns nothing on the live site.
  */
-async function loadPublicSettings(): Promise<{ whatsapp_url?: string | null; whatsapp_number?: string | null; phone?: string | null } | null> {
+export async function loadPublicSettings(): Promise<{ whatsapp_url?: string | null; whatsapp_number?: string | null; phone?: string | null } | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_public_store_settings");
   if (error) return null;

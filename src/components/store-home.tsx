@@ -5,8 +5,9 @@ import { loadCatalog } from "@/lib/storefront/catalog";
 import { loadVideos } from "@/lib/storefront/videos";
 import { StoreVideos } from "@/components/store-videos";
 import { StoreHeader } from "@/components/store-header";
+import { mapsHref, socialLinks } from "@/lib/storefront/social";
 import { money } from "@/lib/money";
-import { loadWhatsappNumber } from "@/lib/storefront/contact";
+import { loadWhatsappNumber, loadPublicSettings} from "@/lib/storefront/contact";
 import { productAskLink } from "@/lib/storefront/whatsapp";
 import { publicUrl } from "@/lib/receipt-config";
 
@@ -16,6 +17,7 @@ export async function StoreHome() {
   const catalog = await loadCatalog();
   const videos = await loadVideos();
   const whatsappNumber = await loadWhatsappNumber();
+  const settings = await loadPublicSettings();
   // The hero must always show a photo: the first product that has one.
   const hero = catalog.find((product) => product.image) ?? catalog[0];
   // Rows instead of one grid: what just arrived, what is cheap enough to move, and the bigger sizes.
@@ -31,7 +33,7 @@ export async function StoreHome() {
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-16">
-      <StoreHeader logo={BRAND_LOGO_URL} />
+      <StoreHeader logo={BRAND_LOGO_URL} social={socialLinks(settings)} maps={mapsHref(settings)} />
 
       {hero ? (
         <section className="relative">

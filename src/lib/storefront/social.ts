@@ -50,8 +50,10 @@ export function isValidPlatformUrl(platform: SocialPlatform, url: string | null 
   return platform.hosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
 }
 
+export type SocialLink = { key: string; label: string; href: string };
+
 /** Only the platforms he filled with a link that really belongs to that platform. */
-export function socialLinks(settings: PublicSettings | null): { label: string; href: string; key: string }[] {
+export function socialLinks(settings: PublicSettings | null): SocialLink[] {
   if (!settings) return [];
   return SOCIAL_PLATFORMS.flatMap((platform) => {
     const value = settings[platform.key];

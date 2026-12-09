@@ -111,6 +111,23 @@ export default async function Settings() {
             <input className="field mt-2" name="tiktok_url" type="url" dir="ltr" defaultValue={settings.tiktok_url || ""} placeholder="https://www.tiktok.com/@..." />
           </label>
           <label className="block text-sm font-bold">
+            يوتيوب
+            <input className="field mt-2" name="youtube_url" type="url" dir="ltr" defaultValue={settings.youtube_url || ""} placeholder="https://www.youtube.com/@..." />
+          </label>
+          <label className="block text-sm font-bold">
+            تليجرام
+            <input className="field mt-2" name="telegram_url" type="url" dir="ltr" defaultValue={settings.telegram_url || ""} placeholder="https://t.me/..." />
+          </label>
+          <label className="block text-sm font-bold">
+            إكس (تويتر)
+            <input className="field mt-2" name="x_url" type="url" dir="ltr" defaultValue={settings.x_url || ""} placeholder="https://x.com/..." />
+          </label>
+          <label className="block text-sm font-bold">
+            رابط الموقع على خرائط جوجل
+            <input className="field mt-2" name="maps_url" type="url" dir="ltr" defaultValue={settings.maps_url || ""} placeholder="https://maps.app.goo.gl/..." />
+            <span className="mt-1 block text-xs font-normal text-emerald-900/70">لو حطيته، زرار الخريطة يفتح الرابط ده بالظبط. لو فاضي، بيتكوّن من عنوان المحل لو العنوان كامل.</span>
+          </label>
+          <label className="block text-sm font-bold">
             WhatsApp
             <input className="field mt-2" name="whatsapp_url" type="url" dir="ltr" defaultValue={settings.whatsapp_url || ""} placeholder="https://wa.me/..." />
           </label>

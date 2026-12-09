@@ -14,6 +14,12 @@ export type SettingsPatch = {
   facebook_url?: string | null;
   instagram_url?: string | null;
   tiktok_url?: string | null;
+  youtube_url?: string | null;
+  telegram_url?: string | null;
+  x_url?: string | null;
+  maps_url?: string | null;
+  maps_lat?: number | null;
+  maps_lng?: number | null;
   whatsapp_url?: string | null;
   whatsapp_number?: string | null;
   instapay_ipa?: string | null;
@@ -33,6 +39,12 @@ const NULLABLE_TEXT = [
   "facebook_url",
   "instagram_url",
   "tiktok_url",
+  "youtube_url",
+  "telegram_url",
+  "x_url",
+  "maps_url",
+  "maps_lat",
+  "maps_lng",
   "whatsapp_url",
   "whatsapp_number",
   "instapay_ipa",
