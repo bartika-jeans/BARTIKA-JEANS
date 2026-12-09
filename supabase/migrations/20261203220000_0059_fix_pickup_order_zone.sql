@@ -295,4 +295,4 @@ begin
     'total',v_total,'paid',0,'due',v_total,'duplicate',false
   );
 end;
-$function$
+$function$;

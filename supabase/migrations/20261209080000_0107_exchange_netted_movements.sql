@@ -491,5 +491,5 @@ begin
     'settlement_method', p_settlement_method
   );
 end;
-$function$
+$function$;
 

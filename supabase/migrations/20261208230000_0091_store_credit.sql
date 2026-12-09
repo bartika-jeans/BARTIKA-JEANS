@@ -494,7 +494,7 @@ begin
     'settlement_method', p_settlement_method
   );
 end;
-$function$
+$function$;
 
 
 
@@ -865,5 +865,5 @@ begin
     'due', v_total - v_paid
   );
 end;
-$function$
+$function$;
 

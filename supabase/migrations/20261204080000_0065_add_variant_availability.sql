@@ -127,5 +127,5 @@ begin
 
   return v_added;
 end;
-$function$
+$function$;
 

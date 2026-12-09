@@ -386,6 +386,6 @@ begin
     'due', v_total - v_paid
   );
 end;
-$function$
+$function$;
 
 

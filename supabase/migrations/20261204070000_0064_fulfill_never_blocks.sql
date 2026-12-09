@@ -158,5 +158,5 @@ begin
   return jsonb_build_object('id', p_order_id, 'order_number', v_order.order_number, 'status', 'fulfilled',
     'sale_id', v_sale_id, 'invoice_number', v_invoice, 'total', v_total, 'due', v_due, 'duplicate', false);
 end;
-$function$
+$function$;
 

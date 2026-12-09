@@ -472,4 +472,4 @@ begin
     'coupon_discount', v_coupon_discount
   );
 end;
-$function$
+$function$;
