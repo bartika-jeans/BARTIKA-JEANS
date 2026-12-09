@@ -43,7 +43,19 @@ export async function StoreHome() {
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9] lg:aspect-[21/9]">
               {hero.image ? (
                 <Image src={sizedImage(hero.image, 1200)} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
-              ) : null}
+              ) : (
+                // A product without a photo is normal on day one. Fill the hero with a designed
+                // panel instead of an empty dark rectangle: the brand mark, a soft gold glow and
+                // the product name, all CSS, so nothing waits on an upload.
+                <div aria-hidden className="absolute inset-0">
+                  <div className="absolute inset-0 bg-[linear-gradient(140deg,#05301f_0%,#03140b_55%,#0a3a27_100%)]" />
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_18%_28%,rgba(212,175,55,.34),transparent_58%)]" />
+                  <div className="absolute inset-0 opacity-[.12] [background-image:repeating-linear-gradient(115deg,transparent_0_26px,#d4af37_26px_27px)]" />
+                  <span className="absolute start-6 top-1/2 -translate-y-1/2 text-[clamp(2.5rem,9vw,7rem)] font-black leading-none tracking-tight text-white/10 sm:start-10">
+                    BARTIKA
+                  </span>
+                </div>
+              )}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pb-6 text-white [text-shadow:0_1px_8px_rgba(0,0,0,.55)]">
                 <p className="text-[10px] font-bold tracking-[.3em] text-gold-300">NEW IN</p>
                 <h1 className="mt-2 text-2xl font-black">{hero.name}</h1>
