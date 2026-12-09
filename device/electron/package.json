@@ -7,7 +7,7 @@
   "scripts": {
     "start": "electron .",
     "check": "node --check main.cjs",
-    "dist:win": "electron-builder --win nsis --x64 --publish never"
+    "dist:win": "node ../../scripts/stamp-version.mjs && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "33.4.11",
@@ -24,6 +24,10 @@
       "package.json"
     ],
     "extraResources": [
+      {
+        "from": "version.txt",
+        "to": "version.txt"
+      },
       {
         "from": "..",
         "to": "app.asar.unpacked/device",
