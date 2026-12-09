@@ -29,13 +29,12 @@ function requirePostgrest() {
 }
 
 function requireDeviceBuild() {
-  const files = path.join(ROOT, ".next", "required-server-files.json");
   let hasProxy = false;
-  try {
-    const cfg = JSON.parse(fs.readFileSync(files, "utf8"));
-    hasProxy = JSON.stringify(cfg.config && cfg.config.rewrites || "").includes("/rest/v1");
-  } catch {
-    hasProxy = false;
+  for (const name of ["routes-manifest.json", "required-server-files.json"]) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, ".next", name), "utf8"));
+      if (JSON.stringify(cfg).includes("/rest/v1")) { hasProxy = true; break; }
+    } catch { /* try the next file */ }
   }
   if (hasProxy) return;
   console.error(`[device] this .next build has no local REST proxy, so the app cannot reach the database.

@@ -10,6 +10,9 @@ import {
   DEVICE_SERVER_PORT, HOST, signJwt, verifyJwt, hashPassword, verifyPassword, newRefreshToken,
 } from "./config.mjs";
 
+import { verifyLicence, readEmbeddedPublicKey } from "./licence.mjs";
+
+const ROOT_DIR = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const ACCESS_TOKEN_SECONDS = 12 * 60 * 60; // a full workday; the app refreshes silently
 const REFRESH_TOKEN_DAYS = 30;
 
@@ -170,6 +173,54 @@ export function startDeviceServer(db, dataDir, options = {}) {
         return fs.createReadStream(file).pipe(res);
       }
 
+
+      // Device licence: the app's /licence page and every gate read this.
+      // GET reports the current seal; POST stores a key after checking its signature.
+      if (pathname === "/auth/v1/device-licence") {
+        const keyFile = path.join(
+          dataDir || path.join(ROOT_DIR, ".device-data"),
+          "licence-key.txt",
+        );
+        const readStored = () => {
+          try { return fs.readFileSync(keyFile, "utf8").trim(); } catch { return ""; }
+        };
+        const statusFor = (key) => {
+          const pub = readEmbeddedPublicKey();
+          if (!key) return { licensed: false, reason: "missing", shop: null, publicKey: Boolean(pub) };
+          const out = verifyLicence(key, pub);
+          return {
+            licensed: Boolean(out.valid),
+            reason: out.reason,
+            shop: (out.payload && out.payload.shop) || null,
+            buyer: (out.payload && out.payload.buyer) || null,
+            expires: (out.payload && out.payload.expires) || null,
+            publicKey: Boolean(pub),
+          };
+        };
+        if (method === "GET") return json(res, 200, statusFor(readStored()));
+        if (method === "POST") {
+          const body = await readBody(req);
+          const key = String((body && body.key) || "").trim();
+          const status = statusFor(key);
+          if (!status.licensed) {
+            const messages = {
+              malformed: "صيغة المفتاح غير صحيحة. انسخ المفتاح كاملًا كما وصلك.",
+              "bad-signature": "هذا المفتاح لا يخص هذا البرنامج أو تم تعديله.",
+              expired: "انتهت صلاحية هذا الترخيص. تواصل مع البائع لتجديده.",
+              "no-public-key": "هذه النسخة لم تُبنَ بمفتاح ترخيص، فلا يمكن تفعيلها.",
+              "no-shop-name": "المفتاح لا يحتوي على اسم المحل. تواصل مع البائع.",
+              "unsupported-version": "المفتاح من إصدار آخر. اطلب مفتاحًا جديدًا.",
+              "bad-expiry": "تاريخ انتهاء الترخيص غير صالح.",
+              missing: "أدخل مفتاح الترخيص.",
+            };
+            return json(res, 400, { ...status, message: messages[status.reason] || "تعذر التحقق من المفتاح." });
+          }
+          fs.mkdirSync(path.dirname(keyFile), { recursive: true });
+          fs.writeFileSync(keyFile, key, { mode: 0o600 });
+          return json(res, 200, { ...status, message: "الترخيص سليم." });
+        }
+      }
+
       if (pathname === "/auth/v1/signup" && method === "POST") {
         const body = await readBody(req);
         const email = String(body.email || "").trim();
@@ -187,7 +238,9 @@ export function startDeviceServer(db, dataDir, options = {}) {
         // device runs the shop: make it admin. Everyone after stays a seller.
         const count = await db.query("select count(*)::int n from auth.users");
         if (count.rows[0].n === 1) {
-          await db.query("update public.profiles set role='admin' where id=$1", [user.id]);
+          // The owner who just ran setup is active from the first second. Migration 0097 makes
+          // every new profile inert by default, which is right for staff and wrong for this one.
+          await db.query("update public.profiles set role='admin', is_active=true where id=$1", [user.id]);
         }
         return json(res, 200, await issueSession(user));
       }
