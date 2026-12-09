@@ -49,7 +49,7 @@ jobs:
           test -f "$APK" && test -f "$AAB"
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           "$AAPT2" dump badging "$APK" > badging.txt
-          grep -q "package: name='com.shop.jeans'" badging.txt
+          grep -q "package: name='com.bartika.jeans'" badging.txt
           grep -q "versionName='${{ inputs.version }}'" badging.txt
           grep -q "versionCode='${{ inputs.version_code }}'" badging.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK" | head -5
