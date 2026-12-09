@@ -5,8 +5,7 @@ import { colorsOf, loadProduct, loadProductImages, orderableVariants, sizesOf } 
 import { StoreHeader } from "@/components/store-header";
 import { mapsHref, socialLinks } from "@/lib/storefront/social";
 import { BRAND_LOGO_URL } from "@/lib/brand";
-import { AddToCart } from "./add-to-cart";
-import { ProductGallery } from "./gallery";
+import { ProductPurchase } from "./purchase";
 import { loadWhatsappNumber, productAskLink, whatsappOrderLink, loadWhatsappUrl, loadPublicSettings} from "@/lib/storefront/contact";
 import { publicSiteUrl } from "@/lib/receipt-config";
 import { loadVideos } from "@/lib/storefront/videos";
@@ -40,7 +39,15 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
         <Link href="/shop" className="text-sm font-bold text-emerald-800">
           → رجوع للمتجر
         </Link>
-        <ProductGallery main={product.image} photos={photos} alt={product.name} />
+        <ProductPurchase
+          sku={product.sku}
+          name={product.name}
+          price={product.price}
+          main={product.image}
+          photos={photos}
+          colors={colors}
+          variants={orderableVariants(product)}
+        />
         <StoreVideos videos={videos} title="فيديو المنتج" />
         <p className="mt-5 text-xs font-bold tracking-[.2em] text-gold-700">{product.category}</p>
         <h1 className="mt-1 text-2xl font-black text-emerald-950">{product.name}</h1>
@@ -61,13 +68,6 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
             اسأل عن المنتج على واتساب
           </a>
         ) : null}
-        <AddToCart
-          sku={product.sku}
-          name={product.name}
-          price={product.price}
-          image={product.image}
-          variants={orderableVariants(product)}
-        />
       </div>
     </main>
   );

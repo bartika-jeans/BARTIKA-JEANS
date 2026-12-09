@@ -1,0 +1,45 @@
+"use client";
+
+import { useState } from "react";
+import { AddToCart } from "./add-to-cart";
+import { ProductGallery } from "./gallery";
+import { colourChoices, pickPhoto, type ProductPhoto } from "@/lib/storefront/image-color";
+import type { CatalogVariant } from "@/lib/storefront/catalog";
+
+/** Colour is chosen once and drives both the photo and the size list, so the cart cannot
+ *  end up with a colour the shopper never saw. */
+export function ProductPurchase({
+  sku,
+  name,
+  price,
+  main,
+  photos,
+  colors,
+  variants,
+}: {
+  sku: string;
+  name: string;
+  price: number;
+  main: string | null;
+  photos: ProductPhoto[];
+  colors: string[];
+  variants: CatalogVariant[];
+}) {
+  const choices = colourChoices(colors, photos);
+  const [color, setColor] = useState<string>(choices[0] || "");
+  const image = pickPhoto(photos, color, main);
+
+  return (
+    <>
+      <ProductGallery main={main} photos={photos} colors={choices} alt={name} color={color} onColor={setColor} />
+      <AddToCart
+        sku={sku}
+        name={name}
+        price={price}
+        image={image}
+        color={color || null}
+        variants={variants}
+      />
+    </>
+  );
+}

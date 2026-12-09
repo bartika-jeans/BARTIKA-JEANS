@@ -19,7 +19,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
     supabase.from("product_costs").select("cost_price").eq("product_id", id).maybeSingle(),
     supabase
       .from("product_images")
-      .select("id,url,position")
+      .select("id,url,position,color")
       .eq("product_id", id)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true }),
@@ -61,7 +61,11 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
           id: image.id,
           url: image.url,
           position: Number(image.position),
+          color: (image.color as string | null) ?? null,
         }))}
+        colors={Array.from(
+          new Set((product.product_variants || []).map((v) => (v.color || "").trim()).filter(Boolean)),
+        )}
       />
       <ActionForm action={setProductActive} className="panel mt-5 p-5">
         <input type="hidden" name="product_id" value={product.id} />

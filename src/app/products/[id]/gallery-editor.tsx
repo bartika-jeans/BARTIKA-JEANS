@@ -7,10 +7,11 @@ import {
   addProductGalleryImage,
   deleteProductGalleryImage,
   moveProductGalleryImage,
+  setProductGalleryImageColor,
   setProductMainImage,
 } from "./gallery-actions";
 
-type GalleryImage = { id: string; url: string; position: number };
+type GalleryImage = { id: string; url: string; position: number; color: string | null };
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
@@ -78,10 +79,12 @@ export function GalleryEditor({
   productId,
   images,
   mainImageUrl,
+  colors = [],
 }: {
   productId: string;
   images: GalleryImage[];
   mainImageUrl?: string | null;
+  colors?: string[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -140,6 +143,19 @@ export function GalleryEditor({
     });
   }
 
+  function setColor(imageId: string, color: string) {
+    setMessage("");
+    startTransition(async () => {
+      try {
+        await setProductGalleryImageColor({ productId, imageId, color });
+        setMessage(color ? `تم ربط الصورة باللون ${color}.` : "تم فصل الصورة عن الألوان.");
+        router.refresh();
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "تعذر حفظ لون الصورة.");
+      }
+    });
+  }
+
   function setMain(imageId: string) {
     setMessage("");
     startTransition(async () => {
@@ -187,6 +203,22 @@ export function GalleryEditor({
                   </span>
                 ) : null}
               </div>
+              <label className="mt-2 block text-xs font-bold text-emerald-950">
+                اللون المرتبط بالصورة
+                <select
+                  className="field mt-1 text-xs"
+                  value={image.color || ""}
+                  disabled={pending}
+                  onChange={(event) => setColor(image.id, event.currentTarget.value)}
+                >
+                  <option value="">بدون لون (تظهر مع كل الألوان)</option>
+                  {Array.from(new Set([...colors, ...(image.color ? [image.color] : [])])).map((color) => (
+                    <option key={color} value={color}>
+                      {color}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="mt-2 flex items-center justify-between gap-1">
                 <span className="muted text-xs">#{index + 1}</span>
                 <div className="flex items-center gap-1">

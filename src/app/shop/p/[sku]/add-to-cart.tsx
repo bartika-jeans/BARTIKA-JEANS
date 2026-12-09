@@ -36,25 +36,33 @@ export function AddToCart({
   name,
   price,
   image,
+  color,
   variants,
 }: {
   sku: string;
   name: string;
   price: number;
   image: string | null;
+  color?: string | null;
   variants: CatalogVariant[];
 }) {
   const [selected, setSelected] = useState<string>("");
   const [message, setMessage] = useState("");
 
-  const sizes = Array.from(new Set(variants.map((v) => v.size).filter((s): s is string => Boolean(s)))).sort(
+  // The size list belongs to the chosen colour; a colour with no variants of its own falls back
+  // to every size so the shopper is never stuck on an empty list.
+  const pool = color
+    ? variants.filter((v) => (v.color || "").trim().toLocaleLowerCase("ar") === color.trim().toLocaleLowerCase("ar"))
+    : variants;
+  const usable = pool.length ? pool : variants;
+  const sizes = Array.from(new Set(usable.map((v) => v.size).filter((s): s is string => Boolean(s)))).sort(
     (a, b) => Number(a) - Number(b) || a.localeCompare(b),
   );
   // Every size stays orderable: the shop confirms availability with the customer, so the store
   // never shows an out-of-stock state and never blocks a size.
   const sizeOptions = sizes.map((size) => ({
     size,
-    variant: variants.find((v) => v.size === size),
+    variant: usable.find((v) => v.size === size),
   }));
 
   function add() {

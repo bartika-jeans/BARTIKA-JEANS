@@ -35,6 +35,24 @@ export async function addProductGalleryImage(input: { productId: string; url: st
   return { ok: true };
 }
 
+/** Binds a gallery photo to one colour, or clears the binding with an empty value. */
+export async function setProductGalleryImageColor(input: {
+  productId: string;
+  imageId: string;
+  color: string;
+}) {
+  const { supabase } = await requireAdmin();
+  const color = String(input.color || "").trim();
+  const { error } = await supabase
+    .from("product_images")
+    .update({ color: color || null })
+    .eq("id", input.imageId)
+    .eq("product_id", input.productId);
+  if (error) throw new Error("تعذر حفظ لون الصورة: " + error.message);
+  refresh(input.productId);
+  return { ok: true };
+}
+
 /** Removes one photo from the gallery. The Cloudinary asset itself is kept. */
 export async function deleteProductGalleryImage(input: { productId: string; imageId: string }) {
   const { supabase } = await requireAdmin();

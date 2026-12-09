@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import type { ProductPhoto } from "@/lib/storefront/image-color";
 
 import type { PublicAvailability } from "@/lib/storefront/availability";
 
@@ -70,16 +71,18 @@ export async function loadCatalog(): Promise<CatalogProduct[]> {
 }
 
 /** Extra photos for the product page, in the order the admin put them. */
-export async function loadProductImages(productId: string): Promise<string[]> {
+export async function loadProductImages(productId: string): Promise<ProductPhoto[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("product_images")
-    .select("url")
+    .select("url,color")
     .eq("product_id", productId)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true });
   if (error) return [];
-  return (data || []).map((row) => row.url).filter(Boolean);
+  return (data || [])
+    .filter((row) => Boolean(row.url))
+    .map((row) => ({ url: row.url as string, color: (row.color as string | null) ?? null }));
 }
 
 export async function loadProduct(sku: string): Promise<CatalogProduct | null> {
