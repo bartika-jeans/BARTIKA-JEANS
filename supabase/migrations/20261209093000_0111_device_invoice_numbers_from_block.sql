@@ -25,6 +25,15 @@ begin
     return new;
   end if;
 
+  -- The offline till already took a number from this same block through
+  -- /api/device/invoice-number and sends it with the sale; create_sale marks that case (0113).
+  -- Keeping it means the receipt and the row carry one number and the block is spent once.
+  -- A sale that supplies none is numbered here, because a by-default identity fills the column
+  -- before this trigger runs and that value is not a reserved number.
+  if coalesce(current_setting('bartika.reserved_invoice', true), 'off') = 'on' then
+    return new;
+  end if;
+
   v_no := public.take_device_invoice_number();
   if v_no is null then
     raise exception 'أرقام الفواتير خلصت على الجهاز ده. وصّل النت مرة واحدة عشان يحجز أرقام جديدة، وبعدها البيع شغال أوفلاين عادي.';
