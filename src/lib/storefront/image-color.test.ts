@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colourChoices, pickPhoto } from "./image-color";
+import { colourChoices, defaultColour, pickPhoto } from "./image-color";
 
 const photos = [
   { url: "https://cdn/vintage.jpg", color: "VINTAGE BLUE" },
@@ -37,5 +37,19 @@ describe("colourChoices", () => {
 
   it("drops blanks", () => {
     expect(colourChoices(["", "  "], [{ url: "x", color: null }])).toEqual([]);
+  });
+});
+
+describe("defaultColour", () => {
+  it("opens on the colour of the first gallery photo", () => {
+    expect(defaultColour(photos, ["BLACK WASHED", "LIGHT BLUE", "VINTAGE BLUE"])).toBe("VINTAGE BLUE");
+  });
+
+  it("falls back to the first offered colour when the first photo has none", () => {
+    expect(defaultColour([{ url: "x", color: null }], ["BLACK WASHED", "VINTAGE BLUE"])).toBe("BLACK WASHED");
+  });
+
+  it("returns an empty string when there is nothing to choose", () => {
+    expect(defaultColour([], [])).toBe("");
   });
 });

@@ -36,3 +36,18 @@ export function colourChoices(colors: string[], photos: ProductPhoto[]): string[
   }
   return out;
 }
+
+/**
+ * The colour a product page opens on: the colour of the first gallery photo, so the shopper sees
+ * the same photo the store listed first. Falls back to the first colour the product offers.
+ */
+export function defaultColour(photos: ProductPhoto[], colors: string[]): string {
+  const choices = colourChoices(colors, photos);
+  const firstPhotoColour = photos.find((photo) => photo.url && photo.color)?.color || "";
+  const wanted = norm(firstPhotoColour);
+  if (wanted) {
+    const match = choices.find((choice) => norm(choice) === wanted);
+    if (match) return match;
+  }
+  return choices[0] || "";
+}

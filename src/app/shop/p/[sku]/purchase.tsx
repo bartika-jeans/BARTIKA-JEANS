@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
-import { colourChoices, pickPhoto, type ProductPhoto } from "@/lib/storefront/image-color";
+import { colourChoices, defaultColour, pickPhoto, type ProductPhoto } from "@/lib/storefront/image-color";
 import type { CatalogVariant } from "@/lib/storefront/catalog";
 
 /** Colour is chosen once and drives both the photo and the size list, so the cart cannot
@@ -26,7 +26,7 @@ export function ProductPurchase({
   variants: CatalogVariant[];
 }) {
   const choices = colourChoices(colors, photos);
-  const [color, setColor] = useState<string>(choices[0] || "");
+  const [color, setColor] = useState<string>(() => defaultColour(photos, colors));
   const image = pickPhoto(photos, color, main);
 
   return (
