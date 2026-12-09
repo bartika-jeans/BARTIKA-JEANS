@@ -21,6 +21,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Pin Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # The project builds with Gradle 8.13 locally; the runner's own Gradle does not
+          # initialise this Android Gradle Plugin ("InternalProblems").
+          gradle-version: "8.13"
       - name: Install the SDK pieces this build needs
         run: |
           set -euo pipefail
