@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { printAfterReady } from "@/lib/print-ready";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   buildReceiptHtml,
   rasterizeReceiptHtml,
@@ -53,12 +54,22 @@ export function PrintButton({
         ? `<img src="${dataUrl}" alt="" style="width:100%;display:block" />`
         : `<div style="direction:ltr;font-family:Arial,Tahoma,sans-serif;font-size:11px;line-height:1.45;color:#000">${html}</div>`;
     }
-    window.print();
+    // A blank page comes from printing before the raster is painted: print only after the image
+    // has decoded and the fonts are ready.
+    await printAfterReady(target && receipt ? target : null, () => window.print());
   }, [receipt, store, opts]);
 
-  function print() {
-    applyFormat();
-    void printThermal();
+  const [printing, setPrinting] = useState(false);
+
+  async function print() {
+    if (printing) return;
+    setPrinting(true);
+    try {
+      applyFormat();
+      await printThermal();
+    } finally {
+      setPrinting(false);
+    }
   }
 
   useEffect(() => {
@@ -75,8 +86,8 @@ export function PrintButton({
 
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <button type="button" className="btn btn-primary text-sm" onClick={print}>
-        طباعة الفاتورة
+      <button type="button" className="btn btn-primary text-sm" onClick={print} disabled={printing}>
+        {printing ? "جارٍ تجهيز الإيصال…" : "طباعة الفاتورة"}
       </button>
     </div>
   );
