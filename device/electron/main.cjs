@@ -215,11 +215,36 @@ async function startStack() {
     }
   };
   await applyProofCloudEnv();
+  process.env.BARTIKA_DATA_DIR = dataDir;
   const proofEnvTimer = setInterval(applyProofCloudEnv, 60000);
   if (proofEnvTimer.unref) proofEnvTimer.unref();
 
   await startDeviceServer(db, dataDir, { cloudLogin });
   writeLog("device server up");
+
+  // Keep every recent proof image on this machine, so a receipt still shows and prints with
+  // no connection. A minute after startup, then every 15 minutes; it never blocks the till.
+  const sweepProofs = async () => {
+    try {
+      if (!process.env.BARTIKA_DEVICE_TOKEN || !process.env.BARTIKA_CLOUD_URL) return;
+      const rows = await db.query(
+        "select id, deposit_proof_url from public.online_orders where deposit_proof_url like 'cld:%' order by created_at desc limit 60",
+      );
+      if (!rows.rows.length) return;
+      const res = await fetch(`http://127.0.0.1:${process.env.PORT || NEXT_PORT}/api/device/proof-prefetch`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-local-sweep": process.env.DEVICE_CODE || "" },
+        body: JSON.stringify({ orders: rows.rows.map((r) => ({ id: r.id, proof: r.deposit_proof_url })) }),
+        signal: AbortSignal.timeout(120000),
+      });
+      writeLog(`proof sweep: ${res.status} ${await res.text().catch(() => "")}`);
+    } catch (e) {
+      writeLog(`proof sweep failed: ${e && e.message ? e.message : String(e)}`);
+    }
+  };
+  setTimeout(sweepProofs, 60000);
+  const proofSweepTimer = setInterval(sweepProofs, 15 * 60000);
+  if (proofSweepTimer.unref) proofSweepTimer.unref();
 
   // Outbox -> cloud sync. Offline it simply retries; the till never waits for it.
   try {

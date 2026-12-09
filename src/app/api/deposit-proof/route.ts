@@ -3,11 +3,18 @@ import { getSessionContext } from "@/lib/auth";
 import { cloudinaryEnv } from "@/lib/cloudinary-backup";
 import { privateDownloadUrl } from "@/lib/cloudinary-private";
 import { proofMessage, proofSource } from "@/lib/proof-source";
+import { readCachedProof, saveProof } from "@/lib/proof-cache";
+
+export const dynamic = "force-dynamic";
 
 /**
  * Streams a customer's deposit receipt to a signed-in admin.
- * The private Cloudinary delivery URL answers 401 for authenticated assets, so the bytes are
- * fetched with a short-lived signed download URL and relayed. Nothing is cached or made public.
+ *
+ * Order of reading, cheapest first:
+ *  1. the copy kept on this machine (works with no connection at all, and prints offline)
+ *  2. Cloudinary directly, where this server has the credentials (the website)
+ *  3. the shop's own server with the device token (the packaged app, which has no credentials)
+ * Anything that fails says why in Arabic instead of showing a broken box.
  */
 export async function GET(request: Request) {
   const { user, profile, supabase } = await getSessionContext();
@@ -37,6 +44,15 @@ export async function GET(request: Request) {
     return new NextResponse(proofMessage("missing"), { status: 404 });
   }
 
+  // 1. The local copy. Only used when it belongs to this exact server object.
+  const cached = readCachedProof(orderId, stored);
+  if (cached) {
+    return new NextResponse(new Uint8Array(cached), {
+      status: 200,
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" },
+    });
+  }
+
   const env = cloudinaryEnv();
   const source = proofSource({
     cloudinaryConfigured: Boolean(env),
@@ -44,8 +60,15 @@ export async function GET(request: Request) {
     cloudUrl: process.env.BARTIKA_CLOUD_URL,
   });
 
-  // The packaged app has no Cloudinary credentials and never will: it asks the shop's own
-  // server with the device token it already holds.
+  const keep = (bytes: Buffer) => {
+    saveProof(orderId, stored, bytes);
+    return new NextResponse(new Uint8Array(bytes), {
+      status: 200,
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600" },
+    });
+  };
+
+  // 2. The packaged app: ask the shop's own server with the device token, then keep the bytes.
   if (source === "device") {
     const cloud = String(process.env.BARTIKA_CLOUD_URL).replace(/\/+$/, "");
     const upstream = await fetch(`${cloud}/api/device/deposit-proof?order=${orderId}`, {
@@ -53,40 +76,27 @@ export async function GET(request: Request) {
       cache: "no-store",
       signal: AbortSignal.timeout(25000),
     }).catch(() => null);
-    if (!upstream) {
-      return new NextResponse(proofMessage("offline"), { status: 503 });
-    }
+    if (!upstream) return new NextResponse(proofMessage("offline"), { status: 503 });
     if (upstream.status === 404) return new NextResponse(proofMessage("missing"), { status: 404 });
     if (upstream.status === 401) return new NextResponse(proofMessage("unauthorized"), { status: 401 });
-    if (!upstream.ok || !upstream.body) {
-      return new NextResponse(proofMessage("offline"), { status: 502 });
+    if (!upstream.ok) {
+      const said = (await upstream.text().catch(() => "")).trim();
+      return new NextResponse(said || proofMessage("offline"), { status: 502 });
     }
-    return new NextResponse(upstream.body, {
-      status: 200,
-      headers: {
-        "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
-        "Cache-Control": "private, no-store",
-        "Content-Disposition": "inline",
-      },
-    });
+    return keep(Buffer.from(await upstream.arrayBuffer()));
   }
 
   if (source === "none" || !env) {
-    return new NextResponse(proofMessage("unconfigured"), { status: 503 });
+    return new NextResponse(proofMessage("offline"), { status: 503 });
   }
 
-  const target = privateDownloadUrl(env, stored.slice(4));
-  const upstream = await fetch(target, { cache: "no-store", signal: AbortSignal.timeout(15000) }).catch(() => null);
-  if (!upstream || !upstream.ok || !upstream.body) {
-    return new NextResponse("تعذر جلب صورة الإيصال", { status: 502 });
+  // 3. The website: read Cloudinary with the credentials this server holds.
+  const upstream = await fetch(privateDownloadUrl(env, stored.slice(4)), {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => null);
+  if (!upstream || !upstream.ok) {
+    return new NextResponse(proofMessage("offline"), { status: 502 });
   }
-
-  return new NextResponse(upstream.body, {
-    status: 200,
-    headers: {
-      "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
-      "Cache-Control": "private, no-store",
-      "Content-Disposition": "inline",
-    },
-  });
+  return keep(Buffer.from(await upstream.arrayBuffer()));
 }
