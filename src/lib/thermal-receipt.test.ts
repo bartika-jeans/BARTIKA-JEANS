@@ -87,14 +87,14 @@ describe("thermal receipt content", () => {
     expect(html).toContain("SALES INVOICE");
     expect(html).toContain("Invoice no.:");
     expect(html).not.toContain("TEMPORARY");
-    expect(html).toContain("Qty: 2 × 500.00 EGP");
+    expect(html).toContain("Qty: 2 × \u2066500.00 EGP\u2069");
     expect(html).toContain("Subtotal");
     expect(html).toContain("TOTAL");
-    expect(html).toContain("1,225.50 EGP");
+    expect(html).toContain("\u20661,225.50 EGP\u2069");
     // Exchange policy and thank-you are always Arabic (shop request), even on the English receipt
     expect(html).toContain("الاستبدال خلال 3 أيام، مع الحفاظ على الحقوق القانونية للمستهلك.");
-    expect(html).toContain("<th>Cash</th><td>900.00 EGP</td>");
-    expect(html).toContain("<th>Refund Visa</th><td>−100.00 EGP</td>");
+    expect(html).toContain("<th>Cash</th><td>\u2066900.00 EGP\u2069</td>");
+    expect(html).toContain("<th>Refund Visa</th><td>−\u2066100.00 EGP\u2069</td>");
     // QR captions are Arabic in both languages (shop request)
     expect(html).toContain("امسح الكود لمتابعة BARTIKA");
     expect(html).toContain("امسح الكود لفتح موقع المحل على الخريطة");
@@ -134,12 +134,12 @@ describe("thermal receipt Arabic (default language)", () => {
     expect(ar).toContain("فاتورة بيع");
     expect(ar).toContain("رقم الفاتورة:");
     expect(ar).not.toContain("مؤقتة");
-    expect(ar).toContain("الكمية: 2 × 500.00 EGP");
+    expect(ar).toContain("الكمية: 2 × \u2066500.00 EGP\u2069");
     expect(ar).toContain("الإجمالي قبل الخصم");
     expect(ar).toContain("الصافي");
-    expect(ar).toContain("1,225.50 EGP");
-    expect(ar).toContain("<th>نقدي</th><td>900.00 EGP</td>");
-    expect(ar).toContain("<th>مرتجع فيزا</th><td>−100.00 EGP</td>");
+    expect(ar).toContain("\u20661,225.50 EGP\u2069");
+    expect(ar).toContain("<th>نقدي</th><td>\u2066900.00 EGP\u2069</td>");
+    expect(ar).toContain("<th>مرتجع فيزا</th><td>−\u2066100.00 EGP\u2069</td>");
     expect(ar).toContain("الاستبدال خلال 3 أيام");
     expect(ar).toContain("شكرًا لزيارتكم BARTIKA JEANS");
     expect(ar).toContain("امسح الكود لمتابعة BARTIKA");
@@ -164,10 +164,10 @@ describe("thermal receipt totals add up", () => {
 
   it("prints subtotal, discount, delivery and the total that already includes delivery", () => {
     const html = buildReceiptHtml(orderReceipt, fullStore, "", opts);
-    expect(html).toContain("<th>Subtotal</th><td>2,320.00 EGP</td>");
-    expect(html).toContain("<th>Discount</th><td>232.00 EGP</td>");
-    expect(html).toContain("<th>Delivery</th><td>25.00 EGP</td>");
-    expect(html).toContain("<b>2,113.00 EGP</b>");
+    expect(html).toContain("<th>Subtotal</th><td>\u20662,320.00 EGP\u2069</td>");
+    expect(html).toContain("<th>Discount</th><td>\u2066232.00 EGP\u2069</td>");
+    expect(html).toContain("<th>Delivery</th><td>\u206625.00 EGP\u2069</td>");
+    expect(html).toContain("<b>\u20662,113.00 EGP\u2069</b>");
     expect(orderReceipt.subtotal - orderReceipt.discount_amount + 25).toBe(orderReceipt.total);
   });
 });

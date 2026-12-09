@@ -172,11 +172,9 @@ function esc(value: unknown): string {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-function money(n: number, lang: "en" | "ar"): string {
-  // Arabic receipts use the shop's one money format, so paper and screen agree.
-  if (lang === "ar") return sharedMoney(n);
-  const s = (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${s} EGP`;
+function money(n: number, _lang: "en" | "ar"): string {
+  // One money format for the shop, so paper and screen agree in both languages.
+  return sharedMoney(n);
 }
 
 function formatDate(value: string, lang: "en" | "ar"): string {

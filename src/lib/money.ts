@@ -20,5 +20,7 @@ export function moneyNum(value: number | string | null | undefined): string {
 
 /** Amount with two decimals and the currency. */
 export function money(value: number | string | null | undefined): string {
-  return `${moneyNum(value)} EGP`;
+  // The isolate marks keep "550.00 EGP" in that order inside right-to-left Arabic text,
+  // where the two Latin runs would otherwise swap places.
+  return `\u2066${moneyNum(value)} EGP\u2069`;
 }
