@@ -305,6 +305,65 @@ async function waitForOrigin() {
   return false;
 }
 
+// ---- Updates -------------------------------------------------------------------------
+// The app carries its own copy of the site, so a web fix only reaches the counter when the
+// bundled copy is replaced. electron-updater does that quietly: it checks on launch and every
+// few hours, downloads in the background, and then asks before restarting. It never restarts on
+// its own, because a restart during a sale would lose the cart.
+function updateFeedUrl() {
+  // The feed comes from config, never from code: BARTIKA_UPDATE_URL, or update.json in the
+  // data folder for a one-off change, or the app-update.yml electron-builder writes next to
+  // the exe when no override is set.
+  if (process.env.BARTIKA_UPDATE_URL) return process.env.BARTIKA_UPDATE_URL;
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(dataDir, "update.json"), "utf8"));
+    if (cfg && typeof cfg.url === "string" && cfg.url) return cfg.url;
+  } catch (_e) { /* no override */ }
+  return "";
+}
+
+function startAutoUpdate() {
+  if (!app.isPackaged) return;
+  let updater;
+  try {
+    ({ autoUpdater: updater } = require("electron-updater"));
+  } catch (e) {
+    writeLog(`updater unavailable: ${e && e.message}`);
+    return;
+  }
+  const feed = updateFeedUrl();
+  if (feed) updater.setFeedURL({ provider: "generic", url: feed });
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.logger = { info: writeLog, warn: writeLog, error: writeLog, debug: () => {} };
+  updater.on("error", (e) => writeLog(`update error: ${e && e.message}`));
+  updater.on("update-available", (info) => writeLog(`update available: ${info && info.version}`));
+  updater.on("update-not-available", () => writeLog("update: up to date"));
+  updater.on("update-downloaded", async (info) => {
+    writeLog(`update downloaded: ${info && info.version}`);
+    const box = await dialog.showMessageBox({
+      type: "info",
+      buttons: ["إعادة التشغيل الآن", "لاحقًا"],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+      title: "تحديث جاهز",
+      message: "التحديث جاهز — أعد التشغيل للتثبيت",
+      detail: `النسخة ${(info && info.version) || ""} اتنزلت. لو عندك بيعة مفتوحة اختار «لاحقًا»؛ هيتثبت لما تقفل البرنامج.`,
+    });
+    if (box.response === 0) updater.quitAndInstall(false, true);
+  });
+  const check = () => {
+    try {
+      updater.checkForUpdates().catch((e) => writeLog(`update check failed: ${e && e.message}`));
+    } catch (e) {
+      writeLog(`update check failed: ${e && e.message}`);
+    }
+  };
+  setTimeout(check, 20000);
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
 async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1366,
@@ -383,6 +442,7 @@ app.whenReady().then(async () => {
     return;
   }
   await createWindow();
+  startAutoUpdate();
 });
 
 app.on("window-all-closed", () => { app.quit(); });

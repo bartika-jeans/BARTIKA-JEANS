@@ -1,6 +1,6 @@
 {
   "name": "bartika-jeans",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -50,5 +50,5 @@
     "esbuild": true
   },
   "author": "Muhammad Alaa",
-  "description": "BARTIKA JEANS \u2014 shop management, point of sale and storefront"
+  "description": "BARTIKA JEANS — shop management, point of sale and storefront"
 }
