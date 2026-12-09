@@ -316,7 +316,8 @@
       const im=new Image();
       im.src=dataUrl;im.alt="";im.style.width="100%";im.style.display="block";
       root.appendChild(im);
-      doPrint();
+      // Print only after the raster has decoded: printing first painted a blank 80mm page.
+      if(im.decode){im.decode().then(doPrint,doPrint);}else{doPrint();}
     }).catch(fallback);
   }
   window.addEventListener("afterprint",()=>document.body.removeAttribute("data-printing"));

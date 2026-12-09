@@ -1,5 +1,6 @@
 "use client";
 
+import { printAfterReady } from "@/lib/print-ready";
 import { rasterizeElement } from "@/lib/thermal-receipt";
 
 const TARGET_IDS = {
@@ -42,7 +43,8 @@ export function PrintButton({
         window.removeEventListener("afterprint", done);
       };
       window.addEventListener("afterprint", done);
-      window.print();
+      // Print only after the raster has decoded: printing first gave a blank page.
+      await printAfterReady(container, () => window.print());
     })();
   };
   return (

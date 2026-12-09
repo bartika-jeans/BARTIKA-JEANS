@@ -1011,7 +1011,7 @@ export default function POSClient({
         </label>
         {lastSaleId && (
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="btn btn-gold text-sm" onClick={() => printReceipt(lastSaleId)}>
+            <button type="button" className="btn btn-primary text-sm" onClick={() => printReceipt(lastSaleId)}>
               إعادة طباعة آخر إيصال
             </button>
             <a className="btn border text-sm" href={"/invoices/" + lastSaleId} target="_blank" rel="noreferrer">

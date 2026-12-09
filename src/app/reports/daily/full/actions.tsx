@@ -23,7 +23,7 @@ export function FullReportActions({ day }: { day: string }) {
       {desktop ? (
         <button type="button" className="btn btn-primary" onClick={save}>حفظ PDF وExcel في Documents\BARTIKA-Backups</button>
       ) : (
-        <button type="button" className="btn btn-primary" onClick={() => window.print()}>طباعة / حفظ PDF</button>
+        <button type="button" className="btn btn-primary" onClick={() => window.print()}>طباعة</button>
       )}
       {msg ? <span className="text-sm font-bold">{msg}</span> : null}
     </>
