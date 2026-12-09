@@ -1,6 +1,6 @@
 {
   "name": "shop-device",
-  "version": "2.0.9",
+  "version": "1.0.0",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
@@ -94,7 +94,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/bartikajeansbartikastore-arch/BARTIKA-JEANS-RELEASES/releases/latest/download"
+        "url": "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/latest/download"
       }
     ],
     "electronLanguages": [
