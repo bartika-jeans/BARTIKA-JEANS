@@ -34,7 +34,6 @@ export const EXPORT_TABLES = [
   "profiles",
   "manager_permissions",
   "product_images",
-  "deleted_records",
   "invoice_number_blocks",
   "offline_operations",
   // Added after the gap register found the money tables missing: a restore without these loses
@@ -62,7 +61,7 @@ export type Client = { from: (table: string) => Query };
 
 const PAGE = 1000;
 
-export async function readTable(client: Client, table: string): Promise<Row[]> {
+export async function readTable(client: Client, table: string, onSkip?: (table: string) => void): Promise<Row[]> {
   const rows: Row[] = [];
   let order = true;
   for (let from = 0; ; from += PAGE) {
@@ -73,16 +72,27 @@ export async function readTable(client: Client, table: string): Promise<Row[]> {
       order = false;
       result = await client.from(table).select("*").range(from, from + PAGE - 1);
     }
-    if (result.error) throw new Error(table + ": " + result.error.message);
+    if (result.error) {
+      // A table that is not deployed must not take the whole backup down with it: the nightly job
+      // would fail every night on one name. Skip it, and say which table was skipped.
+      if (/could not find the table|does not exist|schema cache/i.test(result.error.message)) {
+        onSkip?.(table);
+        return rows;
+      }
+      throw new Error(table + ": " + result.error.message);
+    }
     const batch = result.data || [];
     rows.push(...batch);
     if (batch.length < PAGE) return rows;
   }
 }
 
-export async function buildBackupJson(client: Client): Promise<{ body: string; counts: Record<string, number> }> {
+export async function buildBackupJson(
+  client: Client,
+): Promise<{ body: string; counts: Record<string, number>; skipped: string[] }> {
   const data: Record<string, Row[]> = {};
   const counts: Record<string, number> = {};
+  const skipped: string[] = [];
   // Read tables in parallel batches so the whole export fits the serverless time limit.
   const CONCURRENCY = 6;
   const results: Row[][] = new Array(EXPORT_TABLES.length);
@@ -90,7 +100,7 @@ export async function buildBackupJson(client: Client): Promise<{ body: string; c
   const worker = async () => {
     while (next < EXPORT_TABLES.length) {
       const i = next++;
-      results[i] = await readTable(client, EXPORT_TABLES[i]);
+      results[i] = await readTable(client, EXPORT_TABLES[i], (table) => skipped.push(table));
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, EXPORT_TABLES.length) }, worker));
@@ -98,6 +108,6 @@ export async function buildBackupJson(client: Client): Promise<{ body: string; c
     data[table] = results[i];
     counts[table] = results[i].length;
   });
-  const body = JSON.stringify({ exported_at: new Date().toISOString(), app: "BARTIKA JEANS", counts, data });
-  return { body, counts };
+  const body = JSON.stringify({ exported_at: new Date().toISOString(), app: "BARTIKA JEANS", counts, skipped, data });
+  return { body, counts, skipped };
 }

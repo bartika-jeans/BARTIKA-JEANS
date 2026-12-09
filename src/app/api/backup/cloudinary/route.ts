@@ -23,10 +23,10 @@ export async function POST() {
   };
 
   try {
-    const { body, counts } = await buildBackupJson(supabase as unknown as Client);
+    const { body, counts, skipped } = await buildBackupJson(supabase as unknown as Client);
     const result = await uploadBackup(env, body);
     await closeRun({ ok: true, stage: "done", bytes: result.bytes, public_id: result.publicId });
-    return NextResponse.json({ ok: true, ...result, counts }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: true, ...result, counts, skipped }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "تعذر أخذ النسخة";
     const tableName = tableFromError(message);
