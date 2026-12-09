@@ -1,3 +1,4 @@
+import { ProofImage } from "@/components/proof-image";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { cairoDateTime } from "@/lib/cairo-time";
@@ -310,11 +311,7 @@ export default async function OnlinePayments() {
                       <p className="muted mt-1 text-xs">تأكيد الاستلام: {cairoDateTime(order.deposit_confirmed_at)}</p>
                     ) : null}
                     {proof ? (
-                      <a href={proof} target="_blank" rel="noreferrer" className="mt-3 block">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={proof} alt="إيصال التحويل" className="max-h-72 w-auto rounded-lg border" />
-                        <span className="mt-2 inline-block text-xs font-bold text-emerald-800 underline">فتح الصورة بحجمها الكامل</span>
-                      </a>
+                      <ProofImage orderId={order.id} alt="إيصال التحويل" />
                     ) : (
                       <p className="muted mt-3 text-xs">لا توجد صورة إيصال محفوظة لهذا الطلب.</p>
                     )}

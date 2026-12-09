@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/auth";
 import { cloudinaryEnv } from "@/lib/cloudinary-backup";
 import { privateDownloadUrl } from "@/lib/cloudinary-private";
+import { proofMessage, proofSource } from "@/lib/proof-source";
 
 /**
  * Streams a customer's deposit receipt to a signed-in admin.
@@ -29,15 +30,50 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   const stored = order?.deposit_proof_url || "";
-  if (!stored) return new NextResponse("لا يوجد إيصال لهذا الطلب", { status: 404 });
+  if (!stored) return new NextResponse(proofMessage("missing"), { status: 404 });
 
   if (!stored.startsWith("cld:")) {
     if (/^https:\/\//i.test(stored)) return NextResponse.redirect(stored);
-    return new NextResponse("رابط الإيصال غير معروف", { status: 404 });
+    return new NextResponse(proofMessage("missing"), { status: 404 });
   }
 
   const env = cloudinaryEnv();
-  if (!env) return new NextResponse("رفع الصور غير مهيأ على السيرفر", { status: 500 });
+  const source = proofSource({
+    cloudinaryConfigured: Boolean(env),
+    deviceToken: process.env.BARTIKA_DEVICE_TOKEN,
+    cloudUrl: process.env.BARTIKA_CLOUD_URL,
+  });
+
+  // The packaged app has no Cloudinary credentials and never will: it asks the shop's own
+  // server with the device token it already holds.
+  if (source === "device") {
+    const cloud = String(process.env.BARTIKA_CLOUD_URL).replace(/\/+$/, "");
+    const upstream = await fetch(`${cloud}/api/device/deposit-proof?order=${orderId}`, {
+      headers: { "x-device-token": String(process.env.BARTIKA_DEVICE_TOKEN) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+    }).catch(() => null);
+    if (!upstream) {
+      return new NextResponse(proofMessage("offline"), { status: 503 });
+    }
+    if (upstream.status === 404) return new NextResponse(proofMessage("missing"), { status: 404 });
+    if (upstream.status === 401) return new NextResponse(proofMessage("unauthorized"), { status: 401 });
+    if (!upstream.ok || !upstream.body) {
+      return new NextResponse(proofMessage("offline"), { status: 502 });
+    }
+    return new NextResponse(upstream.body, {
+      status: 200,
+      headers: {
+        "Content-Type": upstream.headers.get("content-type") || "image/jpeg",
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": "inline",
+      },
+    });
+  }
+
+  if (source === "none" || !env) {
+    return new NextResponse(proofMessage("unconfigured"), { status: 503 });
+  }
 
   const target = privateDownloadUrl(env, stored.slice(4));
   const upstream = await fetch(target, { cache: "no-store", signal: AbortSignal.timeout(15000) }).catch(() => null);

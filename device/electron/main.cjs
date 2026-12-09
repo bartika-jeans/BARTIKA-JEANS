@@ -199,6 +199,25 @@ async function startStack() {
       return null;
     }
   };
+  // Deposit proofs live on the shop's Cloudinary, whose secret must never ship inside an
+  // installer. The local proof route asks the shop server for the picture using this
+  // install's own device token instead; these two values are all it needs.
+  const applyProofCloudEnv = async () => {
+    try {
+      const { readCloudConfig } = await importFile(path.join(deviceDir, "sync.mjs"));
+      const cfg = readCloudConfig(path.join(deviceDir, "seed", "cloud-sync.json"), path.join(dataDir, "cloud-token.json"));
+      if (cfg && cfg.token) {
+        process.env.BARTIKA_DEVICE_TOKEN = cfg.token;
+        process.env.BARTIKA_CLOUD_URL = cfg.url;
+      }
+    } catch (e) {
+      writeLog(`proof cloud env not set: ${e && e.message ? e.message : String(e)}`);
+    }
+  };
+  await applyProofCloudEnv();
+  const proofEnvTimer = setInterval(applyProofCloudEnv, 60000);
+  if (proofEnvTimer.unref) proofEnvTimer.unref();
+
   await startDeviceServer(db, dataDir, { cloudLogin });
   writeLog("device server up");
 
