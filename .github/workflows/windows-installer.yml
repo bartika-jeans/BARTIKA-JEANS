@@ -11,6 +11,8 @@ jobs:
           node-version: '20'
       - name: Install the web app dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check every device module ships in the package
+        run: node scripts/audit-device-imports.mjs
       - name: Build the device web app (standalone, device env inlined)
         run: npm run build:device
       - name: Install the desktop app dependencies

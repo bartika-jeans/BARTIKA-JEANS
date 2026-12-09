@@ -1,6 +1,6 @@
 {
   "name": "shop-device",
-  "version": "2.0.8",
+  "version": "2.0.9",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
@@ -32,13 +32,9 @@
         "from": "..",
         "to": "app.asar.unpacked/device",
         "filter": [
-          "config.mjs",
-          "db.mjs",
-          "server.mjs",
-          "seed.mjs",
-          "sync.mjs",
-          "migrations",
-          "bootstrap.mjs"
+          "*.mjs",
+          "*.txt",
+          "migrations"
         ]
       },
       {
