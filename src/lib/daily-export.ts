@@ -123,7 +123,8 @@ async function buildSheets(db: DbClient, p: Period, canExpenses: boolean): Promi
   const expenses = canExpenses ? await read(db, "expenses", "created_at,category,description,amount,payment_method", p) : [];
   const settlements = await read(db, "exchange_settlements", "created_at,direction,payment_method,amount,reference,exchange_id", p);
   const exchanges = await read(db, "exchanges", "id,created_at,exchange_type,reason,price_difference,status,original_sale_id", p);
-  const exchangeItems = await read(db, "exchange_items", "exchange_id,returned_variant_id,replacement_variant_id,quantity", p);
+  // exchange_items carries no timestamp of its own; the day is the parent exchange's.
+  const exchangeItems = await readByIds(db, "exchange_items", "exchange_id,returned_variant_id,replacement_variant_id,quantity", "exchange_id", exchanges.map((x) => str(x.id)));
   const cash = await read(db, "cash_sessions", "opened_at,closed_at,opening_cash,expected_cash,counted_cash,variance,status", p, "opened_at");
   const online = await read(db, "online_orders", "*", p);
 
