@@ -127,8 +127,10 @@ export async function startDb(dataDir, migrationsDir, deviceMigrationsDir) {
     catch (e) { if (!isBroken(e)) throw e; await repair(); return rawExec(...args); }
   };
 
-  const socket = new PGLiteSocketServer({ db, port: PGLITE_PORT, host: HOST });
+  // BARTIKA_DB_PORT lets a test run a second instance beside the real one; unset in the app.
+  const wirePort = Number(process.env.BARTIKA_DB_PORT) || PGLITE_PORT;
+  const socket = new PGLiteSocketServer({ db, port: wirePort, host: HOST });
   await socket.start();
-  console.log(`[db] postgres wire socket on ${HOST}:${PGLITE_PORT}`);
+  console.log(`[db] postgres wire socket on ${HOST}:${wirePort}`);
   return { db, socket };
 }
