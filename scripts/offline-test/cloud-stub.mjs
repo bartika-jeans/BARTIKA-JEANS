@@ -33,6 +33,8 @@ const server = http.createServer(async (req, res) => {
   for await (const chunk of req) body += chunk;
   const payload = body ? JSON.parse(body) : {};
 
+  if (url.pathname === "/healthz") return json(res, 200, { ok: true });
+
   if (url.pathname === "/api/device/register" && req.method === "POST") {
     const installId = String(payload.install_id || "");
     if (!/^[a-zA-Z0-9_-]{8,64}$/.test(installId)) return json(res, 400, { error: "install_id required" });
