@@ -6,13 +6,48 @@
 
 ## الخدمات والإطلاق الحالي
 
-- GitHub: `mohamedalaa7785-afk/BARTIKA-JEANS` — مستودع المشروع الكامل (تاريخ كامل، المخطط، أدوات البناء). عام بطلب صاحب المحل، ومفيهوش أي بيانات عملاء ولا أسرار: راجع `docs/DATABASE.md`. المستودع القديم `bartikajeansbartikastore-arch/BARTIKA-JEANS` موقوف من GitHub وطلبه للاستعادة مفتوح.
-- Supabase BARTIKA: Project Ref `ltmjpqpuqaknnfjdgflp`. قاعدة الجهاز المحلية (pglite) بتستخدم نفس المخطط: 52 جدول في `public` و121 migration.
-- Vercel: المشروع `bartika-jeans` مربوط بالمستودع والفرع `main`.
-- الدومين الأساسي: [https://bartika-jeans.vercel.app](https://bartika-jeans.vercel.app).
-- آخر Production: Deployment `dpl_Bo8o2pqJ4kwJx22LbUAEYVNpHN9m` بحالة READY على Commit `b3559c7715ce514b513184ceb71d9d2445d10f55`.
-- GitHub Actions: نجحت خطوات install وtypecheck وtests وlint وproduction build على Commit الإطلاق.
-- لا يستخدم المشروع أي قاعدة بيانات أو مفاتيح ZIKR.
+- GitHub: `bartika-jeans/BARTIKA-JEANS` — المستودع الكامل بتاريخه ومخططه وأدوات البناء. عام بطلب صاحب المحل، ولا يحتوي أي أسرار ولا بيانات عملاء: راجع `docs/DATABASE.md`.
+- Supabase (مشروع الإنتاج الحالي): Project Ref `rhrwdrqrmqsuoaujhwuo`. المخطط كامل من `supabase/migrations` (121 migration): 47 جدولًا و3 views و67 دالة و102 سياسة RLS، وbucket `product-images` عام لصور المنتجات.
+- Vercel: مشروع `bartika-jeans` على حساب Vercel جديد، والدومين الأساسي [https://bartika-jeans-six.vercel.app](https://bartika-jeans-six.vercel.app).
+- Cloudinary: cloud name `vqohgnxn`، والصور تُرفع داخل مجلد `bartika-jeans/products`.
+- GitHub Actions: install وtypecheck وtests وlint وproduction build على كل push إلى `main`.
+
+## التجهيز المحلي والنشر
+
+```bash
+git clone git@github.com:bartika-jeans/BARTIKA-JEANS.git
+cd BARTIKA-JEANS
+npm ci
+cp .env.example .env.local   # ثم املأ القيم
+npm run dev                  # http://localhost:3000
+npm run build                # بناء الإنتاج
+```
+
+قاعدة البيانات: طبّق ملفات `supabase/migrations` بالترتيب على مشروع Supabase (أو استخدم `device/db.mjs` لتشغيل قاعدة محلية بنفس المخطط). بعد أول مستخدم Auth، اضبط دوره:
+
+```sql
+update public.profiles set role = 'admin' where id = (select id from auth.users where email = '...');
+```
+
+النشر: المشروع مربوط بمشروع Vercel، وكل push إلى `main` ينشر تلقائيًا. للنشر اليدوي: `npx vercel deploy --prod`.
+
+### متغيرات البيئة
+
+كل المتغيرات موجودة في `.env.example` بلا قيم. لا تُرفع أي قيمة إلى المستودع.
+
+| المتغير | أين يُضبط | الغرض |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Vercel (Production/Preview/Development) + `.env.local` | رابط مشروع Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel + `.env.local` | المفتاح العام للعميل (يحميه RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel فقط (سري) | عمليات الخادم الإدارية والنسخ الاحتياطي وواجهة الجهاز |
+| `NEXT_PUBLIC_SITE_URL` | Vercel + `.env.local` | الدومين العام، يُستخدم في روابط المشاركة والـQR |
+| `CRON_SECRET` | Vercel فقط (سري) | حماية مسارات cron المجدولة |
+| `CLOUDINARY_CLOUD_NAME` | Vercel + `.env.local` | اسم cloud في Cloudinary |
+| `CLOUDINARY_API_KEY` | Vercel فقط | مفتاح Cloudinary للتوقيع على الرفع |
+| `CLOUDINARY_API_SECRET` | Vercel فقط (سري) | سر Cloudinary، لا يُستخدم في المتصفح أبدًا |
+| `CLOUDINARY_FOLDER_MODE` | Vercel + `.env.local` | `fixed` أو `dynamic` حسب إعداد المجلدات |
+
+GitHub Actions لا يحتاج أي من هذه القيم للبناء (البناء يعمل بلا متغيرات)، ويكفي `GITHUB_TOKEN` الافتراضي لإصدارات Windows. متغيرات الجهاز (`BARTIKA_DB_PORT`, `BARTIKA_DATA_DIR`, `BARTIKA_DEVICE_TOKEN`, `DEVICE_*`) تُضبط محليًا في `device/.device-data/` ولا تُرفع.
 
 ## حساب الإدارة وحالة البيانات
 
