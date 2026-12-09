@@ -10,6 +10,7 @@ import { money } from "@/lib/money";
 import { loadWhatsappNumber, loadPublicSettings} from "@/lib/storefront/contact";
 import { productAskLink } from "@/lib/storefront/whatsapp";
 import { publicSiteUrl } from "@/lib/receipt-config";
+import { sizedImage } from "@/lib/cloudinary-image";
 
 export const revalidate = 60;
 
@@ -41,7 +42,7 @@ export async function StoreHome() {
           <Link href={`/shop/p/${hero.sku}`} className="block">
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-emerald-950 sm:aspect-[16/9] lg:aspect-[21/9]">
               {hero.image ? (
-                <Image src={hero.image} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
+                <Image src={sizedImage(hero.image, 1200)} alt={hero.name} fill sizes="100vw" className="object-cover opacity-95" unoptimized priority />
               ) : null}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-5 pb-6 text-white [text-shadow:0_1px_8px_rgba(0,0,0,.55)]">
                 <p className="text-[10px] font-bold tracking-[.3em] text-gold-300">NEW IN</p>
@@ -73,7 +74,7 @@ export async function StoreHome() {
                 <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
                   {product.image ? (
                     <Image
-                      src={product.image}
+                      src={sizedImage(product.image, 600)}
                       alt={product.name}
                       fill
                       sizes="(max-width: 640px) 50vw, 25vw"

@@ -7,6 +7,7 @@ import { addProduct } from "@/app/actions";
 import { CloudinaryProductImage } from "@/components/cloudinary-product-image";
 import Link from "next/link";
 import { ProductVariantsEditor } from "./product-variants-editor";
+import { sizedImage } from "@/lib/cloudinary-image";
 
 export default async function Products() {
   const { supabase, user } = await requireAdmin();
@@ -86,7 +87,7 @@ export default async function Products() {
                   {product.image_url ? (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={product.image_url} alt={product.name} className="h-14 w-14 rounded-lg object-cover" />
+                      <img src={sizedImage(product.image_url, 112)} alt={product.name} className="h-14 w-14 rounded-lg object-cover" />
                     </>
                   ) : "—"}
                 </td>

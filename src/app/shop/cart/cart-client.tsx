@@ -7,6 +7,7 @@ import { createOnlineOrder } from "@/app/actions";
 import { readCart, writeCart, type CartLine } from "../p/[sku]/add-to-cart";
 import { calculateShippingAmount } from "@/lib/shipping";
 import { computeDeposit } from "@/lib/checkout";
+import { sizedImage } from "@/lib/cloudinary-image";
 
 type ShippingOption = {
   shipping_company_id: string;
@@ -84,7 +85,7 @@ export function CartClient({
           <li key={line.variantId} className="flex gap-3 rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(3,20,11,.06)]">
             {line.image ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={line.image} alt={line.name} className="h-24 w-20 rounded-xl object-cover" />
+              <img src={sizedImage(line.image, 200)} alt={line.name} className="h-24 w-20 rounded-xl object-cover" />
             ) : null}
             <div className="flex-1">
               <p className="text-sm font-bold text-emerald-950">{line.name}</p>

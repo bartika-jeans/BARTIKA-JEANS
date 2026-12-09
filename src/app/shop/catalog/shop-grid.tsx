@@ -6,6 +6,7 @@ import Image from "next/image";
 import { money } from "@/lib/money";
 import type { CatalogProduct } from "@/lib/storefront/catalog";
 import { productAskLink } from "@/lib/storefront/whatsapp";
+import { sizedImage } from "@/lib/cloudinary-image";
 
 type Sort = "newest" | "cheap" | "expensive";
 type Filters = { category: string; color: string; size: string; price: string };
@@ -175,7 +176,7 @@ export function ShopGrid({
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(3,20,11,.06)]">
               {product.image ? (
                 <Image
-                  src={product.image}
+                  src={sizedImage(product.image, 600)}
                   alt={product.name}
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

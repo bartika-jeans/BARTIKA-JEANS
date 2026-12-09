@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { sizedImage } from "@/lib/cloudinary-image";
 
 export function ProductGallery({ main, photos, alt }: { main: string | null; photos: string[]; alt: string }) {
   const all = Array.from(new Set([main, ...photos].filter((url): url is string => Boolean(url))));
@@ -11,7 +12,7 @@ export function ProductGallery({ main, photos, alt }: { main: string | null; pho
   return (
     <div className="mt-3">
       <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-white">
-        <Image src={active} alt={alt} fill sizes="100vw" className="object-cover" unoptimized priority />
+        <Image src={sizedImage(active, 900)} alt={alt} fill sizes="100vw" className="object-cover" unoptimized priority />
       </div>
       {all.length > 1 ? (
         <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
@@ -25,7 +26,7 @@ export function ProductGallery({ main, photos, alt }: { main: string | null; pho
                 url === active ? "border-emerald-900" : "border-transparent"
               }`}
             >
-              <Image src={url} alt="" fill sizes="64px" className="object-cover" unoptimized />
+              <Image src={sizedImage(url, 160)} alt="" fill sizes="64px" className="object-cover" unoptimized />
             </button>
           ))}
         </div>
