@@ -1,6 +1,6 @@
 import { loadCatalog } from "@/lib/storefront/catalog";
 import { loadWhatsappNumber, loadPublicSettings} from "@/lib/storefront/contact";
-import { publicUrl } from "@/lib/receipt-config";
+import { publicSiteUrl } from "@/lib/receipt-config";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import { StoreHeader } from "@/components/store-header";
 import { mapsHref, socialLinks } from "@/lib/storefront/social";
@@ -15,7 +15,7 @@ export default async function ShopPage() {
       <StoreHeader logo={BRAND_LOGO_URL} social={socialLinks(settings)} maps={mapsHref(settings)} />
       <div className="mx-auto max-w-6xl px-4 pt-6">
         <h1 className="text-2xl font-black text-emerald-950">المتجر</h1>
-        <ShopGrid catalog={catalog} whatsappNumber={whatsappNumber} siteBase={publicUrl("")} />
+        <ShopGrid catalog={catalog} whatsappNumber={whatsappNumber} siteBase={await publicSiteUrl("")} />
       </div>
     </main>
   );

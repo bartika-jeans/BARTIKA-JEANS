@@ -8,7 +8,7 @@ import { BRAND_LOGO_URL } from "@/lib/brand";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
 import { loadWhatsappNumber, productAskLink, whatsappOrderLink, loadWhatsappUrl, loadPublicSettings} from "@/lib/storefront/contact";
-import { publicUrl } from "@/lib/receipt-config";
+import { publicSiteUrl } from "@/lib/receipt-config";
 import { loadVideos } from "@/lib/storefront/videos";
 import { StoreVideos } from "@/components/store-videos";
 
@@ -30,7 +30,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   // Names the product and carries its link; never a guessed size, because the size is the
   // customer's choice and a wrong guess makes the shop answer the wrong question.
   const whatsapp =
-    productAskLink(await loadWhatsappNumber(), product.name, publicUrl(`/shop/p/${product.sku}`)) ||
+    productAskLink(await loadWhatsappNumber(), product.name, await publicSiteUrl(`/shop/p/${product.sku}`)) ||
     whatsappOrderLink(await loadWhatsappUrl(), `عايز أطلب ${product.name}`);
 
   return (

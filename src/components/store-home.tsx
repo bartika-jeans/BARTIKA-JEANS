@@ -9,7 +9,7 @@ import { mapsHref, socialLinks } from "@/lib/storefront/social";
 import { money } from "@/lib/money";
 import { loadWhatsappNumber, loadPublicSettings} from "@/lib/storefront/contact";
 import { productAskLink } from "@/lib/storefront/whatsapp";
-import { publicUrl } from "@/lib/receipt-config";
+import { publicSiteUrl } from "@/lib/receipt-config";
 
 export const revalidate = 60;
 
@@ -18,6 +18,7 @@ export async function StoreHome() {
   const videos = await loadVideos();
   const whatsappNumber = await loadWhatsappNumber();
   const settings = await loadPublicSettings();
+  const siteBase = await publicSiteUrl("");
   // The hero must always show a photo: the first product that has one.
   const hero = catalog.find((product) => product.image) ?? catalog[0];
   // Rows instead of one grid: what just arrived, what is cheap enough to move, and the bigger sizes.
@@ -65,7 +66,7 @@ export async function StoreHome() {
           </div>
           <div className="mx-auto mt-4 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {row.products.map((product) => {
-              const ask = productAskLink(whatsappNumber, product.name, publicUrl(`/shop/p/${product.sku}`));
+              const ask = productAskLink(whatsappNumber, product.name, `${siteBase}/shop/p/${product.sku}`);
               return (
               <div key={`${row.title}-${product.id}`}>
               <Link href={`/shop/p/${product.sku}`} className="group block">

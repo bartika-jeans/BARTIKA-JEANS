@@ -8,6 +8,38 @@ export function publicUrl(path: string): string {
   return `${PUBLIC_SITE_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+
+/**
+ * The base the page was actually served on, used when NEXT_PUBLIC_SITE_URL is unset.
+ * A fresh copy with no env used to send customers a http://localhost:3000 link from every
+ * WhatsApp button; the served host is a better answer than localhost, and the env stays the
+ * override for deployments where the public address differs from the one the app sees.
+ */
+export async function siteBaseUrl(): Promise<string> {
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+  if (configured) return configured;
+  try {
+    const { headers } = await import("next/headers");
+    const h = await headers();
+    const host = h.get("x-forwarded-host") || h.get("host");
+    if (host) {
+      const proto =
+        h.get("x-forwarded-proto") ||
+        (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+      return `${proto}://${host}`;
+    }
+  } catch {
+    // not inside a request (build-time render, script): fall back below
+  }
+  return PUBLIC_SITE_BASE;
+}
+
+/** Absolute URL on the storefront, request-aware. Prefer this over publicUrl() in pages. */
+export async function publicSiteUrl(path: string): Promise<string> {
+  const base = await siteBaseUrl();
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
 /** Bartika store location (shared by the owner), opens in Google Maps. */
 export const STORE_MAP_URL = "https://www.google.com/maps/search/?api=1&query=31.190217,29.910477";
 
