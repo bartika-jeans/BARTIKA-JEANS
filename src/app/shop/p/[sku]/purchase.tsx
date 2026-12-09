@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { codeFor } from "@/lib/storefront/colour-code";
 import { AddToCart } from "./add-to-cart";
 import { ProductGallery } from "./gallery";
 import { colourChoices, defaultColour, pickPhoto, type ProductPhoto } from "@/lib/storefront/image-color";
@@ -15,6 +16,7 @@ export function ProductPurchase({
   main,
   photos,
   colors,
+  codes,
   variants,
 }: {
   sku: string;
@@ -23,15 +25,21 @@ export function ProductPurchase({
   main: string | null;
   photos: ProductPhoto[];
   colors: string[];
+  codes: Record<string, string>;
   variants: CatalogVariant[];
 }) {
   const choices = colourChoices(colors, photos);
   const [color, setColor] = useState<string>(() => defaultColour(photos, colors));
   const image = pickPhoto(photos, color, main);
 
+  const code = codeFor(codes, color);
+
   return (
     <>
       <ProductGallery main={main} photos={photos} colors={choices} alt={name} color={color} onColor={setColor} />
+      {code ? (
+        <p className="mt-3 text-sm font-black text-emerald-900">كود الموديل {code}</p>
+      ) : null}
       <AddToCart
         sku={sku}
         name={name}

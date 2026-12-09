@@ -41,7 +41,8 @@
       .replace(/\./g, "\u066B").replace(/,/g, "\u066C");
   }
   function money(n) {
-    return arNumber((Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + " ج.م";
+    // Latin digits and EGP, matching src/lib/money.ts.
+    return (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " EGP";
   }
   function el(id) { return document.getElementById(id); }
 

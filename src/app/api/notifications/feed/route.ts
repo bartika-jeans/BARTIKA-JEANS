@@ -74,7 +74,7 @@ export async function GET(request: Request) {
       orderId: order.id,
       orderNumber: Number(order.order_number),
       title: (shortOfStock ? "طلب جديد فيه مقاس غير متوفر #" : "طلب جديد #") + order.order_number,
-      body: `${order.customer_name} · ${order.customer_phone} · ${money(Number(order.total))} ج.م`,
+      body: `${order.customer_name} · ${order.customer_phone} · ${moneyNum(Number(order.total))} ج.م`,
       at: order.created_at,
     });
   }

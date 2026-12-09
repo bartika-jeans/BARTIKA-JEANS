@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
-import { colorsOf, loadProduct, loadProductImages, orderableVariants, sizesOf } from "@/lib/storefront/catalog";
+import { colorsOf, loadColourCodes, loadProduct, loadProductImages, orderableVariants, sizesOf } from "@/lib/storefront/catalog";
 import { StoreHeader } from "@/components/store-header";
 import { mapsHref, socialLinks } from "@/lib/storefront/social";
 import { BRAND_LOGO_URL } from "@/lib/brand";
@@ -19,6 +19,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
   if (!product) notFound();
 
   const photos = await loadProductImages(product.id);
+  const codes = await loadColourCodes(product.id);
   const videos = await loadVideos(product.id);
   const colors = colorsOf(product);
   const sizes = sizesOf(product);
@@ -46,6 +47,7 @@ export default async function ProductPage({ params }: { params: Promise<{ sku: s
           main={product.image}
           photos={photos}
           colors={colors}
+          codes={codes}
           variants={orderableVariants(product)}
         />
         <StoreVideos videos={videos} title="فيديو المنتج" />

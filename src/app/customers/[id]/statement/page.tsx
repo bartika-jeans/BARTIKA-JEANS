@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cairoDate } from "@/lib/cairo-time";
-import { moneyNum } from "@/lib/money";
+import { money, moneyNum } from "@/lib/money";
 import { paymentMethodLabels } from "@/lib/payment-labels";
 import { notFound } from "next/navigation";
 import { requireUser, hasPermission } from "@/lib/auth";
@@ -87,7 +87,7 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
             </tbody>
           </table>
         </div>
-        <p className="mt-4 font-black">الرصيد المستحق: {moneyNum(balance)} ج.م</p>
+        <p className="mt-4 font-black">الرصيد المستحق: {money(balance)}</p>
         {Math.abs(balance - dueSum) > 0.01 ? (
           <p className="mt-2 text-xs text-amber-800">
             تنبيه: رصيد الكشف ({moneyNum(balance)}) يختلف عن مجموع المتبقي في الفواتير ({moneyNum(dueSum)}). راجع الفواتير.

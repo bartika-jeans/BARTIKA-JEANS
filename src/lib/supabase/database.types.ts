@@ -1112,6 +1112,38 @@ export type Database = {
           },
         ]
       }
+      product_colours: {
+        Row: {
+          code: string
+          color: string
+          created_at: string
+          id: string
+          product_id: string
+        }
+        Insert: {
+          code: string
+          color: string
+          created_at?: string
+          id?: string
+          product_id: string
+        }
+        Update: {
+          code?: string
+          color?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_colours_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
           color: string | null

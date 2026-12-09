@@ -91,3 +91,18 @@ export async function loadProduct(sku: string): Promise<CatalogProduct | null> {
 }
 
 export { colorsOf, orderableVariants, sizesOf } from "@/lib/storefront/variants";
+
+/** Colour code per colour (01, 02, 03...), keyed by the lowercased colour name. */
+export async function loadColourCodes(productId: string): Promise<Record<string, string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("product_colours")
+    .select("color,code")
+    .eq("product_id", productId);
+  if (error) return {};
+  const out: Record<string, string> = {};
+  for (const row of data || []) {
+    if (row.color && row.code) out[(row.color as string).trim().toLocaleLowerCase("ar")] = row.code as string;
+  }
+  return out;
+}

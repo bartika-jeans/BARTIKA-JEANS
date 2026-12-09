@@ -126,7 +126,7 @@ describe("thermal receipt content", () => {
 });
 
 describe("thermal receipt Arabic (default language)", () => {
-  it("is RTL Arabic with ج.م amounts, Arabic labels, policy and footer", () => {
+  it("is RTL Arabic with EGP amounts, Arabic labels, policy and footer", () => {
     const html = buildReceiptHtml(offlineReceipt, fullStore, "1042", { temporary: true });
     const arabicStore = { ...fullStore, receipt_config: { ...fullStore.receipt_config, receipt_language: "ar" } };
     const ar = buildReceiptHtml(offlineReceipt, arabicStore, "1042");
@@ -134,12 +134,12 @@ describe("thermal receipt Arabic (default language)", () => {
     expect(ar).toContain("فاتورة بيع");
     expect(ar).toContain("رقم الفاتورة:");
     expect(ar).not.toContain("مؤقتة");
-    expect(ar).toContain("الكمية: 2 × ٥٠٠٫٠٠ ج.م");
+    expect(ar).toContain("الكمية: 2 × 500.00 EGP");
     expect(ar).toContain("الإجمالي قبل الخصم");
     expect(ar).toContain("الصافي");
-    expect(ar).toContain("١٬٢٢٥٫٥٠ ج.م");
-    expect(ar).toContain("<th>نقدي</th><td>٩٠٠٫٠٠ ج.م</td>");
-    expect(ar).toContain("<th>مرتجع فيزا</th><td>−١٠٠٫٠٠ ج.م</td>");
+    expect(ar).toContain("1,225.50 EGP");
+    expect(ar).toContain("<th>نقدي</th><td>900.00 EGP</td>");
+    expect(ar).toContain("<th>مرتجع فيزا</th><td>−100.00 EGP</td>");
     expect(ar).toContain("الاستبدال خلال 3 أيام");
     expect(ar).toContain("شكرًا لزيارتكم BARTIKA JEANS");
     expect(ar).toContain("امسح الكود لمتابعة BARTIKA");

@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { STORE_MAP_URL, parseReceiptConfig } from "@/lib/receipt-config";
+import { mapsHref } from "@/lib/storefront/social";
 import { QrGallery, type QrEntry } from "@/components/qr-gallery";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bartika-jeans.vercel.app";
@@ -15,7 +16,10 @@ export default async function QrPage() {
     .single();
   if (error || !settings) throw new Error(error?.message || "تعذر تحميل روابط QR");
 
-  const loc = parseReceiptConfig((settings as { receipt_config?: unknown }).receipt_config).location_url || STORE_MAP_URL;
+  const loc =
+    mapsHref(settings as Parameters<typeof mapsHref>[0]) ||
+    parseReceiptConfig((settings as { receipt_config?: unknown }).receipt_config).location_url ||
+    STORE_MAP_URL;
   const candidates: QrEntry[] = [
     { id: "location", label: "موقع المحل على الخريطة", value: loc, note: "يفتح موقع BARTIKA في خرائط جوجل" },
     { id: "links", label: "كل روابط BARTIKA", value: siteUrl + "/links", note: "صفحة موحدة تضم منصات التواصل والدفع والمتجر" },

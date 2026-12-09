@@ -1,18 +1,13 @@
 /**
  * One money format for the whole shop.
  *
- * The screen, the printed 80mm receipt and the customer's statement must read the
- * same amount the same way, in Arabic-Indic digits, because that is what the shop
- * owner and his customers read on paper. Excel keeps real numbers (see daily-export)
- * so the accountant's formulas still work.
+ * Every screen, the printed 80mm receipt, the invoice and the customer's statement read the
+ * amount the same way: Latin digits and the EGP currency label, because that is what the shop
+ * owner asked for and what his customers see on the price tags. Excel keeps real numbers (see
+ * daily-export) so the accountant's formulas still work.
  */
-const AR = "٠١٢٣٤٥٦٧٨٩";
 
-function arDigits(s: string): string {
-  return s.replace(/[0-9]/g, (d) => AR[Number(d)]);
-}
-
-/** Amount with two decimals, no currency: for cells under a "ج.م" column header. */
+/** Amount with two decimals, no currency: for cells under an "EGP" column header. */
 export function moneyNum(value: number | string | null | undefined): string {
   const n = Number(value);
   const v = Number.isFinite(n) ? n : 0;
@@ -20,11 +15,10 @@ export function moneyNum(value: number | string | null | undefined): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  // Arabic decimal and thousands separators, as the shop already reads them on screen.
-  return (v < 0 ? "-" : "") + arDigits(s).replace(/\./g, "\u066B").replace(/,/g, "\u066C");
+  return (v < 0 ? "-" : "") + s;
 }
 
 /** Amount with two decimals and the currency. */
 export function money(value: number | string | null | undefined): string {
-  return `${moneyNum(value)} ج.م`;
+  return `${moneyNum(value)} EGP`;
 }

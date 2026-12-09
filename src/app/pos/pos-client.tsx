@@ -618,7 +618,7 @@ export default function POSClient({
                 {product.sku} · {product.size || "—"} · {product.color || "—"}
               </p>
               <div className="mt-2 flex justify-between text-sm">
-                <strong>{product.price.toLocaleString("ar-EG")} ج.م</strong>
+                <strong>{money(product.price)}</strong>
                 <span className="muted">المتاح: {product.stock.toLocaleString("ar-EG")}</span>
               </div>
             </button>
@@ -667,7 +667,7 @@ export default function POSClient({
               <div>
                 <b>{item.name}</b>
                 <p className="muted text-sm">
-                  {item.price.toLocaleString("ar-EG")} × {item.qty.toLocaleString("ar-EG")}
+                  {money(item.price)} × {item.qty.toLocaleString("ar-EG")}
                 </p>
                 {(() => {
                   const alternatives = variantAlternatives(catalog, item);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { moneyNum } from "@/lib/money";
+import { money, moneyNum } from "@/lib/money";
 import { requireUser, hasPermission } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { agingBucket } from "@/lib/ledger";
@@ -85,7 +85,7 @@ export default async function Debts() {
             ) : null}
           </tbody>
         </table>
-        <p className="mt-3 font-black">إجمالي المديونيات: {moneyNum(total)} ج.م</p>
+        <p className="mt-3 font-black">إجمالي المديونيات: {money(total)}</p>
         <p className="muted mt-1 text-xs">العمر محسوب من تاريخ الفاتورة.</p>
       </div>
     </Shell>

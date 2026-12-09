@@ -4,6 +4,7 @@ import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import { mapsHref } from "@/lib/storefront/social";
 import Link from "next/link";
 import { PrintButton, ThermalRasterTarget } from "./print-button";
 import { CancelSaleForm } from "./cancel-sale-form";
@@ -133,8 +134,10 @@ export default async function InvoiceDetail({
       reference: payment.reference,
     })),
   );
-  const { data: cfgRow } = await supabase.from("store_settings").select("receipt_config").eq("id", 1).maybeSingle();
+  const { data: cfgRow } = await supabase.from("store_settings").select("receipt_config,maps_url,maps_lat,maps_lng,address").eq("id", 1).maybeSingle();
   const cfg = parseReceiptConfig(cfgRow?.receipt_config);
+  // The shop-wide map link in settings wins over the older receipt-level one.
+  const mapUrl = mapsHref(cfgRow as Parameters<typeof mapsHref>[0]) || cfg.location_url;
   const { data: customerRow } = sale.customer_id
     ? await supabase.from("customers").select("name,phone").eq("id", sale.customer_id).maybeSingle()
     : { data: null };
@@ -392,7 +395,7 @@ export default async function InvoiceDetail({
           </div> : null}
           {cfg.show_location_qr ? <div className="mt-4 flex items-center justify-center gap-3">
             <span id="invoice-qr-map" className="inline-block">
-              <QRCodeSVG value={cfg.location_url || STORE_MAP_URL} size={84} level="H" marginSize={3} />
+              <QRCodeSVG value={mapUrl || STORE_MAP_URL} size={84} level="H" marginSize={3} />
             </span>
             <p className="max-w-32 text-xs leading-5">امسح الكود لفتح موقع المحل على الخريطة</p>
           </div> : null}

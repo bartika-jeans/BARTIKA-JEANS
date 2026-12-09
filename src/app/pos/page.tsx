@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionContext } from "@/lib/auth";
+import { mapsHref } from "@/lib/storefront/social";
 import { Shell } from "@/components/shell";
 import POSClient from "./pos-client";
 import { parseReceiptConfig } from "@/lib/receipt-config";
@@ -59,14 +60,15 @@ export default async function POS() {
     .select("store_name,store_name_ar,phone,address,exchange_days")
     .eq("id", 1)
     .maybeSingle();
-  const { data: cfgRow } = await supabase.from("store_settings").select("receipt_config").eq("id", 1).maybeSingle();
+  const { data: cfgRow } = await supabase.from("store_settings").select("receipt_config,maps_url,maps_lat,maps_lng,address").eq("id", 1).maybeSingle();
   const store = {
     store_name: storeRow?.store_name || "BARTIKA JEANS",
     store_name_ar: storeRow?.store_name_ar || "بارتيكا جينز",
     phone: storeRow?.phone || "",
     address: storeAddress(storeRow?.address),
     exchange_days: storeRow?.exchange_days ?? 3,
-    receipt_config: parseReceiptConfig(cfgRow?.receipt_config),
+    // The shop-wide map link in settings wins, so the printed map code always opens the real pin.
+    receipt_config: { ...parseReceiptConfig(cfgRow?.receipt_config), location_url: mapsHref(cfgRow) || parseReceiptConfig(cfgRow?.receipt_config).location_url },
   };
 
   // Cached for the offline admin page (read-only list).

@@ -32,10 +32,11 @@ export async function StoreHome() {
       products: catalog.filter((product) => product.variants.some((variant) => Number(variant.size) >= 40)).slice(0, 4),
     },
   ].filter((row) => row.products.length > 0);
+  const maps = mapsHref(settings);
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-16">
-      <StoreHeader logo={BRAND_LOGO_URL} social={socialLinks(settings)} maps={mapsHref(settings)} />
+      <StoreHeader logo={BRAND_LOGO_URL} social={socialLinks(settings)} maps={maps} />
 
       {hero ? (
         <section className="relative">
@@ -134,9 +135,35 @@ export async function StoreHome() {
 
       <StoreVideos videos={videos} title="فيديوهات المتجر" />
 
-      <p className="mx-auto mt-8 max-w-6xl px-4 pb-6 text-center text-xs text-slate-400">
-        تطوير الموقع: Muhammad Alaa
-      </p>
+      <footer className="mx-auto mt-8 max-w-6xl px-4 pb-6">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {socialLinks(settings).map((link) => (
+            <a
+              key={link.key}
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-emerald-900/15 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900"
+            >
+              {link.label}
+            </a>
+          ))}
+          {maps ? (
+            <a
+              href={maps}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-900/15 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9A2.5 2.5 0 0 1 12 11.5Z" />
+              </svg>
+              موقع المحل على الخريطة
+            </a>
+          ) : null}
+        </div>
+        <p className="mt-4 text-center text-xs text-slate-400">تطوير الموقع: Muhammad Alaa</p>
+      </footer>
     </main>
   );
 }

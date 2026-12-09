@@ -117,3 +117,71 @@ export async function setProductMainImage(input: { productId: string; imageId: s
   refresh(input.productId);
   return { ok: true };
 }
+
+/** Saves the model code of one colour (01, 02, 03...). An empty code clears it. */
+export async function setProductColourCode(input: { productId: string; color: string; code: string }) {
+  const { supabase } = await requireAdmin();
+  const color = String(input.color || "").trim();
+  const code = String(input.code || "").trim();
+  if (!color) throw new Error("اللون مطلوب");
+  if (code && !/^\d{1,4}$/.test(code)) throw new Error("كود الموديل لازم يكون أرقام فقط");
+
+  const { data: existing } = await supabase
+    .from("product_colours")
+    .select("id")
+    .eq("product_id", input.productId)
+    .ilike("color", color)
+    .maybeSingle();
+
+  if (!code) {
+    if (existing) {
+      const { error } = await supabase.from("product_colours").delete().eq("id", existing.id);
+      if (error) throw new Error("تعذر حذف الكود: " + error.message);
+    }
+  } else if (existing) {
+    const { error } = await supabase.from("product_colours").update({ code, color }).eq("id", existing.id);
+    if (error) throw new Error("تعذر حفظ الكود: " + error.message);
+  } else {
+    const { error } = await supabase.from("product_colours").insert({ product_id: input.productId, color, code });
+    if (error) throw new Error("تعذر حفظ الكود: " + error.message);
+  }
+  refresh(input.productId);
+  return { ok: true };
+}
+
+/** Rewrites the barcodes of one colour to `<code>-<size>` so the label matches the page. */
+export async function alignColourBarcodes(input: { productId: string; color: string }) {
+  const { supabase } = await requireAdmin();
+  const color = String(input.color || "").trim();
+  const { data: saved, error: readError } = await supabase
+    .from("product_colours")
+    .select("code")
+    .eq("product_id", input.productId)
+    .ilike("color", color)
+    .maybeSingle();
+  if (readError) throw new Error("تعذر قراءة الكود: " + readError.message);
+  const code = (saved?.code || "").trim();
+  if (!code) throw new Error("احفظ كود الموديل الأول");
+
+  const { data: variants, error } = await supabase
+    .from("product_variants")
+    .select("id,size,color")
+    .eq("product_id", input.productId)
+    .ilike("color", color);
+  if (error) throw new Error("تعذر قراءة المقاسات: " + error.message);
+
+  let updated = 0;
+  for (const variant of variants || []) {
+    const size = String(variant.size || "").trim();
+    if (!size) continue;
+    const barcode = `${code}-${size}`;
+    const { error: writeError } = await supabase
+      .from("product_variants")
+      .update({ barcode })
+      .eq("id", variant.id);
+    if (writeError) throw new Error(`تعذر تحديث الباركود ${barcode}: ` + writeError.message);
+    updated += 1;
+  }
+  refresh(input.productId);
+  return { ok: true, updated };
+}

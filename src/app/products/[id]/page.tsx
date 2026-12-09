@@ -6,17 +6,19 @@ import { Shell } from "@/components/shell";
 import { setProductActive } from "@/app/actions";
 import { EditProductForm } from "./edit-form";
 import { GalleryEditor } from "./gallery-editor";
+import { ColourCodesEditor } from "./colour-codes";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user } = await requireAdmin();
-  const [{ data: product, error }, { data: cost }, { data: gallery }] = await Promise.all([
+  const [{ data: product, error }, { data: cost }, { data: savedCodes }, { data: gallery }] = await Promise.all([
     supabase
       .from("products")
       .select("id,name,sku,category,sale_price,is_active,image_url,product_variants(id,barcode,size,color,availability,inventory(quantity))")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("product_costs").select("cost_price").eq("product_id", id).maybeSingle(),
+    supabase.from("product_colours").select("color,code").eq("product_id", id),
     supabase
       .from("product_images")
       .select("id,url,position,color")
@@ -66,6 +68,15 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         colors={Array.from(
           new Set((product.product_variants || []).map((v) => (v.color || "").trim()).filter(Boolean)),
         )}
+      />
+      <ColourCodesEditor
+        productId={product.id}
+        colours={Array.from(
+          new Set((product.product_variants || []).map((v) => (v.color || "").trim()).filter(Boolean)),
+        ).map((color) => ({
+          color,
+          code: ((savedCodes || []).find((row) => (row.color || "").trim().toLowerCase() === color.toLowerCase())?.code as string) || "",
+        }))}
       />
       <ActionForm action={setProductActive} className="panel mt-5 p-5">
         <input type="hidden" name="product_id" value={product.id} />

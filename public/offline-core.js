@@ -155,8 +155,9 @@
   }
 
   function money(n, lang) {
+    // Same format as src/lib/money.ts: Latin digits and EGP on paper and on screen.
     var s = (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return lang === "ar" ? arNumber(s) + " ج.م" : s + " EGP";
+    return s + " EGP";
   }
 
   function formatDate(value, lang) {
