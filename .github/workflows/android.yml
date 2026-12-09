@@ -26,8 +26,10 @@ jobs:
           set -euo pipefail
           # The runner image already ships the Android SDK; setup-android v3 is not used
           # because it runs "sdkmanager tools", a package that no longer exists and fails the job.
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0" > /dev/null
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          test -x "$SDKM" || { echo "sdkmanager not found under $ANDROID_HOME"; exit 1; }
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platform-tools" "platforms;android-35" "build-tools;36.0.0" > /dev/null
       - name: Build APK and AAB
         run: |
           gradle -p android assembleSideload bundleRelease \
