@@ -17,10 +17,10 @@ set -u
 # the shift tables; the shift guards belong to the cash operations and to the exchange settlement.
 # A pin for something the code never claimed would fail for the wrong reason.
 
-REF=${SUPABASE_PROJECT_REF:-ltmjpqpuqaknnfjdgflp}
+REF=${SUPABASE_PROJECT_REF:-rhrwdrqrmqsuoaujhwuo}
 TOKEN=${SUPABASE_ACCESS_TOKEN:-}
 if [ -z "$TOKEN" ]; then
-  VAULT=/home/sandbox/.vault/supabase-access-token-newest-bartika-account-pat-7f5b8d/password
+  VAULT=/home/sandbox/.vault/supabase-access-token-bartika-rebuild-7628cf/password
   if [ -f "$VAULT" ]; then TOKEN=$(cat "$VAULT"); fi
 fi
 if [ -z "$TOKEN" ]; then

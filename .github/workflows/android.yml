@@ -54,6 +54,18 @@ jobs:
           grep -q "versionCode='${{ inputs.version_code }}'" badging.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK" | head -5
           ls -l "$APK" "$AAB"
+      - name: Audit the values inside the APK
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/sideload/app-sideload.apk
+          CFG=$(unzip -p "$APK" assets/offline-pos/offline-config.js)
+          echo "$CFG" | grep -q 'siteBaseUrl: "https://bartika-jeans.vercel.app"'
+          echo "$CFG" | grep -q 'supabaseUrl: "https://rhrwdrqrmqsuoaujhwuo.supabase.co"'
+          echo "$CFG" | grep -q 'supabaseAnonKey: "eyJ'
+          for old in ltmjpqpuqaknnfjdgflp bartika-jeans-old bartikajeansstore bartika-jeans-henna bartika-jeans-six; do
+            if unzip -p "$APK" | grep -a -q "$old"; then echo "old value $old found in the APK"; exit 1; fi
+          done
+          echo "PASS: APK carries the new site, the new Supabase project and its anon key, and no old value"
       - uses: actions/upload-artifact@v4
         with:
           name: bartika-jeans-android-${{ inputs.version }}

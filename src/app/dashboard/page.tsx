@@ -8,6 +8,8 @@ import { PasswordRecoveryForm } from "@/app/password-recovery-form";
 import { ActionForm } from "@/components/action-form";
 import { openCashSession, closeCashSession } from "@/app/actions";
 import { SetupChecklist } from "./setup-checklist";
+import { PairingCard } from "./pairing-card";
+import { cloudPaired } from "@/lib/device-pairing";
 import { BackupStatusCard } from "./backup-status";
 import { summariseRuns, type BackupRun, type RunsDb } from "@/lib/backup-status";
 import { countDevices, setupFlags, type DeviceCountDb, type SetupSettings } from "@/lib/setup-status";
@@ -72,6 +74,7 @@ export default async function Home({
         <div><h2 className="text-2xl font-black">لوحة التحكم</h2><p className="muted mt-1">ملخص حركة المحل اليوم</p></div>
         <Link className="btn btn-primary" href="/pos">＋ فاتورة جديدة</Link>
       </div>
+      {!cloudPaired() ? <PairingCard /> : null}
       {admin && setup ? (
         <SetupChecklist
           items={[

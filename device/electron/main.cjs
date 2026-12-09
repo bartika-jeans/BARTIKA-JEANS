@@ -218,6 +218,23 @@ async function startStack() {
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
 
+  // The enrollment card and the sync worker both read the cloud settings from the data
+  // folder, but a fresh install only carries the copy inside the package. Put it there once,
+  // so pairing works without anyone hand-editing a file.
+  try {
+    const shippedCloud = app.isPackaged
+      ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed", "cloud-sync.json")
+      : path.join(__dirname, "..", "seed", "cloud-sync.json");
+    const workingCloud = path.join(dataDir, "cloud-sync.json");
+    if (!fs.existsSync(workingCloud) && fs.existsSync(shippedCloud)) {
+      fs.copyFileSync(shippedCloud, workingCloud);
+      try { fs.chmodSync(workingCloud, 0o600); } catch (_e) { /* best effort */ }
+      writeLog("cloud settings copied into the data folder");
+    }
+  } catch (e) {
+    writeLog(`cloud settings copy failed: ${e && e.message ? e.message : String(e)}`);
+  }
+
   const { startDb } = await importFile(path.join(deviceDir, "db.mjs"));
   const { startDeviceServer } = await importFile(path.join(deviceDir, "server.mjs"));
   const { JWT_SECRET } = await importFile(path.join(deviceDir, "config.mjs"));
@@ -272,7 +289,7 @@ async function startStack() {
   } catch (e) {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
-  const cloudSeedForLogin = path.join(deviceDir, "seed", "cloud-sync.json");
+  const cloudSeedForLogin = path.join(dataDir, "cloud-sync.json");
   const { ensureDeviceToken } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
     const cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
@@ -298,7 +315,7 @@ async function startStack() {
   const applyProofCloudEnv = async () => {
     try {
       const { readCloudConfig } = await importFile(path.join(deviceDir, "sync.mjs"));
-      const cfg = readCloudConfig(path.join(deviceDir, "seed", "cloud-sync.json"), path.join(dataDir, "cloud-token.json"));
+      const cfg = readCloudConfig(path.join(dataDir, "cloud-sync.json"), path.join(dataDir, "cloud-token.json"));
       if (cfg && cfg.token) {
         process.env.BARTIKA_DEVICE_TOKEN = cfg.token;
         process.env.BARTIKA_CLOUD_URL = cfg.url;
@@ -342,10 +359,7 @@ async function startStack() {
   // Outbox -> cloud sync. Offline it simply retries; the till never waits for it.
   try {
     const { startSync } = await importFile(path.join(deviceDir, "sync.mjs"));
-    const cloudSeedDir = app.isPackaged
-      ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
-      : path.join(__dirname, "..", "seed");
-    startSync({ db, configPath: path.join(cloudSeedDir, "cloud-sync.json"), dataDir, log: writeLog });
+    startSync({ db, configPath: path.join(dataDir, "cloud-sync.json"), dataDir, log: writeLog });
   } catch (e) {
     writeLog(`sync not started: ${e && e.message ? e.message : String(e)}`);
   }

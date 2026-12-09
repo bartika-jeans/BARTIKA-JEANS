@@ -21,6 +21,11 @@ jobs:
       - name: Build the NSIS installer from device/electron
         working-directory: device/electron
         run: npm run dist:win
+      - name: Audit the packaged values (new stack only, no old values anywhere)
+        run: node scripts/audit-packaged-values.mjs
+      - name: Install it, start it, take the network away, uninstall it, install it again
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/install-test.ps1
       - name: Keep the installer
         uses: actions/upload-artifact@v4
         with:

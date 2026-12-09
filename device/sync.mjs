@@ -32,7 +32,8 @@ export function readCloudConfig(configPath, tokenPath) {
         /* a damaged token file just means registering again */
       }
     }
-    return { url: String(raw.url).replace(/\/+$/, ""), token, device: raw.device || "bartika-laptop" };
+    const enrollmentCode = raw.enrollmentCode ? String(raw.enrollmentCode) : "";
+    return { url: String(raw.url).replace(/\/+$/, ""), token, device: raw.device || "bartika-laptop", enrollmentCode };
   } catch {
     return null;
   }

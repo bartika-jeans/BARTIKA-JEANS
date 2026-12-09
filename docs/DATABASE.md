@@ -13,7 +13,7 @@ The till applies both directories itself on first boot (`device/db.mjs`, table `
 | Where | Engine | Path |
 | --- | --- | --- |
 | Windows till | pglite (Postgres in WebAssembly), plus a Postgres wire socket for PostgREST | `%APPDATA%\BARTIKA JEANS\shop-data` |
-| Cloud | Supabase project `ltmjpqpuqaknnfjdgflp` | managed |
+| Cloud | Supabase project `rhrwdrqrmqsuoaujhwuo` | managed |
 
 Both use the same SQL migrations, so a device database and the cloud database have the same shape.
 
