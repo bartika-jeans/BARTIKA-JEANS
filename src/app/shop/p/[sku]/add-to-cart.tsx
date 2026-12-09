@@ -38,6 +38,7 @@ export function AddToCart({
   image,
   color,
   variants,
+  modelCode,
 }: {
   sku: string;
   name: string;
@@ -45,6 +46,7 @@ export function AddToCart({
   image: string | null;
   color?: string | null;
   variants: CatalogVariant[];
+  modelCode?: string | null;
 }) {
   const [selected, setSelected] = useState<string>("");
   const [message, setMessage] = useState("");
@@ -125,7 +127,7 @@ export function AddToCart({
           </Link>
         </p>
       ) : null}
-      <p className="mt-2 text-center text-xs text-emerald-900/50">كود الموديل {sku}</p>
+      <p className="mt-2 text-center text-xs text-emerald-900/50">كود الموديل {modelCode || sku}</p>
     </div>
   );
 }

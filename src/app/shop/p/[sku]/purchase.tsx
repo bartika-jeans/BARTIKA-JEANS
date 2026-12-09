@@ -37,9 +37,6 @@ export function ProductPurchase({
   return (
     <>
       <ProductGallery main={main} photos={photos} colors={choices} alt={name} color={color} onColor={setColor} />
-      {code ? (
-        <p className="mt-3 text-sm font-black text-emerald-900">كود الموديل {code}</p>
-      ) : null}
       <AddToCart
         sku={sku}
         name={name}
