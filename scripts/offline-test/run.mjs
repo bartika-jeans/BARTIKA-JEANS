@@ -17,12 +17,10 @@ function start(name, args, env) {
   const child = spawn(process.execPath, args, {
     cwd: repo,
     env: { ...process.env, ...env },
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", "inherit", "inherit"],
   });
   child.out = "";
   child.err = "";
-  child.stdout.on("data", (d) => { child.out += String(d); process.stdout.write(`[${name}] ${d}`); });
-  child.stderr.on("data", (d) => { child.err += String(d); process.stdout.write(`[${name}!] ${d}`); });
   child.on("exit", (code, signal) => { child.exit = { code, signal }; });
   children.push(child);
   return child;
@@ -41,8 +39,6 @@ async function waitForHealth(port, tries = 60) {
 
 function report(name, child) {
   console.log(`\n===== ${name} exit=${JSON.stringify(child.exit)} =====`);
-  console.log("--- stdout ---\n" + (child.out.trim() || "(none)"));
-  if (child.err.trim()) console.log("--- stderr ---\n" + child.err.trim().slice(0, 2000));
 }
 
 let cloudServer;
