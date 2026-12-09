@@ -44,6 +44,7 @@ export function ProductPurchase({
         image={image}
         color={color || null}
         variants={variants}
+        modelCode={code}
       />
     </>
   );
