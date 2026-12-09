@@ -51,14 +51,18 @@ try {
   // pipe and the teardown is a single close().
   process.env.BARTIKA_DB_PORT = "5435";
   const { startStub } = await import("./cloud-stub.mjs");
+
   const stub = await startStub({ dataDir: path.join(workDir, "cloud"), port: cloudPort });
   cloudServer = stub.server;
+  // The device child must use the default port: leaving this set would make it fight the
+  // stand-in cloud for the same socket, which is what made it hang with no output.
+  delete process.env.BARTIKA_DB_PORT;
   const healthy = await waitForHealth(cloudPort);
   console.log(`cloud healthy: ${healthy}`);
   if (!healthy) { process.exitCode = 1; }
   else {
-    const device = start("device", [path.join(repo, "scripts/offline-test/device-online-once.mjs"), path.join(workDir, "device"), `http://127.0.0.1:${cloudPort}`], {});
-    await new Promise((r) => { device.on("exit", r); setTimeout(r, 120000); });
+    const device = start("device", [path.join(repo, "scripts/offline-test/device-online-once.mjs"), path.join(workDir, "device"), `http://127.0.0.1:${cloudPort}`], { BARTIKA_DEBUG: "1" });
+    await new Promise((r) => { device.on("exit", r); setTimeout(r, 40000); });
     report("device", device);
   }
 } finally {
