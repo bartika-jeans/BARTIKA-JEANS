@@ -17,10 +17,39 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DATA_DIR = process.env.DEVICE_DATA_DIR || path.join(ROOT, ".device-data");
 const MIGRATIONS_DIR = path.join(ROOT, "supabase", "migrations");
+
+function requirePostgrest() {
+  if (fs.existsSync(POSTGREST_BIN)) return;
+  console.error(`[device] PostgREST binary not found at ${POSTGREST_BIN}.
+  Download postgrest-v12.2.3 for your system from
+    https://github.com/PostgREST/postgrest/releases/tag/v12.2.3
+  and put the executable at device/bin/postgrest (postgrest.exe on Windows),
+  or point POSTGREST_BIN at it.`);
+  process.exit(1);
+}
+
+function requireDeviceBuild() {
+  const files = path.join(ROOT, ".next", "required-server-files.json");
+  let hasProxy = false;
+  try {
+    const cfg = JSON.parse(fs.readFileSync(files, "utf8"));
+    hasProxy = JSON.stringify(cfg.config && cfg.config.rewrites || "").includes("/rest/v1");
+  } catch {
+    hasProxy = false;
+  }
+  if (hasProxy) return;
+  console.error(`[device] this .next build has no local REST proxy, so the app cannot reach the database.
+  Build it with:  npm run build:device   (it sets DEVICE_LOCAL=1)
+  then start the stack again with DEVICE_NEXT_START=1.`);
+  process.exit(1);
+}
+
 const POSTGREST_BIN = process.env.POSTGREST_BIN || path.join(__dirname, "bin", process.platform === "win32" ? "postgrest.exe" : "postgrest");
 
 async function main() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+  requirePostgrest();
+  if (process.env.DEVICE_NEXT_START === "1") requireDeviceBuild();
 
   const { db } = await startDb(DATA_DIR, MIGRATIONS_DIR);
   // Bartika build only: the installer carries the shop's real data and it loads once here.
