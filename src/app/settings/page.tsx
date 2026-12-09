@@ -3,6 +3,7 @@ import { BackupToCloudinaryButton } from "./backup-button";
 import { TidyStorageButton } from "./tidy-button";
 import { InvoiceBlockStatus } from "./invoice-block";
 import { DeviceEnrollment } from "./device-enrollment";
+import { EnrollmentCodeCard } from "./enrollment-code";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import Image from "next/image";
 import { updateStoreSettingsSection, updateReceiptConfig, updateStoreVideo, deleteStoreVideo } from "@/app/actions";
@@ -352,7 +353,9 @@ export default async function Settings() {
             <InvoiceBlockStatus />
             <DeviceEnrollment />
           </>
-        ) : null}
+        ) : (
+          <EnrollmentCodeCard />
+        )}
         <BackupToCloudinaryButton />
         <TidyStorageButton />
         <p className="muted text-xs leading-5">النسخة على Cloudinary مضغوطة وخاصة (لا رابط عام)، ويُحتفظ بآخر 30 نسخة. حمّل النسخة المحلية أيضًا بالزر التالي.</p>
