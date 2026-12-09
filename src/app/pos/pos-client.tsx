@@ -1,4 +1,6 @@
 "use client";
+import { STALE_BUILD_EVENT } from "@/components/stale-build-guard";
+import { isStaleBuildError } from "@/lib/build-id";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { cairoDateTime, cairoTime } from "@/lib/cairo-time";
@@ -523,6 +525,11 @@ export default function POSClient({
           await enqueueOfflineSale(payload);
           await refreshOfflineQueue();
           setMessage("انقطع الاتصال أثناء الحفظ؛ تم الاحتفاظ بالعملية محليًا بنفس رقم التكرار لمنع إصدار فاتورتين. المزامنة مطلوبة.");
+        } else if (isStaleBuildError(error instanceof Error ? error.message : "")) {
+          // The tab is running an older build: the action it called no longer exists. Say what to
+          // do instead of showing the Next.js message in the middle of a sale.
+          window.dispatchEvent(new Event(STALE_BUILD_EVENT));
+          setMessage("النسخة اللي على الشاشة قديمة بعد تحديث الموقع. اضغط «تحديث الآن» في الشريط تحت، والسلة هتفضل زي ما هي، ثم اعتمد البيع.");
         } else {
           setMessage(error instanceof Error ? error.message : "تعذر إتمام البيع");
         }

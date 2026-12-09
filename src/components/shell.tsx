@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { StaleBuildGuard } from "@/components/stale-build-guard";
+import { currentBuildId } from "@/lib/build-id";
 import Image from "next/image";
 import { signOut } from "@/app/actions";
 import { BRAND_LOGO_URL } from "@/lib/brand";
@@ -30,6 +32,7 @@ export async function Shell({
   const permissions = await myPermissions();
   return (
     <div className="min-h-screen md:flex">
+      <StaleBuildGuard buildId={currentBuildId()} />
       {/* On a phone the menu filled the whole first screen, so every page opened on the nav instead of the page. */}
       <details className="bg-emerald-950 text-white md:hidden">
         <summary className="flex cursor-pointer items-center justify-between gap-3 p-3">
