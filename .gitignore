@@ -13,11 +13,12 @@ device/electron/dist/
 device/.device-data/
 .device-data/
 
-# Real shop data shipped inside the Bartika installer only, never in the repo
-device/seed/
+# The device seed holds only the shop's own sync target (url + device name), and the
+# packaged app needs it, so it ships in the repo. Real customer and invoice rows never do.
 
-# Device build binaries and local runs
-device/bin/
+# Device build binaries are committed on purpose: postgrest.exe and the DLLs next to it
+# are what the packaged app runs its local database and server with, so a fresh clone
+# must contain them. Local run artifacts stay out.
 .device-fresh/
 .device-seedtest/
 FIRST-LOGIN.txt

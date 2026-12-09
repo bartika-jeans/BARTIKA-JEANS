@@ -12,6 +12,7 @@ Everything here builds from a fresh clone of this repository. No file from outsi
 | Android SDK | platform 35, build-tools 36.0.0 | Android build |
 | Gradle | 8.13 (via the wrapper or a local install) | Android build |
 | NSIS | bundled by electron-builder | Windows installer |
+| Windows host (or wine) | Windows 10/11, or wine 8+ on Linux | the NSIS packaging step only |
 
 ## Web app (storefront + admin)
 
@@ -38,6 +39,10 @@ npx electron-builder --win nsis --x64 --publish never
 Output: `device/electron/dist/BARTIKA JEANS-<version>-Windows-Setup.exe` (per-user NSIS installer, no admin needed, desktop and Start-menu shortcuts, uninstaller).
 
 Electron is pinned at 33.4.11 and electron-builder at 26.18 in `device/electron/package.json`.
+
+The NSIS packaging step needs a Windows host (or wine on Linux); the `next build` half of the device build runs anywhere.
+
+`device/bin/` is committed: `postgrest.exe` and the DLLs beside it (`libpq`, `libssl`, `libcrypto`, `libiconv`, `libintl`, `libwinpthread`) are the database server the packaged app starts, and `vcruntime140.dll` / `vcruntime140_1.dll` are the Visual C++ runtime, so the target machine needs no redistributable. `device/seed/cloud-sync.json` is committed too. A fresh clone therefore builds a complete installer with no side fetch.
 
 The installer is **not code signed**, so Windows SmartScreen shows "Windows protected your PC" on first run: More info -> Run anyway. Signing needs a paid certificate.
 
