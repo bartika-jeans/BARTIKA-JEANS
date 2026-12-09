@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/action-form";
 import { BackupToCloudinaryButton } from "./backup-button";
 import { TidyStorageButton } from "./tidy-button";
 import { InvoiceBlockStatus } from "./invoice-block";
+import { DeviceEnrollment } from "./device-enrollment";
 import { BRAND_LOGO_URL } from "@/lib/brand";
 import Image from "next/image";
 import { updateStoreSettingsSection, updateReceiptConfig, updateStoreVideo, deleteStoreVideo } from "@/app/actions";
@@ -325,7 +326,12 @@ export default async function Settings() {
         </p>
         {/* Reserved invoice numbers belong to the till machine; the hosted website has no
             device route, so the panel would only show a 404-backed "connect first" message. */}
-        {process.env.DEVICE_LOCAL === "1" ? <InvoiceBlockStatus /> : null}
+        {process.env.DEVICE_LOCAL === "1" ? (
+          <>
+            <InvoiceBlockStatus />
+            <DeviceEnrollment />
+          </>
+        ) : null}
         <BackupToCloudinaryButton />
         <TidyStorageButton />
         <p className="muted text-xs leading-5">النسخة على Cloudinary مضغوطة وخاصة (لا رابط عام)، ويُحتفظ بآخر 30 نسخة. حمّل النسخة المحلية أيضًا بالزر التالي.</p>

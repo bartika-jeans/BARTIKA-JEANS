@@ -64,11 +64,18 @@ export async function registerInstall({ config, dataDir, log = () => {} }) {
     const res = await fetch(`${config.url}/api/device/register`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ install_id: installId(dataDir), device_name: config.device }),
+      body: JSON.stringify({
+        install_id: installId(dataDir),
+        device_name: config.device,
+        // The code the shop hands a new till once. An install the shop already enrolled rotates
+        // its token without it, so this is only needed the first time this machine registers.
+        enrollment_code: config.enrollmentCode || process.env.BARTIKA_ENROLLMENT_CODE || "",
+      }),
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) {
-      log(`register failed: cloud answered ${res.status}`);
+      const said = await res.text().catch(() => "");
+      log(`register failed: cloud answered ${res.status}: ${said.slice(0, 200)}`);
       return "";
     }
     const data = await res.json().catch(() => null);
