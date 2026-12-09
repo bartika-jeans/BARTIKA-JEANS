@@ -8,7 +8,7 @@ import { BRAND_LOGO_URL } from "@/lib/brand";
 export default async function Login({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; password_updated?: string }>;
+  searchParams: Promise<{ error?: string; password_updated?: string; reason?: string }>;
 }) {
   const query = await searchParams;
 
@@ -32,6 +32,12 @@ export default async function Login({
         {query.password_updated ? (
           <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
             تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.
+          </p>
+        ) : null}
+
+        {query.reason === "session" ? (
+          <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            انتهت جلسة الدخول على هذا الجهاز. سجّل الدخول تاني، والشغل اللي كان على الشاشة لسه مكانه.
           </p>
         ) : null}
 

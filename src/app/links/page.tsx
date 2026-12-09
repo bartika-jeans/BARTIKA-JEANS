@@ -95,7 +95,6 @@ export default async function PublicLinksPage() {
           {store?.phone ? <p dir="ltr">{store.phone}</p> : null}
           {store?.address ? <p>{store.address}</p> : null}
           <p className="pt-3 tracking-wide text-gold-300/80">BARTIKA JEANS · Men&apos;s denim, made with care</p>
-          <p className="pt-1 text-[11px] text-emerald-200/70">تطوير: Muhammad Alaa</p>
         </footer>
       </div>
     </main>

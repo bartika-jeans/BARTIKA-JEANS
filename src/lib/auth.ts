@@ -23,7 +23,7 @@ export async function requireUser() {
   const user = context.user;
   const profile = context.profile;
   if (!user || !profile || !profile.is_active) {
-    redirect("/login");
+    redirect("/login?reason=session");
   }
   return { ...context, user, profile };
 }

@@ -19,10 +19,13 @@ export async function Shell({
   children,
   user,
   role,
+  credit = false,
 }: {
   children: React.ReactNode;
   user: string;
   role: string;
+  // The author line belongs on the two home pages only; every other page leaves it out.
+  credit?: boolean;
 }) {
   const permissions = await myPermissions();
   return (
@@ -129,9 +132,11 @@ export async function Shell({
           </div>
         </header>
         {children}
-        <footer className="mt-8 border-t border-[var(--bartika-line)] pt-3 text-center text-xs text-slate-500">
-          تطوير: Muhammad Alaa
-        </footer>
+        {credit ? (
+          <footer className="mt-8 border-t border-[var(--bartika-line)] pt-3 text-center text-xs text-slate-500">
+            تطوير: Muhammad Alaa
+          </footer>
+        ) : null}
       </main>
     </div>
   );

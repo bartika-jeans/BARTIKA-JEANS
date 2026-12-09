@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { receiptConfigSchema, RECEIPT_TOGGLES } from "@/lib/receipt-config";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { getSessionContext, requireAdmin, requireUser } from "@/lib/auth";
 import { normalizeVariantBarcodes } from "@/lib/barcode";
 import { describeSaleError } from "@/lib/pos-errors";
 import { computeDeposit, normalizeDeliveryLocation } from "@/lib/checkout";
@@ -327,7 +327,7 @@ export async function applyCoupon(code: string, subtotal: number): Promise<Apply
 
 export type CheckoutSaleResult =
   | { ok: true; sale: Record<string, unknown> }
-  | { ok: false; error: string };
+  | { ok: false; error: string; sessionExpired?: boolean };
 
 /**
  * POS checkout. Returns a result instead of throwing: in production Next replaces a thrown
@@ -336,7 +336,17 @@ export type CheckoutSaleResult =
  */
 export async function checkoutSale(input: unknown): Promise<CheckoutSaleResult> {
   try {
-    const { supabase } = await requireUser();
+    // Deliberately not requireUser(): that redirects, and a redirect in the middle of a sale takes
+    // the cart off the screen. The session is checked here and the answer comes back as a message
+    // the till shows, so the cashier finishes what is on screen and signs in after.
+    const { supabase, user, profile } = await getSessionContext();
+    if (!user || !profile || !profile.is_active) {
+      return {
+        ok: false,
+        sessionExpired: true,
+        error: "انتهت جلسة الدخول على الجهاز. الفاتورة اللي على الشاشة زي ما هي — سجّل الدخول وبعدها اعتمدها.",
+      };
+    }
     const parsed = saleSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "بيانات الفاتورة غير صحيحة" };
 
@@ -586,6 +596,43 @@ export async function processSaleExchange(
   revalidatePath("/reports");
 
   redirect(`/exchanges?invoice=${encodeURIComponent(invoiceNumber)}&success=1`);
+}
+
+// Cancelling an invoice keeps its number and its row, and reverses everything the sale did:
+// stock, money, store credit, loyalty points and the coupon use. The reversal itself lives in one
+// database function (0115) so the till offline and the website run the same code.
+export async function cancelSale(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const saleId = String(formData.get("sale_id") || "");
+  const reason = String(formData.get("reason") || "").trim();
+  const refundMethodValue = String(formData.get("refund_method") || "");
+
+  if (!z.string().uuid().safeParse(saleId).success) return actionFail("الفاتورة غير صحيحة");
+  if (reason.length < 4 || reason.length > 500) return actionFail("اكتب سبب الإلغاء بصورة صحيحة");
+
+  const parsedMethod = refundMethodValue
+    ? z.enum(["cash", "instapay", "visa", "store_credit"]).safeParse(refundMethodValue)
+    : null;
+  if (parsedMethod && !parsedMethod.success) return actionFail("طريقة رد المبلغ غير صحيحة");
+
+  const { error } = await supabase.rpc("cancel_sale", {
+    p_sale_id: saleId,
+    p_reason: reason,
+    p_refund_method: parsedMethod ? parsedMethod.data : undefined,
+  });
+  if (error) return actionFail(dbMessage(error));
+
+  revalidatePath("/invoices");
+  revalidatePath("/invoices/" + saleId);
+  revalidatePath("/inventory");
+  revalidatePath("/cash");
+  revalidatePath("/customers");
+  revalidatePath("/reports");
+  revalidatePath("/dashboard");
+  return actionOk();
 }
 
 const customerInputSchema = z.object({

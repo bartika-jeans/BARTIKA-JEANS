@@ -452,6 +452,56 @@ export type Database = {
           },
         ]
       }
+      sale_cancellations: {
+        Row: {
+          cancelled_at: string
+          cancelled_by: string | null
+          cash_session_id: string | null
+          crossed_closed_day: boolean
+          id: string
+          invoice_number: number
+          reason: string
+          refund_amount: number
+          refund_method: Database["public"]["Enums"]["payment_method"] | null
+          reversed: Json
+          sale_id: string
+        }
+        Insert: {
+          cancelled_at?: string
+          cancelled_by?: string | null
+          cash_session_id?: string | null
+          crossed_closed_day?: boolean
+          id?: string
+          invoice_number: number
+          reason: string
+          refund_amount?: number
+          refund_method?: Database["public"]["Enums"]["payment_method"] | null
+          reversed?: Json
+          sale_id: string
+        }
+        Update: {
+          cancelled_at?: string
+          cancelled_by?: string | null
+          cash_session_id?: string | null
+          crossed_closed_day?: boolean
+          id?: string
+          invoice_number?: number
+          reason?: string
+          refund_amount?: number
+          refund_method?: Database["public"]["Enums"]["payment_method"] | null
+          reversed?: Json
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_cancellations_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exchanges: {
         Row: {
           created_at: string
@@ -2434,6 +2484,14 @@ export type Database = {
       }
       reserve_invoice_block: {
         Args: { p_device_code: string; p_size?: number }
+        Returns: Json
+      }
+      cancel_sale: {
+        Args: {
+          p_refund_method?: Database["public"]["Enums"]["payment_method"]
+          p_reason: string
+          p_sale_id: string
+        }
         Returns: Json
       }
       void_sale: {

@@ -4,7 +4,9 @@ import { money } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
+import Link from "next/link";
 import { PrintButton, ThermalRasterTarget } from "./print-button";
+import { CancelSaleForm } from "./cancel-sale-form";
 import { QRCodeSVG } from "qrcode.react";
 import { BRAND_LOGO_URL, BRAND_TRADEMARK, storeAddress } from "@/lib/brand";
 import { exchangePolicyText, parseReceiptConfig, publicUrl, STORE_MAP_URL } from "@/lib/receipt-config";
@@ -137,6 +139,18 @@ export default async function InvoiceDetail({
     ? await supabase.from("customers").select("name,phone").eq("id", sale.customer_id).maybeSingle()
     : { data: null };
   const { data: sellerRow } = await supabase.from("profiles").select("full_name").eq("id", sale.seller_id).maybeSingle();
+  // The cancellation record is admin-only in the database; a seller sees the invoice marked
+  // «ملغاة» without the reason, which is all the paper needs.
+  const { data: cancellation } = await supabase
+    .from("sale_cancellations")
+    .select("reason,cancelled_at,refund_amount,refund_method,crossed_closed_day,cancelled_by")
+    .eq("sale_id", id)
+    .maybeSingle();
+  const { data: cancelledByRow } = cancellation?.cancelled_by
+    ? await supabase.from("profiles").select("full_name").eq("id", cancellation.cancelled_by).maybeSingle()
+    : { data: null };
+  const isAdmin = profile?.role === "admin";
+  const canReturn = profile?.role === "admin" || profile?.role === "seller";
   const storeName = storeSettings?.store_name || "BARTIKA JEANS";
   const storeNameAr = storeSettings?.store_name_ar || "بارتيكا جينز";
   const logoUrl = BRAND_LOGO_URL;
@@ -196,6 +210,37 @@ export default async function InvoiceDetail({
         <PrintButton receipt={thermalReceipt} store={thermalStore} opts={thermalOpts} />
       </div>
 
+      {cancellation ? (
+        <div className="panel mb-4 border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+          <p className="text-lg font-black">فاتورة ملغية — رقم {sale.invoice_number}</p>
+          <p className="mt-1">السبب: {cancellation.reason}</p>
+          <p className="mt-1">
+            أُلغيت {cairoDateTime(cancellation.cancelled_at)}
+            {cancelledByRow?.full_name ? ` · ${cancelledByRow.full_name}` : ""}
+          </p>
+          {Number(cancellation.refund_amount) > 0 ? (
+            <p className="mt-1">
+              المبلغ المردود: {money(Number(cancellation.refund_amount))}
+              {cancellation.refund_method ? ` · ${paymentMethodLabel(String(cancellation.refund_method))}` : ""}
+            </p>
+          ) : null}
+          {cancellation.crossed_closed_day ? (
+            <p className="mt-1">الإلغاء تم بعد إغلاق وردية البيع، وسُجل الاسترداد على الوردية الحالية.</p>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+          {canReturn ? (
+            <Link className="btn btn-gold" href={`/exchanges?invoice=${sale.invoice_number}`}>
+              استرجاع أو استبدال
+            </Link>
+          ) : null}
+          {isAdmin ? (
+            <CancelSaleForm saleId={sale.id} invoiceNumber={sale.invoice_number} paid={Number(sale.paid) || 0} />
+          ) : null}
+        </div>
+      )}
+
       <article className="invoice-paper panel mx-auto max-w-3xl p-6 print:max-w-none print:border-0 print:shadow-none">
         <header className="mb-6 flex items-center justify-between border-b-2 border-gold-400 pb-5">
           <div>
@@ -245,7 +290,10 @@ export default async function InvoiceDetail({
             التاريخ: <b>{cairoDateTime(sale.created_at)}</b>
           </p>
           <p>
-            الحالة: <b>{sale.status === "void" ? "ملغاة" : "معتمدة"}</b>
+            الحالة:{" "}
+            <b className={sale.status === "void" ? "text-red-700" : ""}>
+              {sale.status === "void" ? "ملغية" : "معتمدة"}
+            </b>
           </p>
           <p>
             المدفوع: <b>{money(Number(sale.paid))}</b>

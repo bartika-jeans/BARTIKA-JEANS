@@ -43,7 +43,7 @@ export default async function Home({
   const moneyValue = money(total);
 
   return (
-    <Shell user={user.email || "مستخدم"} role={profile.role}>
+    <Shell user={user.email || "مستخدم"} role={profile.role} credit>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div><h2 className="text-2xl font-black">لوحة التحكم</h2><p className="muted mt-1">ملخص حركة المحل اليوم</p></div>
         <Link className="btn btn-primary" href="/pos">＋ فاتورة جديدة</Link>
