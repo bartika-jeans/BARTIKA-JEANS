@@ -15,4 +15,24 @@ const env = {
 };
 delete env.SUPABASE_SERVICE_ROLE_KEY;
 const result = spawnSync(process.execPath, [nextBin, "build"], { env, stdio: "inherit" });
-process.exit(result.status ?? 1);
+if ((result.status ?? 1) !== 0) process.exit(result.status ?? 1);
+
+// output: "standalone" emits a server.js that does NOT carry .next/static or public/.
+// Without them the app boots and serves pages with no CSS, no icons and no manifest.
+import fs from "node:fs";
+const root = process.cwd();
+const standalone = path.join(root, ".next", "standalone");
+if (!fs.existsSync(path.join(standalone, "server.js"))) {
+  console.error("[build:device] .next/standalone/server.js is missing; the device bundle cannot start.");
+  process.exit(1);
+}
+for (const [from, to] of [
+  [path.join(root, ".next", "static"), path.join(standalone, ".next", "static")],
+  [path.join(root, "public"), path.join(standalone, "public")],
+]) {
+  if (!fs.existsSync(from)) { console.error(`[build:device] missing source folder ${from}`); process.exit(1); }
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.cpSync(from, to, { recursive: true });
+  console.log(`[build:device] ${path.relative(root, to)} <- ${fs.readdirSync(to).length} entries`);
+}
+process.exit(0);

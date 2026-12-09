@@ -30,11 +30,16 @@ function requirePostgrest() {
 
 function requireDeviceBuild() {
   let hasProxy = false;
-  for (const name of ["routes-manifest.json", "required-server-files.json"]) {
-    try {
-      const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, ".next", name), "utf8"));
-      if (JSON.stringify(cfg).includes("/rest/v1")) { hasProxy = true; break; }
-    } catch { /* try the next file */ }
+  const dirs = [path.join(ROOT, ".next"), path.join(ROOT, ".next", "standalone", ".next")];
+  for (const dir of dirs) {
+    for (const name of ["routes-manifest.json", "required-server-files.json"]) {
+      try {
+        const cfg = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+        if (JSON.stringify(cfg).includes("/rest/v1")) { hasProxy = true; }
+      } catch { /* try the next file */ }
+      if (hasProxy) break;
+    }
+    if (hasProxy) break;
   }
   if (hasProxy) return;
   console.error(`[device] this .next build has no local REST proxy, so the app cannot reach the database.
@@ -51,8 +56,8 @@ async function main() {
   if (process.env.DEVICE_NEXT_START === "1") requireDeviceBuild();
 
   const { db } = await startDb(DATA_DIR, MIGRATIONS_DIR);
-  // Bartika build only: the installer carries the shop's real data and it loads once here.
-  const seedFile = process.env.DEVICE_SEED_FILE || path.join(__dirname, "seed", "bartika-seed.json");
+  // shop build only: the installer carries the shop's real data and it loads once here.
+  const seedFile = process.env.DEVICE_SEED_FILE || path.join(__dirname, "seed", "shop-seed.json");
   const seed = await seedIfEmpty(db, seedFile, DATA_DIR);
   if (seed.seeded) console.log(`[device] seeded real shop data: ${Object.entries(seed.loaded).map(([t, n]) => t + "=" + n).join(", ")}`);
   if (seed.skipped?.length) console.log(`[device] seed skipped: ${seed.skipped.join("; ")}`);
@@ -85,14 +90,24 @@ async function main() {
   const env = {
     ...process.env,
     DEVICE_LOCAL: "1",
+    LICENCE_ENFORCE: process.env.LICENCE_ENFORCE ?? "0",
     NEXT_PUBLIC_SUPABASE_URL: `http://${HOST}:${NEXT_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: anonKey(),
   };
+  // The device build compiles with output: "standalone", and Next refuses to promise that
+  // `next start` works on such a build. Start the emitted server.js instead; it takes PORT
+  // and HOSTNAME, and build:device copies .next/static and public/ next to it.
+  const standaloneServer = path.join(ROOT, ".next", "standalone", "server.js");
+  const useStandalone = process.env.DEVICE_NEXT_START === "1" && fs.existsSync(standaloneServer);
   const nextArgs = process.env.DEVICE_NEXT_START === "1"
-    ? ["start", "-p", String(NEXT_PORT), "-H", HOST]
+    ? (useStandalone ? [standaloneServer] : ["start", "-p", String(NEXT_PORT), "-H", HOST])
     : ["dev", "-p", String(NEXT_PORT), "-H", HOST];
-  const nextBin = path.join(ROOT, "node_modules", ".bin", "next");
-  const next = spawn(nextBin, nextArgs, { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
+  const nextBin = useStandalone ? process.execPath : path.join(ROOT, "node_modules", ".bin", "next");
+  const nextEnv = useStandalone ? { ...env, PORT: String(NEXT_PORT), HOSTNAME: HOST } : env;
+  if (process.env.DEVICE_NEXT_START === "1") {
+    console.log(`[device] app: ${useStandalone ? "standalone server.js" : "next start (no standalone bundle found)"}`);
+  }
+  const next = spawn(nextBin, nextArgs, { cwd: ROOT, env: nextEnv, stdio: ["ignore", "pipe", "pipe"] });
   next.stdout.on("data", (d) => process.stdout.write(`[next] ${d}`));
   next.stderr.on("data", (d) => process.stdout.write(`[next] ${d}`));
   next.on("exit", (code) => {
