@@ -27,21 +27,35 @@ else {
   want(Boolean(seed.device), `cloud-sync.json names the device "${seed.device}"`, "cloud-sync.json carries no device name");
 }
 
-// 2. the site URL, the Supabase URL and the public anon key inside the bundled offline POS copy
-const offPath = path.join(R, "next-standalone/public/offline-pos/offline-config.js");
-if (!fs.existsSync(offPath)) fail.push(`missing ${path.relative(root, offPath)}`);
-else {
+// 2. the site URL, the Supabase URL and the public anon key inside the bundled offline POS copy.
+// public/ ships at next-standalone/public, and the app keeps a second copy of the fallback page.
+const offlineConfigs = [];
+const collect = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collect(full);
+    else if (entry.name === "offline-config.js") offlineConfigs.push(full);
+  }
+};
+collect(path.join(dist, "win-unpacked"));
+want(offlineConfigs.length > 0, `found ${offlineConfigs.length} bundled offline-config.js`, "no bundled offline-config.js anywhere in the package");
+for (const offPath of offlineConfigs) {
+  const where = path.relative(root, offPath);
   const off = read(offPath);
-  want(off.includes(SITE), `offline-config.js siteBaseUrl is ${SITE}`, `offline-config.js does not carry ${SITE}`);
-  want(off.includes(SUPABASE), `offline-config.js supabaseUrl is ${SUPABASE}`, `offline-config.js does not carry ${SUPABASE}`);
+  want(off.includes(SITE), `${where}: siteBaseUrl is ${SITE}`, `${where}: does not carry ${SITE}`);
+  want(off.includes(SUPABASE), `${where}: supabaseUrl is ${SUPABASE}`, `${where}: does not carry ${SUPABASE}`);
   const anon = /supabaseAnonKey:\s*"([^"]+)"/.exec(off);
-  want(Boolean(anon && anon[1].split(".").length === 3), "offline-config.js carries a public anon key (JWT shape)", "offline-config.js carries no usable anon key");
+  want(Boolean(anon && anon[1].split(".").length === 3), `${where}: carries a public anon key (JWT shape)`, `${where}: carries no usable anon key`);
   if (anon) {
     try {
       const payload = JSON.parse(Buffer.from(anon[1].split(".")[1], "base64url").toString("utf8"));
-      want(payload.role === "anon" && payload.ref === "rhrwdrqrmqsuoaujhwuo", `anon key is role=${payload.role} ref=${payload.ref}`, `anon key payload is ${JSON.stringify(payload)}`);
+      want(
+        payload.role === "anon" && payload.ref === "rhrwdrqrmqsuoaujhwuo",
+        `${where}: anon key is role=${payload.role} ref=${payload.ref}`,
+        `${where}: anon key payload is ${JSON.stringify(payload)}`,
+      );
     } catch (e) {
-      fail.push(`anon key payload unreadable: ${e.message}`);
+      fail.push(`${where}: anon key payload unreadable: ${e.message}`);
     }
   }
 }
