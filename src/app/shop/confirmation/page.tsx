@@ -32,16 +32,37 @@ export default async function OrderConfirmation({
 
   let instapayIpa: string | null = null;
   let instapayUrl: string | null = null;
+  // The deposit sentence is built from the same settings the amount is calculated from, never
+  // from a number typed into the copy: if the owner changes the percentage or the minimum, the
+  // sentence stays true without anyone editing a string.
+  let settingsPercent: number | null = null;
+  let settingsMinimum: number | null = null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.rpc("get_public_instapay_settings").maybeSingle();
-    const row = data as { instapay_ipa?: string | null; instapay_url?: string | null } | null;
+    const [{ data: instapay }, { data: checkout }] = await Promise.all([
+      supabase.rpc("get_public_instapay_settings").maybeSingle(),
+      supabase.rpc("get_public_checkout_settings").maybeSingle(),
+    ]);
+    const row = instapay as { instapay_ipa?: string | null; instapay_url?: string | null } | null;
     instapayIpa = row?.instapay_ipa || null;
     instapayUrl = row?.instapay_url || null;
+    const depositRow = checkout as { deposit_percent?: number | string | null; deposit_minimum?: number | string | null } | null;
+    const pct = Number(depositRow?.deposit_percent);
+    const min = Number(depositRow?.deposit_minimum);
+    settingsPercent = Number.isFinite(pct) && pct > 0 ? pct : null;
+    settingsMinimum = Number.isFinite(min) && min > 0 ? min : null;
   } catch {
     instapayIpa = null;
     instapayUrl = null;
   }
+  const shownPercent = settingsPercent ?? depositPercent;
+  const shownMinimum = settingsMinimum;
+  const depositLabel =
+    shownPercent > 0 && shownMinimum
+      ? `قيمة العربون (${shownPercent}% بحد أدنى ${money(shownMinimum)})`
+      : shownPercent > 0
+        ? `قيمة العربون (${shownPercent}%)`
+        : "قيمة العربون";
 
   return (
     <main className="flex min-h-screen items-start justify-center bg-slate-50 p-4 py-10">
@@ -58,7 +79,7 @@ export default async function OrderConfirmation({
           <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-right">
             <h2 className="text-base font-black text-amber-950">العربون المطلوب لتأكيد الطلب</h2>
             <div className="mt-2 flex justify-between text-sm">
-              <span>قيمة العربون ({depositPercent}%)</span>
+              <span>{depositLabel}</span>
               <b>{money(deposit)}</b>
             </div>
             {orderTotal > deposit ? (
