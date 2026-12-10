@@ -18,10 +18,10 @@ jobs:
       - name: Install the web app dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Build a 1.0.2 payload for the update to land on
+      - name: Build a 1.0.3 payload for the update to land on (never published)
         shell: pwsh
         run: |
-          node -e "const fs=require('fs');for(const p of ['package.json','device/electron/package.json']){const d=JSON.parse(fs.readFileSync(p,'utf8'));d.version='1.0.2';fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');}"
+          node -e "const fs=require('fs');for(const p of ['package.json','device/electron/package.json']){const d=JSON.parse(fs.readFileSync(p,'utf8'));d.version='1.0.3';fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');}"
           npm run build:device
           Push-Location device/electron
           npm ci --no-audit --no-fund
@@ -32,7 +32,7 @@ jobs:
           if (Test-Path device/electron/dist/latest.yml) {
             Copy-Item device/electron/dist/latest.yml feed/
           } else {
-            node -e "const fs=require('fs'),c=require('crypto'),p=require('path');const dir='device/electron/dist';const exe=fs.readdirSync(dir).find(f=>/Setup\.exe$/i.test(f));const buf=fs.readFileSync(p.join(dir,exe));const sha=c.createHash('sha512').update(buf).digest('base64');fs.writeFileSync('feed/latest.yml','version: 1.0.2\nfiles:\n  - url: '+exe+'\n    sha512: '+sha+'\n    size: '+buf.length+'\npath: '+exe+'\nsha512: '+sha+'\nreleaseDate: \''+new Date().toISOString()+'\'\n');"
+            node -e "const fs=require('fs'),c=require('crypto'),p=require('path');const dir='device/electron/dist';const exe=fs.readdirSync(dir).find(f=>/Setup\.exe$/i.test(f));const buf=fs.readFileSync(p.join(dir,exe));const sha=c.createHash('sha512').update(buf).digest('base64');fs.writeFileSync('feed/latest.yml','version: 1.0.3\nfiles:\n  - url: '+exe+'\n    sha512: '+sha+'\n    size: '+buf.length+'\npath: '+exe+'\nsha512: '+sha+'\nreleaseDate: \''+new Date().toISOString()+'\'\n');"
           }
           Get-ChildItem feed | Select-Object Name, Length
 
@@ -49,15 +49,15 @@ jobs:
           Write-Host "PASS: local feed serving latest.yml"
           (Invoke-WebRequest http://127.0.0.1:8080/latest.yml -UseBasicParsing).Content
 
-      - name: Fetch the two published installers
+      - name: Fetch the published 1.0.0 (Part A) and 1.0.2 (the version he will install)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path installers | Out-Null
           Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.0/BARTIKA-JEANS-1.0.0-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.0-Windows-Setup.exe"
-          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.1/BARTIKA-JEANS-1.0.1-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.1-Windows-Setup.exe"
+          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.2/BARTIKA-JEANS-1.0.2-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.2-Windows-Setup.exe"
           Get-ChildItem installers | Select-Object Name, Length
 
-      - name: What 1.0.0 does, then 1.0.1 taking a real update
+      - name: What 1.0.0 does, then 1.0.2 taking a real update to 1.0.3
         shell: pwsh
         run: pwsh -NoProfile -File scripts/update-test.ps1
 
