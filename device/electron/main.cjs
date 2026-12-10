@@ -517,6 +517,7 @@ function startAutoUpdate() {
 
 async function createWindow() {
   mainWindow = new BrowserWindow({
+    title: "BARTIKA JEANS",
     width: 1366,
     height: 820,
     minWidth: 1100,
