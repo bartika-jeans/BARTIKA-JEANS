@@ -1,0 +1,64 @@
+name: update-test
+
+# Answers one question with evidence: does a build of this app actually take an update over the
+# feed and come back as the new version? Runs on a clean Windows runner, so nothing here touches
+# his shop PC and nothing is published.
+on:
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install the web app dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build a 1.0.2 payload for the update to land on
+        shell: pwsh
+        run: |
+          node -e "const fs=require('fs');for(const p of ['package.json','device/electron/package.json']){const d=JSON.parse(fs.readFileSync(p,'utf8'));d.version='1.0.2';fs.writeFileSync(p,JSON.stringify(d,null,2)+'\n');}"
+          npm run build:device
+          Push-Location device/electron
+          npm ci --no-audit --no-fund
+          npm run dist:win
+          Pop-Location
+          New-Item -ItemType Directory -Force -Path feed | Out-Null
+          Copy-Item device/electron/dist/*Setup.exe feed/
+          if (Test-Path device/electron/dist/latest.yml) {
+            Copy-Item device/electron/dist/latest.yml feed/
+          } else {
+            node -e "const fs=require('fs'),c=require('crypto'),p=require('path');const dir='device/electron/dist';const exe=fs.readdirSync(dir).find(f=>/Setup\.exe$/i.test(f));const buf=fs.readFileSync(p.join(dir,exe));const sha=c.createHash('sha512').update(buf).digest('base64');fs.writeFileSync('feed/latest.yml','version: 1.0.2\nfiles:\n  - url: '+exe+'\n    sha512: '+sha+'\n    size: '+buf.length+'\npath: '+exe+'\nsha512: '+sha+'\nreleaseDate: \''+new Date().toISOString()+'\'\n');"
+          }
+          Get-ChildItem feed | Select-Object Name, Length
+
+      - name: Serve the feed on 127.0.0.1:8080
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "npx" -ArgumentList "--yes","http-server","feed","-p","8080","--silent","--cors" -WindowStyle Hidden
+          Start-Sleep -Seconds 8
+          (Invoke-WebRequest http://127.0.0.1:8080/latest.yml -UseBasicParsing).Content
+
+      - name: Fetch the two published installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path installers | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.0/BARTIKA-JEANS-1.0.0-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.0-Windows-Setup.exe"
+          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.1/BARTIKA-JEANS-1.0.1-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.1-Windows-Setup.exe"
+          Get-ChildItem installers | Select-Object Name, Length
+
+      - name: What 1.0.0 does, then 1.0.1 taking a real update
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/update-test.ps1
+
+      - name: Show the app log if anything failed
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path $env:APPDATA -Recurse -Filter "startup.log" -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1 |
+            ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
