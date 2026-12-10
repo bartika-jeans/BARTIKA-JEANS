@@ -1,6 +1,8 @@
 # Proves the updater on a clean Windows runner, without touching his shop PC.
 #
-# Part A: install the published 1.0.0 and record exactly what it does. It is the build that
+# Part A: install the published 1.0.0 and record exactly what it does. Its two known defects are
+#         reported as KNOWN, not as failures, so a red run always means a real regression.
+#         It is the build that
 #         could not open the shop, so this documents, on a real machine, that it never reaches
 #         the updater. Nothing depends on it: it is the "why the manual installer was the only
 #         route onto 1.0.1" evidence.
@@ -19,7 +21,9 @@ $ErrorActionPreference = "Continue"
 $fail = New-Object System.Collections.Generic.List[string]
 function Pass($m) { Write-Host "PASS: $m" }
 function Fail($m) { Write-Host "FAIL: $m"; $script:fail.Add($m) }
+function Known($m) { Write-Host "KNOWN: $m" }
 function Check($c, $ok, $bad) { if ($c) { Pass $ok } else { Fail $bad } }
+function CheckKnown($c, $ok, $bad) { if ($c) { Pass $ok } else { Known $bad } }
 
 function Get-AppProcesses {
   @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
@@ -101,8 +105,8 @@ Start-Process -FilePath $exe.FullName -Environment @{ BARTIKA_UPDATE_URL = $feed
 Start-Sleep -Seconds 60
 $text = Log-Text
 Check ($text -match "app ready, version 1\.0\.0") "1.0.0 startup.log: app ready, version 1.0.0" "1.0.0 startup.log has no 'app ready, version 1.0.0' line"
-Check ($text -match "update available|update: up to date|update error|update check failed") "1.0.0 reached the updater (a line about the feed is in its log)" "1.0.0 never reached the updater: its log has no update line, so it cannot install a newer version by itself"
-if (Wait-Http "http://127.0.0.1:3100/login" 30) { Pass "1.0.0 bundled site answered 200" } else { Fail "1.0.0 bundled site did not answer (the defect 1.0.1 fixes)" }
+CheckKnown ($text -match "update available|update: up to date|update error|update check failed") "1.0.0 reached the updater (a line about the feed is in its log)" "1.0.0 never reached the updater: its log has no update line, so it cannot install a newer version by itself (known 1.0.0 defect, fixed from 1.0.1)"
+if (Wait-Http "http://127.0.0.1:3100/login" 30) { Pass "1.0.0 bundled site answered 200" } else { Known "1.0.0 bundled site did not answer (known 1.0.0 defect, fixed in 1.0.1)" }
 Check ((Version-OnDisk $exe) -eq "1.0.0") "1.0.0 still on disk as 1.0.0 (no update happened)" "version on disk changed unexpectedly to $(Version-OnDisk $exe)"
 Stop-App
 if (-not (Wait-NoApp 60)) { Fail "1.0.0 processes were still running after the stop" }
