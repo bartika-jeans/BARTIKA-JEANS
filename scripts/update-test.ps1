@@ -99,7 +99,7 @@ function Install-Exe($path) { (Start-Process -FilePath $path -ArgumentList "/S" 
 $root = (Get-Location).Path
 $old = Join-Path $root "installers\BARTIKA-JEANS-1.0.0-Windows-Setup.exe"
 $current = Join-Path $root "installers\BARTIKA-JEANS-1.0.2-Windows-Setup.exe"
-$targetVersion = "1.0.4"
+$targetVersion = "1.0.5"
 $feed = "http://127.0.0.1:8080/"
 foreach ($f in @($old, $current)) { if (-not (Test-Path $f)) { Fail "missing installer $f"; Write-Host "RESULT: FAIL"; exit 1 } }
 

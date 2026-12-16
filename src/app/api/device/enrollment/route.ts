@@ -29,7 +29,9 @@ export async function POST(request: NextRequest) {
   if (!code) return NextResponse.json({ error: "اكتب كود التسجيل الأول" }, { status: 400 });
 
   const config = JSON.parse(fs.readFileSync(configPath, "utf8")) as Record<string, unknown>;
-  fs.writeFileSync(configPath, JSON.stringify({ ...config, enrollmentCode: code }, null, 2), { mode: 0o600 });
+  if (typeof config.url !== "string" || !config.url.startsWith("https://")) {
+    return NextResponse.json({ error: "إعداد عنوان السحابة غير صالح على هذا الجهاز" }, { status: 500 });
+  }
 
   const lines: string[] = [];
   const log = ((m: string) => {
@@ -39,5 +41,19 @@ export async function POST(request: NextRequest) {
   if (!token) {
     return NextResponse.json({ error: "التسجيل ما نجحش. راجع الكود أو الاتصال.", log: lines }, { status: 502 });
   }
-  return NextResponse.json({ ok: true, device: config.device ?? null, log: lines });
+
+  // The token is persisted by registerInstall. Bootstrap from the local device server now;
+  // its background retry remains as a safety net if the cloud is temporarily unavailable.
+  let bootstrap: { loaded?: boolean; reason?: string } = { loaded: false, reason: "bootstrap queued for retry" };
+  try {
+    const response = await fetch("http://127.0.0.1:3002/device/v1/bootstrap", {
+      method: "POST",
+      signal: AbortSignal.timeout(30000),
+    });
+    bootstrap = (await response.json().catch(() => bootstrap)) as typeof bootstrap;
+    if (!response.ok && !bootstrap.reason) bootstrap.reason = `bootstrap HTTP ${response.status}`;
+  } catch {
+    // Registration has succeeded and its token is safe on disk. The startup retry can finish later.
+  }
+  return NextResponse.json({ ok: true, registered: true, device: config.device ?? null, bootstrap, log: lines });
 }

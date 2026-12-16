@@ -149,6 +149,124 @@ function pickDataDir() {
 }
 
 
+const CATALOG_ONLY_RESET_VERSION = "catalog-only-2026-12-17";
+
+function catalogResetManifestPath() {
+  return path.join(app.getPath("userData"), "catalog-only-reset.json");
+}
+
+function discoverLegacyShopDataDirs() {
+  const appData = app.getPath("appData");
+  const userData = app.getPath("userData");
+  const roots = [
+    readDataDirOverride(),
+    path.join(userData, "shop-data"),
+    path.join(appData, "shop-device", "shop-data"),
+    path.join(appData, "BARTIKA JEANS", "shop-data"),
+    path.join(appData, "bartika-jeans", "shop-data"),
+    path.join(appData, "bartika-jeans-device", "shop-data"),
+    // App-owned daily exports/backups created by earlier desktop releases.
+    path.join(app.getPath("documents"), "BARTIKA-Backups"),
+  ].filter(Boolean);
+  const found = new Set();
+  for (const candidate of roots) {
+    const absolute = path.resolve(candidate);
+    if (dirHasFiles(absolute)) found.add(absolute);
+    try {
+      const parent = path.dirname(absolute);
+      const prefix = path.basename(absolute);
+      for (const name of fs.readdirSync(parent)) {
+        if (name.startsWith(`${prefix}.broken-`) || name.startsWith(`${prefix}.recovered-`)) {
+          const sibling = path.join(parent, name);
+          if (dirHasFiles(sibling)) found.add(path.resolve(sibling));
+        }
+      }
+    } catch (_e) { /* absent legacy roots are expected */ }
+  }
+  return [...found];
+}
+
+function beginCatalogOnlyReset() {
+  const manifestPath = catalogResetManifestPath();
+  try {
+    const saved = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    if (saved && saved.version === CATALOG_ONLY_RESET_VERSION &&
+        typeof saved.dataDir === "string" && path.isAbsolute(saved.dataDir)) {
+      const dataDir = path.resolve(saved.dataDir);
+      fs.mkdirSync(dataDir, { recursive: true });
+      saveDataDirOverride(dataDir);
+      return { dataDir, active: saved.stage !== "complete" };
+    }
+  } catch (_e) { /* new install */ }
+
+  const dataDir = path.join(app.getPath("userData"), "shop-data-products-only");
+  if (dirHasFiles(dataDir)) {
+    throw new Error("catalog-only data folder exists without a valid reset manifest; refusing to overwrite it");
+  }
+  const manifest = {
+    version: CATALOG_ONLY_RESET_VERSION,
+    stage: "awaiting-cloud-catalog",
+    dataDir,
+    legacyDataDirs: discoverLegacyShopDataDirs(),
+    createdAt: new Date().toISOString(),
+  };
+  fs.mkdirSync(dataDir, { recursive: true });
+  const temp = manifestPath + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(manifest, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(temp, manifestPath);
+  saveDataDirOverride(dataDir);
+  return { dataDir, active: true };
+}
+
+async function finalizeCatalogOnlyReset(db, dataDir, log = () => {}) {
+  const manifestPath = catalogResetManifestPath();
+  let manifest;
+  try { manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")); }
+  catch { return false; }
+  if (!manifest || manifest.version !== CATALOG_ONLY_RESET_VERSION ||
+      manifest.stage === "complete" || path.resolve(manifest.dataDir || "") !== path.resolve(dataDir)) {
+    return false;
+  }
+  const check = await db.query(`
+    select
+      (select count(*) from public.products)::int as products,
+      (select count(*) from public.product_variants)::int as variants,
+      (select count(*) from public.product_images)::int as images,
+      (select count(*) from public.product_colours)::int as colours,
+      (select count(*) from public.inventory)::int as inventory_rows,
+      (select count(*) from public.inventory where quantity <> 0 or reserved_quantity <> 0)::int as nonzero_stock,
+      (select count(*) from public.profiles where role = 'admin'::public.app_role and is_active = true)::int as active_admins
+  `);
+  const row = check.rows && check.rows[0];
+  if (!row || Number(row.products) !== 6 || Number(row.variants) !== 42 ||
+      Number(row.images) !== 8 || Number(row.colours) !== 8 ||
+      Number(row.inventory_rows) !== 42 || Number(row.nonzero_stock) !== 0 ||
+      Number(row.active_admins) < 1) {
+    log("catalog reset: old local folders retained; complete catalog, media, zero stock and active admin were not verified");
+    return false;
+  }
+  const active = path.resolve(dataDir);
+  const protectedRoots = new Set([
+    path.resolve(app.getPath("userData")),
+    path.resolve(app.getPath("appData")),
+    path.parse(active).root,
+  ]);
+  for (const oldDir of Array.isArray(manifest.legacyDataDirs) ? manifest.legacyDataDirs : []) {
+    const candidate = path.resolve(String(oldDir || ""));
+    if (!candidate || candidate === active || protectedRoots.has(candidate)) continue;
+    if (!dirHasFiles(candidate)) continue;
+    fs.rmSync(candidate, { recursive: true, force: true });
+    log(`catalog reset: removed previous local shop data or generated backup folder ${candidate}`);
+  }
+  manifest.stage = "complete";
+  manifest.completedAt = new Date().toISOString();
+  const temp = manifestPath + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(manifest, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(temp, manifestPath);
+  log("catalog-only reset complete: legacy local shop databases and generated backup folder removed; product catalog and images retained");
+  return true;
+}
+
 // Facts about the machine and the data folder, written into the log so a failure that only
 // happens on the shop's own PC can be read from the log instead of guessed at.
 function machineFacts(dir) {
@@ -294,19 +412,13 @@ async function startStack() {
     : path.join(__dirname, "..", "..", "supabase", "migrations");
   // His old install kept its shop in its own app-data folder. If that folder is there and
   // this one is empty, use the old folder instead of starting a second, empty shop.
-  let dataDir = pickDataDir();
-  if (!dirHasFiles(dataDir)) firstRunDataDir = dataDir;
+  // Catalogue-only release: initialise an isolated empty DB; never adopt the old till DB.
+  const catalogReset = beginCatalogOnlyReset();
+  let dataDir = catalogReset.dataDir;
+  if (catalogReset.active) firstRunDataDir = dataDir;
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
-
-  // 1.0.3 may already have recovered into a new folder before this fix was installed.
-  // Restore only registration metadata from its preserved .broken-* / .recovered-* sibling.
-  try {
-    const { restoreDeviceIdentityFromSiblings } = await importFile(path.join(deviceDir, "identity.mjs"));
-    restoreDeviceIdentityFromSiblings(dataDir, writeLog);
-  } catch (error) {
-    writeLog(`recovery: prior device identity restore failed: ${error && error.message ? error.message : error}`);
-  }
+  if (catalogReset.active) writeLog("catalog-only clean start selected; old local data will be removed only after catalog verification");
 
   // The enrollment card and the sync worker both read the cloud settings from the data
   // folder, but a fresh install only carries the copy inside the package. Put it there once,
@@ -384,20 +496,32 @@ async function startStack() {
       ? path.join(process.resourcesPath, "app.asar.unpacked", "device", "seed")
       : path.join(__dirname, "..", "seed");
     const configPath = path.join(cloudSeed, "cloud-sync.json");
+    const finishCatalogReset = () => catalogReset.active
+      ? finalizeCatalogOnlyReset(db, dataDir, writeLog)
+      : Promise.resolve(false);
     const first = await bootstrapFromCloud({ db, configPath, dataDir, log: writeLog });
-    if (first.loaded) writeLog("first-run snapshot pulled from the cloud");
-    else {
-      writeLog(`bootstrap not loaded: ${first.reason || "unknown"}`);
-      startBootstrapRetry({ db, configPath, dataDir, log: writeLog });
+    if (first.loaded) writeLog("first-run catalog snapshot pulled from the cloud");
+    else writeLog(`bootstrap not loaded: ${first.reason || "unknown"}`);
+    await finishCatalogReset().catch((e) => writeLog(`catalog reset verification failed: ${e && e.message ? e.message : e}`));
+    if (!first.loaded) {
+      startBootstrapRetry({
+        db, configPath, dataDir, log: writeLog,
+        onLoaded: async (result) => {
+          if (result.loaded || result.mode === "accounts_only") await finishCatalogReset();
+        },
+      });
     }
   } catch (e) {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
   const cloudSeedForLogin = path.join(dataDir, "cloud-sync.json");
-  const { ensureDeviceToken, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
+  const { readCloudConfig, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
-    let cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
-    if (!cfg || !cfg.token) return null;
+    let cfg = readCloudConfig(cloudSeedForLogin, path.join(dataDir, "cloud-token.json"));
+    if (!cfg || !cfg.token) {
+      writeLog("cloud login unavailable: device enrollment required");
+      return null;
+    }
 
     const attempt = async () => {
       const response = await fetch(`${cfg.url}/api/device/login`, {

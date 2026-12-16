@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5 (2026-12-17)
+- Add first-run device enrollment directly to the Windows login screen before local credentials exist.
+- Start Windows installs with an isolated empty database instead of reusing old shop-data directories.
+- Bootstrap only the product catalog, 42 size/color/barcode variants, 8 product-image links, colour associations, zero-stock rows, minimal settings and the existing admin identity.
+- Remove previous local shop databases only after the new catalog is verified.
+- Reset the live cloud business data to zero while retaining all six product models and Cloudinary image links.
+- Stop registration attempts without an enrollment code and load the cloud catalog immediately after successful enrollment.
+- Keep the one-time enrollment code out of local config files; add regression tests for the enrollment gate.
+
 ## 1.0.4 (2026-12-16)
 - Preserve the enrolled device identity and cloud token when Windows has to recover the local database into a new data folder.
 - Restore the device ID and cloud token from the preserved `.broken-*` or `.recovered-*` folder when upgrading from 1.0.3.

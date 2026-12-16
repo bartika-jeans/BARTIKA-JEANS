@@ -45,7 +45,7 @@ jobs:
           VERSION="$(node -p "require('./package.json').version")"
           DESKTOP="$(node -p "require('./device/electron/package.json').version")"
           test "$VERSION" = "$DESKTOP"
-          test "$VERSION" = "1.0.4"
+          test "$VERSION" = "1.0.5"
           TAG="v$VERSION"
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then echo "tag $TAG already exists"; exit 1; fi
           CODE="$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number); console.log(a*10000+b*100+c)" "$VERSION")"
@@ -269,7 +269,7 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ needs.prepare.outputs.commit_sha }}
           name: BARTIKA JEANS ${{ needs.prepare.outputs.tag }}
-          body_path: docs/releases/v1.0.3.md
+          body_path: docs/releases/v1.0.5.md
           draft: false
           prerelease: false
           make_latest: true

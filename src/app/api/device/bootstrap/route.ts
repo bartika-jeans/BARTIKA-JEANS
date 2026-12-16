@@ -3,16 +3,19 @@ import { deviceTokenValid } from "@/lib/device-auth";
 
 export const dynamic = "force-dynamic";
 
-// First-run snapshot for a public device build that carries no shop data.
-// Token protected: the file on GitHub has no shop data, and this endpoint is what
-// hands the laptop its catalog, customers and settings after install.
+// First-run catalog snapshot for a clean public device build.
+// The desktop install starts with no transaction history, customers, or stock.
+// Only product definitions/media, zeroed inventory, default store settings and
+// the existing owner account are sent to the new local database.
 
 const TABLES = [
-  "profiles", "store_settings", "suppliers", "shipping_companies", "shipping_zones",
-  "customers", "products", "product_variants", "product_costs", "inventory",
-  "invoice_number_blocks", "cash_sessions",
-  "online_orders", "online_order_items", "online_order_payments",
-  "sales", "sale_items", "payments", "expenses",
+  "profiles",
+  "store_settings",
+  "products",
+  "product_variants",
+  "product_images",
+  "product_colours",
+  "inventory",
 ];
 
 // Never ship auth material or internal counters that mean nothing on the laptop.
@@ -53,20 +56,46 @@ export async function GET(request: NextRequest) {
     out[table] = await res.json();
   }
 
-  // Account emails only (never password hashes): the laptop needs the email to recognise
-  // him, and checks his password against the cloud the first time he signs in.
+  // Account emails only (never password hashes): the laptop needs the existing owner
+  // account to recognise the admin and validate login against Supabase.
+  // A snapshot without the actual cloud Auth user would create an unusable fallback account,
+  // so fail the bootstrap rather than silently installing a fake admin identity.
+  let authResponse: Response;
   try {
-    const ar = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
+    authResponse = await fetch(`${url}/auth/v1/admin/users?per_page=200`, {
       headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
       signal: AbortSignal.timeout(15000),
     });
-    if (ar.ok) {
-      const j = (await ar.json()) as { users?: { id: string; email?: string }[] };
-      out.auth_users = (j.users || []).map((u) => ({ id: u.id, email: u.email || "" }));
-    }
-  } catch {
-    /* the snapshot still loads; sign-in then needs a retry of the pull */
+  } catch (error) {
+    return NextResponse.json(
+      { error: `cloud auth unavailable: ${error instanceof Error ? error.message : String(error)}` },
+      { status: 502 },
+    );
   }
+  if (!authResponse.ok) {
+    const detail = (await authResponse.text().catch(() => "")).slice(0, 180);
+    return NextResponse.json({ error: `cloud auth users: ${authResponse.status} ${detail}` }, { status: 502 });
+  }
+
+  const authPayload = (await authResponse.json()) as { users?: { id: string; email?: string }[] };
+  const authUsers = (authPayload.users || [])
+    .filter((user) => Boolean(user.id && user.email))
+    .map((user) => ({ id: user.id, email: user.email || "" }));
+  const activeAdminIds = new Set(
+    (out.profiles || [])
+      .filter((profile) => {
+        const p = profile as { id?: string; role?: string; is_active?: boolean };
+        return p.role === "admin" && p.is_active === true && Boolean(p.id);
+      })
+      .map((profile) => (profile as { id: string }).id),
+  );
+  if (!authUsers.length || !authUsers.some((user) => activeAdminIds.has(user.id))) {
+    return NextResponse.json(
+      { error: "cloud snapshot has no matching active admin Auth account; refusing to create a local fallback identity" },
+      { status: 502 },
+    );
+  }
+  out.auth_users = authUsers;
 
   return NextResponse.json(out);
 }

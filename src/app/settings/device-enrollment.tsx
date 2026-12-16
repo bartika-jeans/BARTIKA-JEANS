@@ -22,8 +22,20 @@ export function DeviceEnrollment() {
         credentials: "same-origin",
         body: JSON.stringify({ code }),
       });
-      const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      setMessage(body?.ok ? "تم تسجيل الجهاز" : body?.error || "التسجيل ما نجحش");
+      const body = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        bootstrap?: { loaded?: boolean; mode?: string; accountsSynced?: number; reason?: string };
+      } | null;
+      if (body?.ok && body.bootstrap?.mode === "accounts_only") {
+        setMessage(`تم تسجيل الجهاز وتحديث ${body.bootstrap.accountsSynced || 0} حساب/حسابات دخول. بيانات المحل الحالية محفوظة كما هي. سجّل الدخول الآن.`);
+      } else if (body?.ok && body.bootstrap?.loaded) {
+        setMessage("تم تسجيل الجهاز وتحميل بيانات المتجر من السحابة. سجّل الدخول الآن.");
+      } else if (body?.ok) {
+        setMessage(`تم تسجيل الجهاز بنجاح. تحميل بيانات المتجر: ${body.bootstrap?.reason || "سيُعاد تلقائيًا"}`);
+      } else {
+        setMessage(body?.error || "التسجيل ما نجحش");
+      }
       if (body?.ok) setCode("");
     } catch {
       setMessage("التسجيل ما نجحش. راجع الاتصال.");

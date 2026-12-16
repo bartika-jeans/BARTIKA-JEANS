@@ -3,6 +3,7 @@ import Link from "next/link";
 import { signIn } from "@/app/actions";
 import { PasswordField } from "@/components/password-field";
 import { BRAND_LOGO_URL } from "@/lib/brand";
+import { DeviceEnrollment } from "@/app/settings/device-enrollment";
 
 
 export default async function Login({
@@ -45,6 +46,12 @@ export default async function Login({
           <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
             {query.error}
           </p>
+        ) : null}
+
+        {process.env.DEVICE_LOCAL === "1" ? (
+          <div className="mb-6">
+            <DeviceEnrollment />
+          </div>
         ) : null}
 
         <form action={signIn} className="space-y-4">

@@ -1,9 +1,8 @@
 // First-boot data load for the BARTIKA device build.
 //
-// The sellable template ships with no seed file and starts empty. The Bartika
-// installer carries device/seed/bartika-seed.json (kept out of the repo: it holds
-// the shop's real customers and invoices) and this loads it into a fresh database
-// once, so the app opens with the real catalog, invoices and accounts.
+// The public Bartika installer ships without shop transactions. A fresh local
+// database receives only the catalog, media, zero-stock rows, default settings
+// and owner account from the cloud bootstrap endpoint.
 import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -11,12 +10,13 @@ import { hashPassword } from "./config.mjs";
 
 // Parents before children. Tables the build does not have are skipped.
 const ORDER = [
-  "store_settings", "suppliers", "customers", "profiles",
-  "products", "product_variants", "product_costs", "inventory",
-  "cash_sessions", "online_orders", "online_order_items", "online_order_payments",
-  "sales", "sale_items", "sale_item_costs", "payments",
-  "stock_movements", "exchanges", "exchange_items", "expenses", "supplier_payments",
-  "notifications", "audit_log", "device_licences",
+  "store_settings",
+  "profiles",
+  "products",
+  "product_variants",
+  "product_images",
+  "product_colours",
+  "inventory",
 ];
 
 export async function seedIfEmpty(db, seedFile, dataDir) {
@@ -26,10 +26,49 @@ export async function seedIfEmpty(db, seedFile, dataDir) {
   return loadData(db, data, dataDir);
 }
 
-/** True when the laptop has no shop data yet (a fresh install). */
+/** True only when the laptop has no operational shop data (a genuinely fresh install).
+ * Check every public table, not a hand-maintained subset: a sale, supplier payment,
+ * reservation, or pending outbox row must be enough to prevent a full snapshot import.
+ * Only the two migration-created singleton rows below are ignored on a fresh database.
+ * Any uncertainty is treated as non-empty so bootstrap can never overwrite local work.
+ */
 export async function isEmptyDatabase(db) {
-  const probe = await db.query("select count(*)::int as c from public.products").catch(() => ({ rows: [{ c: 0 }] }));
-  return (probe.rows[0]?.c || 0) === 0;
+  let tables;
+  try {
+    const result = await db.query(
+      `select table_name
+         from information_schema.tables
+        where table_schema = 'public'
+          and table_type = 'BASE TABLE'
+        order by table_name`,
+    );
+    tables = result.rows || [];
+  } catch {
+    return false;
+  }
+
+  const migrationSingletons = new Set(["store_settings", "device_sync_state"]);
+  let checked = 0;
+
+  for (const row of tables) {
+    const table = String(row.table_name || "");
+    if (!table || migrationSingletons.has(table)) continue;
+    checked++;
+
+    // table_name came from information_schema; quote it as an identifier, never as SQL input.
+    const identifier = table.replace(/"/g, '""');
+    try {
+      const result = await db.query(
+        `select exists(select 1 from public."${identifier}" limit 1) as has_rows`,
+      );
+      if (result.rows[0]?.has_rows === true) return false;
+    } catch {
+      return false;
+    }
+  }
+
+  // Missing/partial schema is not proof of an empty shop.
+  return checked > 0;
 }
 
 /**

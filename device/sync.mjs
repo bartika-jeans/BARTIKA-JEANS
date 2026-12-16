@@ -109,6 +109,7 @@ export async function ensureDeviceToken({ configPath, dataDir, log = () => {} })
 
 export function startSync({ db, configPath, dataDir, log = () => {} }) {
   let config = null;
+  let enrollmentWaitLogged = false;
   let stopped = false;
   let running = false;
 
@@ -290,8 +291,20 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
     if (stopped || running) return;
     running = true;
     try {
-      if (!config) config = await ensureDeviceToken({ configPath, dataDir, log });
-      if (!config || !config.token) return;
+      // Re-read while unpaired: enrollment may complete while this worker is already running.
+      // Once a token appears on disk, the next tick must pick it up without restarting the app.
+      if (!config || !config.token) {
+        const refreshed = readCloudConfig(configPath, path.join(dataDir || ".", "cloud-token.json"));
+        if (!refreshed || !refreshed.token) {
+          if (refreshed && !enrollmentWaitLogged) log("sync waiting for device enrollment");
+          enrollmentWaitLogged = Boolean(refreshed);
+          config = null;
+          return;
+        }
+        config = refreshed;
+        enrollmentWaitLogged = false;
+        log("sync picked up the registered device token");
+      }
       await ensureInvoiceBlock();
       await pushOnce();
       await db.query(
