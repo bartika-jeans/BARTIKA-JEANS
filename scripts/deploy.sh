@@ -13,9 +13,19 @@ mkdir -p "$TARGET"
 git archive HEAD | tar -x -C "$TARGET"
 mkdir -p "$TARGET/.vercel"
 cat > "$TARGET/.vercel/project.json" <<'JSON'
-{"projectId":"prj_ep3EhSSTgS0GZsV4eDWDOekoxR5V","orgId":"team_G5OW1F4Rk6YoLhidqA5p5RtR"}
+{"projectId":"prj_nBvRSPhO2l7n8rEeQGWxNeRgmtSe","orgId":"team_mFyElitvwnJxvPpFGvIOqdin"}
 JSON
 
-TOKEN_FILE="${VERCEL_TOKEN_FILE:-/home/sandbox/.vault/vercel-access-token-newest-bartika-account-f636e0/password}"
+# Prefer a token supplied by the caller. A token file is supported for local workflows,
+# but do not hard-code a machine-specific credential path into the repository.
+if [ -z "${VERCEL_TOKEN:-}" ]; then
+  TOKEN_FILE="${VERCEL_TOKEN_FILE:-}"
+  if [ -z "$TOKEN_FILE" ] || [ ! -f "$TOKEN_FILE" ]; then
+    echo "Set VERCEL_TOKEN or VERCEL_TOKEN_FILE for the BARTIKA JEANS Vercel team." >&2
+    exit 1
+  fi
+  VERCEL_TOKEN="$(cat "$TOKEN_FILE")"
+fi
+
 cd "$TARGET"
-VERCEL_TOKEN="$(cat "$TOKEN_FILE")" npx --yes vercel@latest deploy --prod --yes
+VERCEL_TOKEN="$VERCEL_TOKEN" npx --yes vercel@latest deploy --prod --yes
