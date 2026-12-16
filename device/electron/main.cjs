@@ -108,7 +108,31 @@ function dirHasFiles(dir) {
   }
 }
 
+function dataDirPointerPath() {
+  return path.join(app.getPath("userData"), "shop-data-location.json");
+}
+
+function saveDataDirOverride(dataDir) {
+  const pointer = dataDirPointerPath();
+  fs.mkdirSync(path.dirname(pointer), { recursive: true });
+  const temp = pointer + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify({ dataDir: path.resolve(dataDir) }, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(temp, pointer);
+}
+
+function readDataDirOverride() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(dataDirPointerPath(), "utf8"));
+    if (!saved || typeof saved.dataDir !== "string" || !saved.dataDir.trim()) return "";
+    const candidate = path.resolve(saved.dataDir);
+    if (path.isAbsolute(candidate) && dirHasFiles(candidate)) return candidate;
+  } catch (_e) { /* no persistent recovery directory selected */ }
+  return "";
+}
+
 function pickDataDir() {
+  const override = readDataDirOverride();
+  if (override) return override;
   const preferred = path.join(app.getPath("userData"), "shop-data");
   if (dirHasFiles(preferred)) return preferred;
   const appData = app.getPath("appData");
@@ -173,33 +197,76 @@ function machineFacts(dir) {
 async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir) {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const asideDir = `${brokenDataDir}.broken-${stamp}`;
-  try {
-    fs.renameSync(brokenDataDir, asideDir);
-    writeLog(`recovery: the old database is kept whole at ${asideDir}`);
-  } catch (e) {
-    writeLog(`recovery: could not move the old database aside (${e && e.message})`);
-    return null;
+  let movedAside = false;
+  let lastRenameError = null;
+
+  // A previous PostgREST/PGlite child can keep the WASM database files locked on Windows.
+  // Stop the stale child first, then retry transient Windows sharing violations.
+  try { await clearStalePostgrest(); } catch (e) {
+    writeLog(`recovery: stale PostgREST cleanup reported: ${e && e.message ? e.message : String(e)}`);
   }
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      fs.renameSync(brokenDataDir, asideDir);
+      movedAside = true;
+      writeLog(`recovery: original database preserved at ${asideDir}`);
+      break;
+    } catch (e) {
+      lastRenameError = e;
+      if (!e || !["EPERM", "EBUSY", "EACCES"].includes(e.code)) break;
+      if (attempt < 7) await sleep(350 * (attempt + 1));
+    }
+  }
+
+  if (movedAside) {
+    try {
+      fs.mkdirSync(brokenDataDir, { recursive: true });
+      const fresh = await startDb(brokenDataDir, migrationsDir, deviceMigrationsDir);
+      writeLog(`recovery: fresh database opened; the original remains at ${asideDir}`);
+      dialog.showMessageBox({
+        type: "warning",
+        title: "تم تشغيل قاعدة بيانات جديدة",
+        message: "قاعدة البيانات القديمة لم تفتح، وتم الاحتفاظ بنسختها كاملة.",
+        detail: "النسخة القديمة محفوظة في:\n" + asideDir + "\n\nسيحاول البرنامج تنزيل بيانات المحل بعد تسجيل الجهاز. لا تحذف المجلد القديم؛ فقد يحتوي على فواتير لم تتم مزامنتها.",
+        buttons: ["تمام"],
+        noLink: true,
+      }).catch(() => {});
+      return { db: fresh.db, dataDir: brokenDataDir };
+    } catch (e) {
+      writeLog(`recovery: fresh database failed: ${e && e.message ? e.message : String(e)}`);
+      try { fs.rmSync(brokenDataDir, { recursive: true, force: true }); } catch (_e) { /* remove only the new folder */ }
+      try { fs.renameSync(asideDir, brokenDataDir); } catch (restoreError) {
+        writeLog(`recovery: original data remains safe at ${asideDir}; restore failed: ${restoreError && restoreError.message}`);
+      }
+      return null;
+    }
+  }
+
+  // If Windows still owns a handle, use a sibling database and persist its path for next launch.
+  // Never delete, truncate, or rewrite the folder that failed to rename.
+  const fallbackDir = `${brokenDataDir}.recovered-${stamp}`;
   try {
-    fs.mkdirSync(brokenDataDir, { recursive: true });
-    const fresh = await startDb(brokenDataDir, migrationsDir, deviceMigrationsDir);
-    writeLog("recovery: the shop is running on a fresh database, the old one is kept aside");
+    const fresh = await startDb(fallbackDir, migrationsDir, deviceMigrationsDir);
+    try {
+      saveDataDirOverride(fallbackDir);
+    } catch (pointerError) {
+      try { if (fresh.socket && typeof fresh.socket.stop === "function") await fresh.socket.stop(); } catch (_e) { /* best effort */ }
+      try { await fresh.db.close(); } catch (_e) { /* best effort */ }
+      throw pointerError;
+    }
+    writeLog(`recovery: original folder left untouched at ${brokenDataDir}; using ${fallbackDir}; rename error: ${lastRenameError && lastRenameError.message}`);
     dialog.showMessageBox({
       type: "warning",
-      title: "اتعملت قاعدة بيانات جديدة",
-      message: "قاعدة البيانات القديمة ما فتحتش، والبرنامج فتح بقاعدة جديدة",
-      detail:
-        "مفيش أي بيانات اتمسحت. القاعدة القديمة اتنقلت كاملة إلى:\n" +
-        asideDir +
-        "\n\nالبرنامج هينزّل بيانات المحل من السحابة. ولو في فواتير قديمة لسه ما وصلتش للسحابة، هي موجودة في المجلد اللي فوق وممكن نرجّعها.",
+      title: "تم تشغيل قاعدة بيانات بديلة",
+      message: "ملفات قاعدة البيانات القديمة كانت مقفولة، ففتحنا قاعدة جديدة من غير ما نلمسها.",
+      detail: "البيانات القديمة محفوظة كما هي في:\n" + brokenDataDir + "\n\nالبرنامج يعمل الآن من:\n" + fallbackDir + "\n\nلا تحذف المجلد القديم؛ فقد يحتوي على فواتير لم تتم مزامنتها.",
       buttons: ["تمام"],
       noLink: true,
     }).catch(() => {});
-    return { db: fresh.db, dataDir: brokenDataDir };
+    return { db: fresh.db, dataDir: fallbackDir };
   } catch (e) {
-    writeLog(`recovery: a fresh database fails on this machine too (${e && e.message}); putting the old folder back`);
-    try { fs.rmSync(brokenDataDir, { recursive: true, force: true }); } catch (_e) { /* best effort */ }
-    try { fs.renameSync(asideDir, brokenDataDir); } catch (_e) { /* best effort */ }
+    try { fs.rmSync(fallbackDir, { recursive: true, force: true }); } catch (_e) { /* remove only the new fallback folder */ }
+    writeLog(`recovery: alternate database failed: ${e && e.message ? e.message : String(e)}; original remains untouched at ${brokenDataDir}`);
     return null;
   }
 }

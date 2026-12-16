@@ -63,7 +63,18 @@ function Reset-AppData {
   Start-Sleep -Seconds 2
 }
 
-function Find-AppExe { Get-ChildItem -Path "$env:LOCALAPPDATA\Programs" -Recurse -Filter "BARTIKA JEANS.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 }
+function Find-AppExe {
+  foreach ($candidate in @("D:\BARTIKA JEANS\BARTIKA JEANS.exe", (Join-Path $env:LOCALAPPDATA "Programs\BARTIKA JEANS\BARTIKA JEANS.exe"))) {
+    if (Test-Path $candidate) { return Get-Item $candidate }
+  }
+  foreach ($root in @("D:\BARTIKA JEANS", (Join-Path $env:LOCALAPPDATA "Programs"))) {
+    if (Test-Path $root) {
+      $found = Get-ChildItem -Path $root -Recurse -Filter "BARTIKA JEANS.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($found) { return $found }
+    }
+  }
+  return $null
+}
 function Version-OnDisk($exe) {
   $v = Join-Path $exe.DirectoryName "resources\version.txt"
   if (Test-Path $v) { return (Get-Content $v -Raw).Trim() }
