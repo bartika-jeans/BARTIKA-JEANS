@@ -1,9 +1,8 @@
 // First-boot data load for the BARTIKA device build.
 //
-// The sellable template ships with no seed file and starts empty. The Bartika
-// installer carries device/seed/bartika-seed.json (kept out of the repo: it holds
-// the shop's real customers and invoices) and this loads it into a fresh database
-// once, so the app opens with the real catalog, invoices and accounts.
+// The public Bartika installer ships without shop transactions. A fresh local
+// database receives only the catalog, media, zero-stock rows, default settings
+// and owner account from the cloud bootstrap endpoint.
 import fs from "node:fs";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -11,12 +10,13 @@ import { hashPassword } from "./config.mjs";
 
 // Parents before children. Tables the build does not have are skipped.
 const ORDER = [
-  "store_settings", "suppliers", "customers", "profiles",
-  "products", "product_variants", "product_costs", "inventory",
-  "cash_sessions", "online_orders", "online_order_items", "online_order_payments",
-  "sales", "sale_items", "sale_item_costs", "payments",
-  "stock_movements", "exchanges", "exchange_items", "expenses", "supplier_payments",
-  "notifications", "audit_log", "device_licences",
+  "store_settings",
+  "profiles",
+  "products",
+  "product_variants",
+  "product_images",
+  "product_colours",
+  "inventory",
 ];
 
 export async function seedIfEmpty(db, seedFile, dataDir) {
