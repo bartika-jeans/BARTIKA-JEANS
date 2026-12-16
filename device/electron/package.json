@@ -1,7 +1,7 @@
 {
   "name": "shop-device",
   "productName": "BARTIKA JEANS",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
