@@ -165,6 +165,8 @@ function discoverLegacyShopDataDirs() {
     path.join(appData, "BARTIKA JEANS", "shop-data"),
     path.join(appData, "bartika-jeans", "shop-data"),
     path.join(appData, "bartika-jeans-device", "shop-data"),
+    // App-owned daily exports/backups created by earlier desktop releases.
+    path.join(app.getPath("documents"), "BARTIKA-Backups"),
   ].filter(Boolean);
   const found = new Set();
   for (const candidate of roots) {
@@ -247,14 +249,14 @@ async function finalizeCatalogOnlyReset(db, dataDir, log = () => {}) {
     if (!candidate || candidate === active || protectedRoots.has(candidate)) continue;
     if (!dirHasFiles(candidate)) continue;
     fs.rmSync(candidate, { recursive: true, force: true });
-    log(`catalog reset: removed previous local shop database ${candidate}`);
+    log(`catalog reset: removed previous local shop data or generated backup folder ${candidate}`);
   }
   manifest.stage = "complete";
   manifest.completedAt = new Date().toISOString();
   const temp = manifestPath + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(manifest, null, 2) + "\n", { mode: 0o600 });
   fs.renameSync(temp, manifestPath);
-  log("catalog-only reset complete: legacy local shop databases removed; product catalog and images retained");
+  log("catalog-only reset complete: legacy local shop databases and generated backup folder removed; product catalog and images retained");
   return true;
 }
 
