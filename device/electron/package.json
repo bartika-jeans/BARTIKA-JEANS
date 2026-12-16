@@ -95,8 +95,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": false,
-      "include": "build/installer.nsh",
-      "installerDebugLogging": true
+      "include": "build/installer.nsh"
     },
     "publish": [
       {
