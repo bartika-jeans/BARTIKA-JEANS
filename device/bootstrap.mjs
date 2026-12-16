@@ -127,14 +127,16 @@ export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, o
     }
     try {
       const result = await bootstrapFromCloud({ db, configPath, dataDir, log });
-      if (result.loaded) {
-        done = true;
-        clearInterval(timer);
+      if (result.loaded || result.mode === "accounts_only") {
         try {
           await onLoaded(result);
         } catch (e) {
           log(`post-bootstrap cleanup failed: ${e && e.message ? e.message : e}`);
         }
+      }
+      if (result.loaded) {
+        done = true;
+        clearInterval(timer);
         log("bootstrap finished after retry");
       } else if (
         result.reason &&
