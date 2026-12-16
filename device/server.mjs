@@ -252,6 +252,7 @@ export function startDeviceServer(db, dataDir, options = {}) {
           const user = await findUserByEmail(String(body.email || ""));
           const typed = String(body.password || "");
           let ok = !!user && verifyPassword(typed, user.encrypted_password);
+          let cloudUnavailable = false;
           if (user && !ok && cloudLogin) {
             // First sign-in on this laptop, or the password was changed on the website:
             // ask the cloud once, then keep the new hash locally for offline use.
@@ -259,7 +260,12 @@ export function startDeviceServer(db, dataDir, options = {}) {
             if (verdict === true) {
               await db.query("update auth.users set encrypted_password=$1 where id=$2", [hashPassword(typed), user.id]);
               ok = true;
+            } else if (verdict === null) {
+              cloudUnavailable = true;
             }
+          }
+          if (!ok && cloudUnavailable) {
+            return authError(res, 503, "cloud_unavailable", "تعذر الاتصال بخدمة التحقق السحابية. تأكد من اتصال الإنترنت وتسجيل الجهاز ثم حاول مرة أخرى.");
           }
           if (!ok) {
             return authError(res, 400, "invalid_credentials", "بيانات الدخول غير صحيحة");
