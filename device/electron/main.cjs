@@ -325,6 +325,20 @@ async function startStack() {
   dbHandle = db;
   writeLog("database up");
 
+  // Recovery may select a new/alternate data folder. Ensure the active folder also
+  // has the shipped cloud configuration used by login and the background sync worker.
+  try {
+    const activeCloud = path.join(dataDir, "cloud-sync.json");
+    const shippedCloud = path.join(deviceDir, "seed", "cloud-sync.json");
+    if (!fs.existsSync(activeCloud) && fs.existsSync(shippedCloud)) {
+      fs.copyFileSync(shippedCloud, activeCloud);
+      try { fs.chmodSync(activeCloud, 0o600); } catch (_e) { /* best effort */ }
+      writeLog("cloud settings copied into the active recovered data folder");
+    }
+  } catch (e) {
+    writeLog(`cloud settings recovery copy failed: ${e && e.message ? e.message : String(e)}`);
+  }
+
   // Bartika build only: the installer carries the shop's real data and it loads once,
   // into a fresh database, so the app opens with the real catalog, invoices and accounts.
   try {
