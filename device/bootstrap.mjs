@@ -117,7 +117,7 @@ async function runBootstrapFromCloud({ db, configPath, dataDir, log = () => {} }
 }
 
 /** Keeps trying in the background: a first run without internet still fills itself later. */
-export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, everyMs = 60000, attempts = 60 }) {
+export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, onLoaded = async () => {}, everyMs = 60000, attempts = 60 }) {
   let done = false;
   let left = attempts;
   const timer = setInterval(async () => {
@@ -130,6 +130,11 @@ export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, e
       if (result.loaded) {
         done = true;
         clearInterval(timer);
+        try {
+          await onLoaded(result);
+        } catch (e) {
+          log(`post-bootstrap cleanup failed: ${e && e.message ? e.message : e}`);
+        }
         log("bootstrap finished after retry");
       } else if (
         result.reason &&
