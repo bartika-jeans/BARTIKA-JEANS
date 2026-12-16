@@ -20,7 +20,12 @@ export async function signIn(formData: FormData) {
   const password = String(formData.get("password") || "");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/login?error=${encodeURIComponent("بيانات الدخول غير صحيحة")}`);
+  if (error) {
+    const message = process.env.DEVICE_LOCAL === "1" && error.status === 503
+      ? "تعذر الاتصال بالسيرفر السحابي للتحقق من الحساب. تأكد من الإنترنت وتسجيل الجهاز ثم حاول مرة أخرى."
+      : "بيانات الدخول غير صحيحة";
+    redirect(`/login?error=${encodeURIComponent(message)}`);
+  }
   redirect("/dashboard");
 }
 

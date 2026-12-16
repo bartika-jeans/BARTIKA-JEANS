@@ -194,8 +194,16 @@ function machineFacts(dir) {
 // A local database that will not open must never leave the shop without a till. A fresh
 // database is proved to work first, the old folder is moved aside and kept, and only then
 // does the fresh one become the live database. Nothing is ever deleted.
-async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir) {
+async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir, deviceDir) {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const preserveIdentity = async (sourceDir, targetDir) => {
+    try {
+      const { preserveDeviceIdentity } = await importFile(path.join(deviceDir, "identity.mjs"));
+      preserveDeviceIdentity(sourceDir, targetDir, writeLog);
+    } catch (error) {
+      writeLog(`recovery: identity preservation helper failed: ${error && error.message ? error.message : error}`);
+    }
+  };
   const asideDir = `${brokenDataDir}.broken-${stamp}`;
   let movedAside = false;
   let lastRenameError = null;
@@ -221,6 +229,9 @@ async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir
   if (movedAside) {
     try {
       fs.mkdirSync(brokenDataDir, { recursive: true });
+      // Keep the device's cloud identity with the recovered database. The original folder
+      // remains intact in asideDir; only the three small identity/config files are copied.
+      await preserveIdentity(asideDir, brokenDataDir);
       const fresh = await startDb(brokenDataDir, migrationsDir, deviceMigrationsDir);
       writeLog(`recovery: fresh database opened; the original remains at ${asideDir}`);
       dialog.showMessageBox({
@@ -246,6 +257,9 @@ async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir
   // Never delete, truncate, or rewrite the folder that failed to rename.
   const fallbackDir = `${brokenDataDir}.recovered-${stamp}`;
   try {
+    // Windows may keep database files locked while still allowing these metadata files to
+    // be copied. A stable install ID lets the cloud rotate a lost token without re-enrollment.
+    await preserveIdentity(brokenDataDir, fallbackDir);
     const fresh = await startDb(fallbackDir, migrationsDir, deviceMigrationsDir);
     try {
       saveDataDirOverride(fallbackDir);
@@ -317,7 +331,7 @@ async function startStack() {
     writeLog(`database failed to open: ${why}`);
     writeLog(`machine: ${machineFacts(dataDir)}`);
     if (firstRunDataDir) throw error;
-    const recovered = await recoverDatabase(dataDir, migrationsDir, deviceMigrationsDir);
+    const recovered = await recoverDatabase(dataDir, migrationsDir, deviceMigrationsDir, deviceDir);
     if (!recovered) throw error;
     db = recovered.db;
     dataDir = recovered.dataDir;
@@ -371,22 +385,41 @@ async function startStack() {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
   const cloudSeedForLogin = path.join(dataDir, "cloud-sync.json");
-  const { ensureDeviceToken } = await importFile(path.join(deviceDir, "sync.mjs"));
+  const { ensureDeviceToken, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
-    const cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
+    let cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
     if (!cfg || !cfg.token) return null;
-    try {
-      const r = await fetch(`${cfg.url}/api/device/login`, {
+
+    const attempt = async () => {
+      const response = await fetch(`${cfg.url}/api/device/login`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-device-token": cfg.token },
         body: JSON.stringify({ email, password }),
         signal: AbortSignal.timeout(15000),
       });
-      if (r.status === 401 || r.status === 400) return false;
-      if (!r.ok) return null;
-      const j = await r.json().catch(() => null);
-      return !!(j && j.ok);
-    } catch (_e) {
+      const body = await response.json().catch(() => null);
+      return { response, body };
+    };
+
+    try {
+      let result = await attempt();
+      // The API uses 401 for both a bad password and a revoked device token. Its JSON
+      // body distinguishes them; only rotate the token for an actual device-auth failure.
+      if (result.response.status === 401 && result.body && result.body.error === "unauthorized") {
+        writeLog("cloud login rejected the saved device token; trying to renew this install");
+        const token = await registerInstall({ config: cfg, dataDir, log: writeLog });
+        if (!token) return null;
+        cfg = { ...cfg, token };
+        result = await attempt();
+      }
+      if (result.response.status === 401 && result.body && result.body.ok === false) return false;
+      if (!result.response.ok) {
+        writeLog(`cloud login unavailable: HTTP ${result.response.status} ${JSON.stringify(result.body || {}).slice(0, 180)}`);
+        return null;
+      }
+      return Boolean(result.body && result.body.ok);
+    } catch (error) {
+      writeLog(`cloud login request failed: ${error && error.message ? error.message : error}`);
       return null;
     }
   };

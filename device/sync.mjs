@@ -142,19 +142,31 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
       return { pushed: 0, pending: 0, online: true };
     }
     await state({ last_attempt_at: new Date().toISOString() });
+    const sendBatch = () => fetch(`${config.url}/api/device/sync`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-device-token": config.token },
+      body: JSON.stringify({
+        device: config.device,
+        batch: rows.map((r) => ({
+          seq: Number(r.seq), entity: r.entity, entity_id: r.entity_id, op: r.op, payload: r.payload,
+        })),
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
     let res;
     try {
-      res = await fetch(`${config.url}/api/device/sync`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-device-token": config.token },
-        body: JSON.stringify({
-          device: config.device,
-          batch: rows.map((r) => ({
-            seq: Number(r.seq), entity: r.entity, entity_id: r.entity_id, op: r.op, payload: r.payload,
-          })),
-        }),
-        signal: AbortSignal.timeout(25000),
-      });
+      res = await sendBatch();
+      if (res.status === 401) {
+        const reason = await res.clone().json().catch(() => null);
+        if (reason && reason.error === "unauthorized") {
+          log("sync token rejected by cloud; rotating the registration token");
+          const freshToken = await registerInstall({ config, dataDir, log });
+          if (freshToken) {
+            config = { ...config, token: freshToken };
+            res = await sendBatch();
+          }
+        }
+      }
     } catch (e) {
       const message = e && e.message ? e.message : String(e);
       await state({ online: false, last_error: `no connection: ${message}` });
