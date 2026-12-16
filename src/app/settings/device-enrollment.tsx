@@ -27,7 +27,9 @@ export function DeviceEnrollment() {
         error?: string;
         bootstrap?: { loaded?: boolean; mode?: string; accountsSynced?: number; reason?: string };
       } | null;
-      if (body?.ok && body.bootstrap?.loaded) {
+      if (body?.ok && body.bootstrap?.mode === "accounts_only") {
+        setMessage(`تم تسجيل الجهاز وتحديث ${body.bootstrap.accountsSynced || 0} حساب/حسابات دخول. بيانات المحل الحالية محفوظة كما هي. سجّل الدخول الآن.`);
+      } else if (body?.ok && body.bootstrap?.loaded) {
         setMessage("تم تسجيل الجهاز وتحميل بيانات المتجر من السحابة. سجّل الدخول الآن.");
       } else if (body?.ok) {
         setMessage(`تم تسجيل الجهاز بنجاح. تحميل بيانات المتجر: ${body.bootstrap?.reason || "سيُعاد تلقائيًا"}`);
