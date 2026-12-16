@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5 (2026-12-17)
+- Add a first-run device-enrollment form directly to the Windows login screen, so a fresh local database can register before local credentials exist.
+- Stop repeated registration attempts when no enrollment code has been supplied.
+- Load the cloud snapshot immediately after successful device registration, while retaining the background retry as a fallback.
+- Keep the one-time enrollment code out of the local config file.
+- Add regression tests for the enrollment gate.
+
 ## 1.0.4 (2026-12-16)
 - Preserve the enrolled device identity and cloud token when Windows has to recover the local database into a new data folder.
 - Restore the device ID and cloud token from the preserved `.broken-*` or `.recovered-*` folder when upgrading from 1.0.3.
