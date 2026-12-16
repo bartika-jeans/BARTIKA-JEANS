@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 (2026-12-16)
+- Preserve the enrolled device identity and cloud token when Windows has to recover the local database into a new data folder.
+- Renew a rejected device token and retry login and queued cloud sync without changing the local shop data.
+- Show cloud verification outages separately from incorrect account credentials.
+- Add tests for identity preservation during database recovery.
+
+
 ## 1.0.3 (2026-12-16)
 - Rebuild Windows x64 with Electron 45.7.0; fresh installs prefer `D:\\BARTIKA JEANS` and existing installs keep their location.
 - Close failed PGlite handles so local database recovery can retry safely.
