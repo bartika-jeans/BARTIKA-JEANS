@@ -269,7 +269,7 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ needs.prepare.outputs.commit_sha }}
           name: BARTIKA JEANS ${{ needs.prepare.outputs.tag }}
-          body_path: docs/releases/v1.0.3.md
+          body_path: docs/releases/v1.0.5.md
           draft: false
           prerelease: false
           make_latest: true
