@@ -3,21 +3,16 @@
 // that the app is offline-first exactly like the private build: local database first,
 // queue, sync.
 import path from "node:path";
-import { ensureDeviceToken, readCloudConfig } from "./sync.mjs";
+import { readCloudConfig } from "./sync.mjs";
 
 export async function bootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
   const tokenPath = path.join(dataDir, "cloud-token.json");
   const savedConfig = readCloudConfig(configPath, tokenPath);
   if (!savedConfig) return { loaded: false, reason: "no cloud config" };
-  // A first-run device must be enrolled by the shop owner before it can receive a token.
-  // Do not spam the cloud with empty registration attempts while the login screen is waiting.
-  if (!savedConfig.token && !savedConfig.enrollmentCode) {
-    return { loaded: false, reason: "device enrollment required" };
-  }
-  const config = savedConfig.token
-    ? savedConfig
-    : await ensureDeviceToken({ configPath, dataDir, log });
-  if (!config || !config.token) return { loaded: false, reason: "device enrollment required" };
+  // Registration is an explicit action on the login screen. Bootstrap must never register
+  // devices itself: it only consumes the token that the enrollment route saved on this PC.
+  if (!savedConfig.token) return { loaded: false, reason: "device enrollment required" };
+  const config = savedConfig;
 
   const { isEmptyDatabase, loadData } = await import("./seed.mjs");
   if (!(await isEmptyDatabase(db))) return { loaded: false, reason: "already has data" };
