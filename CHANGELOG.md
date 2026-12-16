@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 (2026-12-16)
+- Rebuild Windows x64 with Electron 45.7.0; fresh installs prefer `D:\\BARTIKA JEANS` and existing installs keep their location.
+- Close failed PGlite handles so local database recovery can retry safely.
+- Gate Windows and Android releases with install/update tests, manifest and SHA-256 checksums.
+
+
 ## 2.0.0 (2026-12-09)
 - Coupons end to end: a code on the sale, the discount stored on the sale, the invoice and the 80mm receipt showing the code and the amount taken off, and the coupon's used count moved once per sale (migration 0105, 0106).
 - Invoice totals as one tested function: subtotal, discount, coupon, net, paid and remaining come from a single calculation the screen and the receipt share, so the paper and the screen cannot disagree.

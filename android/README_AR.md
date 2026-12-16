@@ -28,11 +28,9 @@
 - JDK: 17
 - compileSdk / targetSdk: 36
 - Application ID: com.bartika.jeans
-- Version: من وسم الإصدار (v1.5.0 يعني versionName 1.4.1 وversionCode 10500)
+- Version 1.0.3: `versionName=1.0.3`, `versionCode=10003` (major × 10000 + minor × 100 + patch).
 
-مخرجات GitHub Actions الحالية مخصصة للاختبار وموقّعة بمفتاح Debug:
-- APK قابل للتثبيت للاختبار.
-- AAB تشخيصي موقّع بمفتاح Debug، وليس ملف رفع إنتاجي إلى Google Play.
+مخرجات الإصدار APK للتثبيت الجانبي وAAB تشخيصي؛ كلاهما موقّع بمفتاح CI Debug للاختبار فقط. لا يستخدم مفتاح Debug للنشر الإنتاجي على Google Play؛ يلزم مفتاح رفع خاص محفوظ في GitHub Actions Secrets.
 
 لإصدار Google Play إنتاجي، يجب استخدام مفتاح رفع خاص ومستمر محفوظ في GitHub Actions Secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) وعدم نشره أو إرفاقه بالمستودع أو الـRelease.
 

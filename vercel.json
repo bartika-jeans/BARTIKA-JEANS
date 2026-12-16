@@ -20,5 +20,5 @@
       "main": true
     }
   },
-  "ignoreCommand": "files=$(git diff --name-only HEAD^ HEAD); [ -n \"$files\" ] && git diff --quiet HEAD^ HEAD -- ':!*.md' ':!docs/*' ':!.github/*' ':!android/*' ':!desktop/*' ':!scripts/*'"
+  "ignoreCommand": "files=$(git diff --name-only HEAD^ HEAD); [ -n \"$files\" ] && git diff --quiet HEAD^ HEAD -- ':!*.md' ':!docs/*' ':!.github/*' ':!android/*' ':!desktop/*' ':!scripts/*' ':!package-lock.json' ':!device/electron/package-lock.json'"
 }
