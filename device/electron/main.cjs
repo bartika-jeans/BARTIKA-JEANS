@@ -231,11 +231,18 @@ async function finalizeCatalogOnlyReset(db, dataDir, log = () => {}) {
     select
       (select count(*) from public.products)::int as products,
       (select count(*) from public.product_variants)::int as variants,
-      (select count(*) from public.product_images)::int as images
+      (select count(*) from public.product_images)::int as images,
+      (select count(*) from public.product_colours)::int as colours,
+      (select count(*) from public.inventory)::int as inventory_rows,
+      (select count(*) from public.inventory where quantity <> 0 or reserved_quantity <> 0)::int as nonzero_stock,
+      (select count(*) from public.profiles where role = 'admin'::public.app_role and is_active = true)::int as active_admins
   `);
   const row = check.rows && check.rows[0];
-  if (!row || Number(row.products) !== 6 || Number(row.variants) !== 42 || Number(row.images) !== 8) {
-    log("catalog reset: old local databases retained; expected 6 models, 42 variants and 8 product images were not verified");
+  if (!row || Number(row.products) !== 6 || Number(row.variants) !== 42 ||
+      Number(row.images) !== 8 || Number(row.colours) !== 8 ||
+      Number(row.inventory_rows) !== 42 || Number(row.nonzero_stock) !== 0 ||
+      Number(row.active_admins) < 1) {
+    log("catalog reset: old local folders retained; complete catalog, media, zero stock and active admin were not verified");
     return false;
   }
   const active = path.resolve(dataDir);
