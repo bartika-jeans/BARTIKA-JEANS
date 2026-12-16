@@ -231,7 +231,7 @@ export function startDeviceServer(db, dataDir, options = {}) {
           dataDir,
           log: (message) => console.log("[device-bootstrap]", message),
         });
-        const status = result.loaded || result.reason === "already has data" ? 200 : 503;
+        const status = result.loaded || result.accountsSynced > 0 || result.reason === "already has data" ? 200 : 503;
         return json(res, status, result);
       }
 
