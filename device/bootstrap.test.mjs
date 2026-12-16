@@ -56,6 +56,45 @@ describe("bootstrapFromCloud enrollment gate", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
+  it("preserves local sales even when the products table is empty", async () => {
+    const { dataDir, configPath } = makeDataDir();
+    fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
+    const queries = [];
+    const db = {
+      query: vi.fn(async (sql, params = []) => {
+        queries.push({ sql, params });
+        if (sql.includes("to_regclass")) return { rows: [{ relation: String(params[0]) }] };
+        if (sql.includes('from public."products"')) return { rows: [{ c: 0 }] };
+        if (sql.includes('from public."sales"')) return { rows: [{ c: 2 }] };
+        if (sql.includes("select id from auth.users")) return { rows: [] };
+        return { rows: [{ c: 0 }] };
+      }),
+    };
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        products: [{ id: "product-1" }],
+        auth_users: [{ id: "user-1", email: "owner@example.test" }],
+        profiles: [{
+          id: "user-1",
+          full_name: "Owner",
+          role: "admin",
+          is_active: true,
+          max_discount_percent: 100,
+          created_at: "2026-01-01T00:00:00.000Z",
+        }],
+      }),
+    });
+
+    const result = await bootstrapFromCloud({ db, configPath, dataDir });
+
+    expect(result.mode).toBe("accounts_only");
+    expect(result.accountsSynced).toBe(1);
+    expect(queries.some((entry) => entry.sql.includes("insert into public.sales"))).toBe(false);
+    expect(queries.some((entry) => entry.sql.includes("insert into public.products"))).toBe(false);
+  });
+
   it("uses an existing device token to repair login accounts without overwriting shop data", async () => {
     const { dataDir, configPath } = makeDataDir();
     fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
@@ -63,9 +102,10 @@ describe("bootstrapFromCloud enrollment gate", () => {
     const db = {
       query: vi.fn(async (sql, params = []) => {
         queries.push({ sql, params });
-        if (sql.includes("count(*)::int as c from public.products")) return { rows: [{ c: 4 }] };
+        if (sql.includes("to_regclass")) return { rows: [{ relation: String(params[0]) }] };
+        if (sql.includes('from public."products"')) return { rows: [{ c: 4 }] };
         if (sql.includes("select id from auth.users")) return { rows: [] };
-        return { rows: [] };
+        return { rows: [{ c: 0 }] };
       }),
     };
     globalThis.fetch = vi.fn().mockResolvedValue({
