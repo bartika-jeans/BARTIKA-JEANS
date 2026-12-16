@@ -5,7 +5,19 @@
 import path from "node:path";
 import { readCloudConfig } from "./sync.mjs";
 
-export async function bootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
+let bootstrapInFlight = null;
+
+export function bootstrapFromCloud(options) {
+  // The retry timer and the first-run enrollment screen can fire together. Share one
+  // bootstrap operation so the same snapshot is never inserted twice into the local DB.
+  if (bootstrapInFlight) return bootstrapInFlight;
+  bootstrapInFlight = runBootstrapFromCloud(options).finally(() => {
+    bootstrapInFlight = null;
+  });
+  return bootstrapInFlight;
+}
+
+async function runBootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
   const tokenPath = path.join(dataDir, "cloud-token.json");
   const savedConfig = readCloudConfig(configPath, tokenPath);
   if (!savedConfig) return { loaded: false, reason: "no cloud config" };
