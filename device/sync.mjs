@@ -290,8 +290,14 @@ export function startSync({ db, configPath, dataDir, log = () => {} }) {
     if (stopped || running) return;
     running = true;
     try {
-      if (!config) config = await ensureDeviceToken({ configPath, dataDir, log });
-      if (!config || !config.token) return;
+      if (!config) {
+        config = readCloudConfig(configPath, path.join(dataDir || ".", "cloud-token.json"));
+        if (!config || !config.token) {
+          if (config) log("sync waiting for device enrollment");
+          return;
+        }
+      }
+      if (!config.token) return;
       await ensureInvoiceBlock();
       await pushOnce();
       await db.query(
