@@ -54,6 +54,13 @@ Get-Process -Name "Uninstall BARTIKA JEANS" -ErrorAction SilentlyContinue | Stop
 $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -PassThru
 Check ($install.ExitCode -eq 0) "silent install exited 0" "silent install exited $($install.ExitCode)"
 Start-Sleep -Seconds 3
+$nsisLog = Join-Path $env:TEMP "bartika-nsis-install-path.log"
+if (Test-Path $nsisLog) {
+  Write-Host "NSIS PATH DIAGNOSTIC:"
+  Get-Content $nsisLog | ForEach-Object { Write-Host "  $_" }
+} else {
+  Write-Host "NSIS PATH DIAGNOSTIC: customInit log was not created"
+}
 $exe = Find-AppExe
 Check ($null -ne $exe) "install directory is $($exe.DirectoryName)" "no BARTIKA JEANS.exe in D: or the per-user fallback"
 if (-not $exe) { Write-Host "RESULT: FAIL"; exit 1 }
