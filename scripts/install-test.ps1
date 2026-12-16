@@ -15,8 +15,13 @@ if (-not $setup) { Fail "no Setup.exe in device/electron/dist"; Write-Host "RESU
 Pass "installer is $($setup.Name) ($([math]::Round($setup.Length/1MB,1)) MB)"
 
 function Find-AppExe {
-  Get-ChildItem -Path "$env:LOCALAPPDATA\Programs" -Recurse -Filter "BARTIKA JEANS.exe" -ErrorAction SilentlyContinue |
-    Select-Object -First 1
+  foreach ($candidate in @("D:\BARTIKA JEANS\BARTIKA JEANS.exe", (Join-Path $env:LOCALAPPDATA "Programs\BARTIKA JEANS\BARTIKA JEANS.exe"))) {
+    if (Test-Path $candidate) { return Get-Item $candidate }
+  }
+  foreach ($root in @("D:\BARTIKA JEANS", (Join-Path $env:LOCALAPPDATA "Programs"))) {
+    if (Test-Path $root) { $found = Get-ChildItem -Path $root -Recurse -Filter "BARTIKA JEANS.exe" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($found) { return $found } }
+  }
+  return $null
 }
 function Stop-App {
   Get-Process -Name "BARTIKA JEANS" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -50,8 +55,16 @@ $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait -Pas
 Check ($install.ExitCode -eq 0) "silent install exited 0" "silent install exited $($install.ExitCode)"
 Start-Sleep -Seconds 3
 $exe = Find-AppExe
-Check ($null -ne $exe) "install directory is $($exe.DirectoryName)" "no BARTIKA JEANS.exe under $env:LOCALAPPDATA\Programs"
+Check ($null -ne $exe) "install directory is $($exe.DirectoryName)" "no BARTIKA JEANS.exe in D: or the per-user fallback"
 if (-not $exe) { Write-Host "RESULT: FAIL"; exit 1 }
+$dProbe = Join-Path "D:\" ".bartika-write-test-$PID"
+$dWritable = $false
+try { New-Item -ItemType Directory -Path $dProbe -Force -ErrorAction Stop | Out-Null; Remove-Item -Path $dProbe -Force -ErrorAction Stop; $dWritable = $true } catch { }
+if ($dWritable) {
+  Check ($exe.DirectoryName -eq "D:\BARTIKA JEANS") "fresh install defaults to D:\BARTIKA JEANS" "fresh install did not use D:\BARTIKA JEANS (found $($exe.DirectoryName))"
+} else {
+  Check ($exe.DirectoryName -like "$env:LOCALAPPDATA\Programs*") "D: unavailable; per-user fallback selected" "installer did not fall back to the per-user path"
+}
 $uninstaller = Get-ChildItem -Path $exe.DirectoryName -Filter "Uninstall*.exe" | Select-Object -First 1
 Check ($null -ne $uninstaller) "uninstaller is $($uninstaller.Name)" "no uninstaller in $($exe.DirectoryName)"
 Check (Test-Path (Join-Path $exe.DirectoryName "resources\app.asar")) "resources\app.asar is installed" "resources\app.asar missing after install"
@@ -131,4 +144,4 @@ if ($fail.Count -gt 0) {
   exit 1
 }
 Write-Host ""
-Write-Host "RESULT: PASS - the installer installs, starts, opens offline, uninstalls and reinstalls"
+Write-Host "RESULT: PASS - install, launch, offline, uninstall and reinstall succeeded; D: path or fallback verified"

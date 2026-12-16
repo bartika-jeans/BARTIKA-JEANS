@@ -75,6 +75,8 @@ export async function startDb(dataDir, migrationsDir, deviceMigrationsDir) {
   fs.mkdirSync(dataDir, { recursive: true });
   const started = Date.now();
   const db = new PGlite(dataDir);
+  let socket = null;
+  try {
   await db.waitReady;
 
   await db.exec(SHIM);
@@ -129,8 +131,13 @@ export async function startDb(dataDir, migrationsDir, deviceMigrationsDir) {
 
   // BARTIKA_DB_PORT lets a test run a second instance beside the real one; unset in the app.
   const wirePort = Number(process.env.BARTIKA_DB_PORT) || PGLITE_PORT;
-  const socket = new PGLiteSocketServer({ db, port: wirePort, host: HOST });
+  socket = new PGLiteSocketServer({ db, port: wirePort, host: HOST });
   await socket.start();
   console.log(`[db] postgres wire socket on ${HOST}:${wirePort}`);
   return { db, socket };
+  } catch (error) {
+    try { if (socket && typeof socket.stop === "function") await socket.stop(); } catch (_e) { /* best effort */ }
+    try { await db.close(); } catch (_e) { /* preserve original error */ }
+    throw error;
+  }
 }

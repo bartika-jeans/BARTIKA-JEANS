@@ -6,7 +6,7 @@ Everything here builds from a fresh clone of this repository. No file from outsi
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
-| Node.js | 20.x (tested on 20.20) | web app, device bundle, Electron shell |
+| Node.js | 24.23.0 (Electron 45.7.0 runtime) | web app, device bundle, Electron shell |
 | npm | 10.x | dependencies (lockfiles are committed) |
 | Java | 17 | Android build |
 | Android SDK | platform 35, build-tools 36.0.0 | Android build |
@@ -36,7 +36,7 @@ npm ci
 npx electron-builder --win nsis --x64 --publish never
 ```
 
-Output: `device/electron/dist/BARTIKA JEANS-<version>-Windows-Setup.exe` (per-user NSIS installer, no admin needed, desktop and Start-menu shortcuts, uninstaller).
+Output: `device/electron/dist/BARTIKA-JEANS-<version>-Windows-Setup.exe` (per-user NSIS installer, no admin needed, desktop and Start-menu shortcuts, uninstaller).
 
 Electron is pinned at 33.4.11 and electron-builder at 26.18 in `device/electron/package.json`.
 
@@ -44,7 +44,7 @@ The NSIS packaging step needs a Windows host (or wine on Linux); the `next build
 
 `device/bin/` is committed: `postgrest.exe` and the DLLs beside it (`libpq`, `libssl`, `libcrypto`, `libiconv`, `libintl`, `libwinpthread`) are the database server the packaged app starts, and `vcruntime140.dll` / `vcruntime140_1.dll` are the Visual C++ runtime, so the target machine needs no redistributable. `device/seed/cloud-sync.json` is committed too. A fresh clone therefore builds a complete installer with no side fetch.
 
-The installer is **not code signed**, so Windows SmartScreen shows "Windows protected your PC" on first run: More info -> Run anyway. Signing needs a paid certificate.
+The installer is **not code signed**, so Windows SmartScreen may show "Windows protected your PC" on first run: More info -> Run anyway. Signing needs a paid certificate.
 
 ## Android app
 
@@ -59,3 +59,8 @@ gradle -p android bundleRelease -PappVersionName=2.0.7 -PappVersionCode=20007
 Version code convention: `major * 10000 + minor * 100 + patch`.
 
 The APK is signed with the debug/sideload key and is meant for direct install; the AAB is for a store upload.
+
+
+## Windows 10 and installation drive
+
+The Windows x64 desktop build uses Electron 45.7.0. Fresh installs prefer `D:\\BARTIKA JEANS` when D: is writable; otherwise they use `%LOCALAPPDATA%\\Programs\\BARTIKA JEANS`. Existing installs keep their folder during upgrades. Shop data remains in `%APPDATA%\\BARTIKA JEANS\\shop-data` and is not deleted by uninstall.

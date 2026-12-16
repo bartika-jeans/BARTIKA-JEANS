@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, for example 2.0.8"
+        description: "Version name, for example 1.0.3"
         required: true
+        default: "1.0.3"
       version_code:
         description: "Version code (major*10000 + minor*100 + patch)"
         required: true
+        default: "10003"
 
 jobs:
   build:
@@ -35,7 +37,7 @@ jobs:
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
           test -x "$SDKM" || { echo "sdkmanager not found under $ANDROID_HOME"; exit 1; }
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platform-tools" "platforms;android-35" "build-tools;36.0.0" > /dev/null
+          "$SDKM" "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
       - name: Build APK and AAB
         run: |
           gradle -p android assembleSideload bundleRelease \
