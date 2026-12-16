@@ -1,7 +1,7 @@
 {
   "name": "shop-device",
   "productName": "BARTIKA JEANS",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Offline shop management device build (POS, inventory, invoices, reports)",
   "main": "main.cjs",
@@ -11,7 +11,7 @@
     "dist:win": "node ../../scripts/stamp-version.mjs && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "33.4.11",
+    "electron": "45.7.0",
     "electron-builder": "^26.18.0"
   },
   "build": {
@@ -94,7 +94,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "installerDebugLogging": true
     },
     "publish": [
       {
