@@ -29,7 +29,7 @@ jobs:
         run: npm run typecheck
       - name: Release metadata and shell syntax
         run: |
-          node -e "const root=require('./package.json').version;const desktop=require('./device/electron/package.json').version;if(root!=='1.0.5'||desktop!==root)process.exit(1)"
+          node -e "const fs=require('fs');const root=require('./package.json').version;const desktop=require('./device/electron/package.json').version;const lock=require('./package-lock.json');const elock=require('./device/electron/package-lock.json');if(root!=='1.0.5'||desktop!==root||lock.version!==root||lock.packages[''].version!==root||elock.version!==desktop||elock.packages[''].version!==desktop)process.exit(1)"
           bash -n scripts/deploy.sh scripts/gate.sh
       - name: ESLint
         run: npm run lint
