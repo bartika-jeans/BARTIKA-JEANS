@@ -63,9 +63,9 @@ describe("bootstrapFromCloud enrollment gate", () => {
     const db = {
       query: vi.fn(async (sql, params = []) => {
         queries.push({ sql, params });
-        if (sql.includes("to_regclass")) return { rows: [{ relation: String(params[0]) }] };
-        if (sql.includes('from public."products"')) return { rows: [{ c: 0 }] };
-        if (sql.includes('from public."sales"')) return { rows: [{ c: 2 }] };
+        if (sql.includes("information_schema.tables")) return { rows: [{ table_name: "products" }, { table_name: "sales" }, { table_name: "store_settings" }, { table_name: "device_sync_state" }] };
+        if (sql.includes('from public."products"')) return { rows: [{ has_rows: false }] };
+        if (sql.includes('from public."sales"')) return { rows: [{ has_rows: true }] };
         if (sql.includes("select id from auth.users")) return { rows: [] };
         return { rows: [{ c: 0 }] };
       }),
@@ -135,8 +135,9 @@ describe("bootstrapFromCloud enrollment gate", () => {
     const db = {
       query: vi.fn(async (sql, params = []) => {
         queries.push({ sql, params });
-        if (sql.includes("to_regclass")) return { rows: [{ relation: String(params[0]) }] };
-        if (sql.includes('from public."products"')) return { rows: [{ c: 4 }] };
+        if (sql.includes("information_schema.tables")) return { rows: [{ table_name: "products" }, { table_name: "sales" }, { table_name: "store_settings" }, { table_name: "device_sync_state" }] };
+        if (sql.includes('from public."products"')) return { rows: [{ has_rows: true }] };
+        if (sql.includes('from public."sales"')) return { rows: [{ has_rows: false }] };
         if (sql.includes("select id from auth.users")) return { rows: [] };
         return { rows: [{ c: 0 }] };
       }),
