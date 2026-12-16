@@ -299,6 +299,15 @@ async function startStack() {
   fs.mkdirSync(dataDir, { recursive: true });
   writeLog(`data dir: ${dataDir}`);
 
+  // 1.0.3 may already have recovered into a new folder before this fix was installed.
+  // Restore only registration metadata from its preserved .broken-* / .recovered-* sibling.
+  try {
+    const { restoreDeviceIdentityFromSiblings } = await importFile(path.join(deviceDir, "identity.mjs"));
+    restoreDeviceIdentityFromSiblings(dataDir, writeLog);
+  } catch (error) {
+    writeLog(`recovery: prior device identity restore failed: ${error && error.message ? error.message : error}`);
+  }
+
   // The enrollment card and the sync worker both read the cloud settings from the data
   // folder, but a fresh install only carries the copy inside the package. Put it there once,
   // so pairing works without anyone hand-editing a file.
