@@ -118,7 +118,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Audit packaged files and version stamp
         run: node scripts/audit-packaged-values.mjs
-      - name: Test fresh install, D: path, offline, uninstall and reinstall
+      - name: Test fresh install with D drive path, offline, uninstall and reinstall
         shell: pwsh
         run: pwsh -NoProfile -File scripts/install-test.ps1
       - name: Test automatic update from v1.0.2 to this build
