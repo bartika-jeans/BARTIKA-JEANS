@@ -56,7 +56,7 @@ describe("bootstrapFromCloud enrollment gate", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
-  it("repairs cloud login accounts without importing or overwriting existing shop data", async () => {
+  it("uses an existing device token to repair login accounts without overwriting shop data", async () => {
     const { dataDir, configPath } = makeDataDir();
     fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
     const queries = [];
@@ -98,19 +98,4 @@ describe("bootstrapFromCloud enrollment gate", () => {
     expect(queries.some((entry) => entry.sql.includes("insert into public.products"))).toBe(false);
   });
 
-  it("does not require an enrollment code when this device already has a token", async () => {
-    const { dataDir, configPath } = makeDataDir();
-    fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
-    const fetch = vi.fn();
-    globalThis.fetch = fetch;
-
-    const result = await bootstrapFromCloud({
-      db: { query: vi.fn().mockResolvedValue({ rows: [{ c: 1 }] }) },
-      configPath,
-      dataDir,
-    });
-
-    expect(result).toEqual({ loaded: false, reason: "already has data" });
-    expect(fetch).not.toHaveBeenCalled();
-  });
 });
