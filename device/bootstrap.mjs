@@ -17,6 +17,55 @@ export function bootstrapFromCloud(options) {
   return bootstrapInFlight;
 }
 
+async function syncCloudAccounts(db, data, log = () => {}) {
+  const users = Array.isArray(data.auth_users) ? data.auth_users : [];
+  const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+  if (!users.length) throw new Error("cloud snapshot contains no Auth users");
+
+  const profilesById = new Map(profiles.filter((profile) => profile && profile.id).map((profile) => [profile.id, profile]));
+  let synced = 0;
+
+  for (const user of users) {
+    if (!user?.id || !user?.email) continue;
+    // Preserve any existing local user ID so local invoices and seller references remain valid.
+    const existing = await db.query(
+      "select id from auth.users where lower(email)=lower($1) order by created_at asc limit 1",
+      [user.email],
+    );
+    const localId = existing.rows[0]?.id || user.id;
+    await db.query(
+      "insert into auth.users (id, email, encrypted_password, raw_user_meta_data) values ($1,$2,'cloud-login-required','{}'::jsonb) on conflict (id) do update set email=excluded.email",
+      [localId, user.email],
+    );
+
+    const profile = profilesById.get(user.id);
+    if (profile) {
+      await db.query(
+        `insert into public.profiles (id, full_name, role, is_active, max_discount_percent, created_at)
+         values ($1,$2,$3::public.app_role,$4,$5,coalesce($6::timestamptz, now()))
+         on conflict (id) do update set
+           full_name=excluded.full_name,
+           role=excluded.role,
+           is_active=excluded.is_active,
+           max_discount_percent=excluded.max_discount_percent`,
+        [
+          localId,
+          profile.full_name || "",
+          profile.role || "seller",
+          profile.is_active === true,
+          Number(profile.max_discount_percent || 0),
+          profile.created_at || null,
+        ],
+      );
+    }
+    synced++;
+  }
+
+  if (!synced) throw new Error("cloud snapshot contains no usable Auth users");
+  log(`cloud account bootstrap: synchronized ${synced} account(s); local shop data was preserved`);
+  return synced;
+}
+
 async function runBootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
   const tokenPath = path.join(dataDir, "cloud-token.json");
   const savedConfig = readCloudConfig(configPath, tokenPath);
@@ -27,7 +76,7 @@ async function runBootstrapFromCloud({ db, configPath, dataDir, log = () => {} }
   const config = savedConfig;
 
   const { isEmptyDatabase, loadData } = await import("./seed.mjs");
-  if (!(await isEmptyDatabase(db))) return { loaded: false, reason: "already has data" };
+  const emptyDatabase = await isEmptyDatabase(db);
 
   let res;
   try {
@@ -50,9 +99,21 @@ async function runBootstrapFromCloud({ db, configPath, dataDir, log = () => {} }
     return { loaded: false, reason: "cloud returned no catalog" };
   }
 
-  const out = await loadData(db, data, dataDir);
-  log(`bootstrap loaded: ${JSON.stringify(out.loaded || {})}`);
-  return { loaded: true, ...out };
+  if (emptyDatabase) {
+    const out = await loadData(db, data, dataDir);
+    log(`bootstrap loaded: ${JSON.stringify(out.loaded || {})}`);
+    return { loaded: true, mode: "full_snapshot", ...out };
+  }
+
+  // Existing local sales, invoices, products and stock must never be overwritten by a
+  // bootstrap retry. Only bring the cloud's Auth users and matching roles into the local DB.
+  const accountsSynced = await syncCloudAccounts(db, data, log);
+  return {
+    loaded: false,
+    mode: "accounts_only",
+    accountsSynced,
+    reason: "local shop data preserved; cloud login accounts synchronized",
+  };
 }
 
 /** Keeps trying in the background: a first run without internet still fills itself later. */
