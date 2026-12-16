@@ -95,6 +95,39 @@ describe("bootstrapFromCloud enrollment gate", () => {
     expect(queries.some((entry) => entry.sql.includes("insert into public.products"))).toBe(false);
   });
 
+  it("picks up a device token saved after the background sync worker has started", async () => {
+    const { dataDir, configPath } = makeDataDir();
+    const db = {
+      query: vi.fn(async (sql) => {
+        if (sql.includes("select seq, entity, entity_id, op, payload")) return { rows: [] };
+        if (sql.includes("select from public.invoice_number_blocks")) return { rows: [] };
+        return { rows: [] };
+      }),
+    };
+    const fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      text: async () => "temporary test response",
+    });
+    globalThis.fetch = fetch;
+    const worker = startSync({ db, configPath, dataDir });
+
+    await worker.tick();
+    expect(fetch).not.toHaveBeenCalled();
+
+    fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_registered-token" }));
+    await worker.tick();
+    worker.stop();
+
+    expect(fetch).toHaveBeenCalledWith(
+      "https://bartika-jeans.vercel.app/api/device/invoice-block",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "x-device-token": "bkdev_registered-token" }),
+      }),
+    );
+  });
+
   it("uses an existing device token to repair login accounts without overwriting shop data", async () => {
     const { dataDir, configPath } = makeDataDir();
     fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
