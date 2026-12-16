@@ -4,13 +4,13 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "fix/**"]
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: bartika-ci-${{ github.ref }}
+  group: bartika-ci-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
