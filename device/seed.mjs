@@ -26,10 +26,50 @@ export async function seedIfEmpty(db, seedFile, dataDir) {
   return loadData(db, data, dataDir);
 }
 
-/** True when the laptop has no shop data yet (a fresh install). */
+/** True only when the laptop has no operational shop data (a genuinely fresh install).
+ * Any uncertainty is treated as non-empty so bootstrap can never overwrite local work.
+ */
 export async function isEmptyDatabase(db) {
-  const probe = await db.query("select count(*)::int as c from public.products").catch(() => ({ rows: [{ c: 0 }] }));
-  return (probe.rows[0]?.c || 0) === 0;
+  const businessTables = [
+    "products",
+    "product_variants",
+    "customers",
+    "sales",
+    "sale_items",
+    "purchase_invoices",
+    "online_orders",
+    "cash_sessions",
+    "expenses",
+    "suppliers",
+    "stock_movements",
+    "layaway_orders",
+    "store_credit_entries",
+    "loyalty_entries",
+    "invoice_number_blocks",
+    "device_outbox",
+  ];
+  let checked = 0;
+
+  for (const table of businessTables) {
+    let exists;
+    try {
+      exists = await db.query("select to_regclass($1) as relation", [`public.${table}`]);
+    } catch {
+      return false;
+    }
+    if (!exists.rows[0]?.relation) continue;
+
+    checked++;
+    try {
+      const count = await db.query(`select count(*)::int as c from public."${table}"`);
+      if (Number(count.rows[0]?.c || 0) > 0) return false;
+    } catch {
+      return false;
+    }
+  }
+
+  // If the expected business schema could not be found, do not assume the store is empty.
+  return checked > 0;
 }
 
 /**
