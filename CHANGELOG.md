@@ -2,9 +2,10 @@
 
 ## 1.0.4 (2026-12-16)
 - Preserve the enrolled device identity and cloud token when Windows has to recover the local database into a new data folder.
+- Restore the device ID and cloud token from the preserved `.broken-*` or `.recovered-*` folder when upgrading from 1.0.3.
 - Renew a rejected device token and retry login and queued cloud sync without changing the local shop data.
 - Show cloud verification outages separately from incorrect account credentials.
-- Add tests for identity preservation during database recovery.
+- Add tests for both fresh recovery and 1.0.3 recovery-folder migration.
 
 
 ## 1.0.3 (2026-12-16)
