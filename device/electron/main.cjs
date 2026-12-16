@@ -194,8 +194,16 @@ function machineFacts(dir) {
 // A local database that will not open must never leave the shop without a till. A fresh
 // database is proved to work first, the old folder is moved aside and kept, and only then
 // does the fresh one become the live database. Nothing is ever deleted.
-async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir) {
+async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir, deviceDir) {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const preserveIdentity = async (sourceDir, targetDir) => {
+    try {
+      const { preserveDeviceIdentity } = await importFile(path.join(deviceDir, "identity.mjs"));
+      preserveDeviceIdentity(sourceDir, targetDir, writeLog);
+    } catch (error) {
+      writeLog(`recovery: identity preservation helper failed: ${error && error.message ? error.message : error}`);
+    }
+  };
   const asideDir = `${brokenDataDir}.broken-${stamp}`;
   let movedAside = false;
   let lastRenameError = null;
@@ -221,6 +229,9 @@ async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir
   if (movedAside) {
     try {
       fs.mkdirSync(brokenDataDir, { recursive: true });
+      // Keep the device's cloud identity with the recovered database. The original folder
+      // remains intact in asideDir; only the three small identity/config files are copied.
+      await preserveIdentity(asideDir, brokenDataDir);
       const fresh = await startDb(brokenDataDir, migrationsDir, deviceMigrationsDir);
       writeLog(`recovery: fresh database opened; the original remains at ${asideDir}`);
       dialog.showMessageBox({
@@ -246,6 +257,9 @@ async function recoverDatabase(brokenDataDir, migrationsDir, deviceMigrationsDir
   // Never delete, truncate, or rewrite the folder that failed to rename.
   const fallbackDir = `${brokenDataDir}.recovered-${stamp}`;
   try {
+    // Windows may keep database files locked while still allowing these metadata files to
+    // be copied. A stable install ID lets the cloud rotate a lost token without re-enrollment.
+    await preserveIdentity(brokenDataDir, fallbackDir);
     const fresh = await startDb(fallbackDir, migrationsDir, deviceMigrationsDir);
     try {
       saveDataDirOverride(fallbackDir);
@@ -317,7 +331,7 @@ async function startStack() {
     writeLog(`database failed to open: ${why}`);
     writeLog(`machine: ${machineFacts(dataDir)}`);
     if (firstRunDataDir) throw error;
-    const recovered = await recoverDatabase(dataDir, migrationsDir, deviceMigrationsDir);
+    const recovered = await recoverDatabase(dataDir, migrationsDir, deviceMigrationsDir, deviceDir);
     if (!recovered) throw error;
     db = recovered.db;
     dataDir = recovered.dataDir;
