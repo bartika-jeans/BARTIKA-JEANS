@@ -56,6 +56,48 @@ describe("bootstrapFromCloud enrollment gate", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
+  it("repairs cloud login accounts without importing or overwriting existing shop data", async () => {
+    const { dataDir, configPath } = makeDataDir();
+    fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
+    const queries = [];
+    const db = {
+      query: vi.fn(async (sql, params = []) => {
+        queries.push({ sql, params });
+        if (sql.includes("count(*)::int as c from public.products")) return { rows: [{ c: 4 }] };
+        if (sql.includes("select id from auth.users")) return { rows: [] };
+        return { rows: [] };
+      }),
+    };
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        products: [{ id: "product-1" }],
+        auth_users: [{ id: "user-1", email: "owner@example.test" }],
+        profiles: [{
+          id: "user-1",
+          full_name: "Owner",
+          role: "admin",
+          is_active: true,
+          max_discount_percent: 100,
+          created_at: "2026-01-01T00:00:00.000Z",
+        }],
+      }),
+    });
+
+    const result = await bootstrapFromCloud({
+      db,
+      configPath,
+      dataDir,
+    });
+
+    expect(result.mode).toBe("accounts_only");
+    expect(result.accountsSynced).toBe(1);
+    expect(queries.some((entry) => entry.sql.includes("insert into auth.users"))).toBe(true);
+    expect(queries.some((entry) => entry.sql.includes("insert into public.profiles"))).toBe(true);
+    expect(queries.some((entry) => entry.sql.includes("insert into public.products"))).toBe(false);
+  });
+
   it("does not require an enrollment code when this device already has a token", async () => {
     const { dataDir, configPath } = makeDataDir();
     fs.writeFileSync(path.join(dataDir, "cloud-token.json"), JSON.stringify({ token: "bkdev_existing-token" }));
