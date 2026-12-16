@@ -28,3 +28,47 @@ export function preserveDeviceIdentity(sourceDir, targetDir, log = () => {}) {
 
   return copied;
 }
+
+// 1.0.3 could already have created a fresh ".recovered-*" folder or renamed the old
+// database to ".broken-*". On the first 1.0.4 launch, recover only the small identity
+// files from those preserved siblings; never copy database files or overwrite active data.
+export function restoreDeviceIdentityFromSiblings(dataDir, log = () => {}) {
+  const resolved = path.resolve(dataDir);
+  const parent = path.dirname(resolved);
+  const activeName = path.basename(resolved);
+  const originalName = activeName.replace(/\.recovered-[^\\/]+$/, "");
+  const candidates = [];
+
+  const addCandidate = (candidate) => {
+    if (path.resolve(candidate) === resolved) return;
+    try {
+      if (fs.statSync(candidate).isDirectory()) candidates.push(candidate);
+    } catch { /* candidate does not exist */ }
+  };
+
+  if (originalName !== activeName) addCandidate(path.join(parent, originalName));
+
+  try {
+    const siblingNames = fs.readdirSync(parent).filter((name) =>
+      name.startsWith(`${originalName}.broken-`) || name.startsWith(`${originalName}.recovered-`),
+    );
+    siblingNames.sort((a, b) => {
+      const aBroken = a.startsWith(`${originalName}.broken-`);
+      const bBroken = b.startsWith(`${originalName}.broken-`);
+      if (aBroken !== bBroken) return aBroken ? -1 : 1;
+      return fs.statSync(path.join(parent, b)).mtimeMs - fs.statSync(path.join(parent, a)).mtimeMs;
+    });
+    for (const name of siblingNames) addCandidate(path.join(parent, name));
+  } catch (error) {
+    log(`recovery: could not inspect preserved data folders: ${error.message || error}`);
+  }
+
+  const copied = [];
+  for (const sourceDir of candidates) {
+    copied.push(...preserveDeviceIdentity(sourceDir, resolved, log));
+    if (IDENTITY_FILES.every((name) => fs.existsSync(path.join(resolved, name)))) break;
+  }
+
+  if (copied.length) log(`recovery: restored prior cloud identity from a preserved data folder: ${copied.join(", ")}`);
+  return copied;
+}
