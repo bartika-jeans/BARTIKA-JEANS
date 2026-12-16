@@ -121,6 +121,14 @@ jobs:
       - name: Test fresh install with D drive path, offline, uninstall and reinstall
         shell: pwsh
         run: pwsh -NoProfile -File scripts/install-test.ps1
+      - name: Download published v1.0.0 and v1.0.2 baseline installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path installers | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.0/BARTIKA-JEANS-1.0.0-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.0-Windows-Setup.exe"
+          Invoke-WebRequest -Uri "https://github.com/bartika-jeans/BARTIKA-JEANS/releases/download/v1.0.2/BARTIKA-JEANS-1.0.2-Windows-Setup.exe" -OutFile "installers/BARTIKA-JEANS-1.0.2-Windows-Setup.exe"
+          if ((Get-Item "installers/BARTIKA-JEANS-1.0.0-Windows-Setup.exe").Length -lt 50000000) { throw "The v1.0.0 baseline installer download is incomplete" }
+          if ((Get-Item "installers/BARTIKA-JEANS-1.0.2-Windows-Setup.exe").Length -lt 50000000) { throw "The v1.0.2 baseline installer download is incomplete" }
       - name: Test automatic update from v1.0.2 to this build
         shell: pwsh
         run: |
