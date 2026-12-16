@@ -19,7 +19,7 @@ permissions:
   contents: write
 concurrency:
   group: bartika-production-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   prepare:
     name: Validate release and lockfiles
