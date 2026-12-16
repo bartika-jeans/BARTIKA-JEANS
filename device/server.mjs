@@ -221,6 +221,20 @@ export function startDeviceServer(db, dataDir, options = {}) {
         }
       }
 
+      if (pathname === "/device/v1/bootstrap" && method === "POST") {
+        // This server only binds to 127.0.0.1. The local login screen calls this after
+        // registering the device, so the shop snapshot is loaded before the first sign-in.
+        const { bootstrapFromCloud } = await import("./bootstrap.mjs");
+        const result = await bootstrapFromCloud({
+          db,
+          configPath: path.join(dataDir, "cloud-sync.json"),
+          dataDir,
+          log: (message) => console.log("[device-bootstrap]", message),
+        });
+        const status = result.loaded || result.reason === "already has data" ? 200 : 503;
+        return json(res, status, result);
+      }
+
       if (pathname === "/auth/v1/signup" && method === "POST") {
         const body = await readBody(req);
         const email = String(body.email || "").trim();
