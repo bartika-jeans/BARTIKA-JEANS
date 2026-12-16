@@ -25,7 +25,7 @@ export function DeviceEnrollment() {
       const body = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
-        bootstrap?: { loaded?: boolean; reason?: string };
+        bootstrap?: { loaded?: boolean; mode?: string; accountsSynced?: number; reason?: string };
       } | null;
       if (body?.ok && body.bootstrap?.loaded) {
         setMessage("تم تسجيل الجهاز وتحميل بيانات المتجر من السحابة. سجّل الدخول الآن.");
