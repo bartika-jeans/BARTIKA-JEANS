@@ -1,0 +1,268 @@
+name: production-release
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "device/**"
+      - "android/**"
+      - "supabase/migrations/**"
+      - "package.json"
+      - "vercel.json"
+      - "scripts/**"
+      - "CHANGELOG.md"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bartika-production-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    name: Validate release and lockfiles
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      tag: ${{ steps.meta.outputs.tag }}
+      commit_sha: ${{ steps.lock.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.23.0"
+      - name: Validate version and tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          DESKTOP="$(node -p "require('./device/electron/package.json').version")"
+          test "$VERSION" = "$DESKTOP"
+          test "$VERSION" = "1.0.3"
+          TAG="v$VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then echo "tag $TAG already exists"; exit 1; fi
+          CODE="$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number); console.log(a*10000+b*100+c)" "$VERSION")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Regenerate npm lockfiles
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm --prefix device/electron install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify lockfile versions
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json'));const l=JSON.parse(fs.readFileSync('package-lock.json'));const ep=JSON.parse(fs.readFileSync('device/electron/package.json'));const el=JSON.parse(fs.readFileSync('device/electron/package-lock.json'));for(const [n,a,b] of [['root',p.version,l.version],['root lock',p.version,l.packages[''].version],['desktop',ep.version,el.version],['desktop lock',ep.version,el.packages[''].version]])if(a!==b)throw new Error(n+' version mismatch');if(ep.devDependencies.electron!=='45.7.0')throw new Error('Electron version mismatch')"
+      - name: Commit lockfile updates if required
+        id: lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json device/electron/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): sync lockfiles for v${{ steps.meta.outputs.version }}"
+            git push origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows 10 x64 build, install and update tests
+    needs: prepare
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.23.0"
+      - name: Install root dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck, lint and unit tests
+        shell: pwsh
+        run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run lint
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Audit device imports
+        run: node scripts/audit-device-imports.mjs
+      - name: Build standalone local shop UI
+        run: npm run build:device
+      - name: Install Electron packaging dependencies
+        working-directory: device/electron
+        run: npm ci --no-audit --no-fund
+      - name: Check Electron main-process syntax
+        working-directory: device/electron
+        run: npm run check
+      - name: Build Windows installer
+        working-directory: device/electron
+        run: npm run dist:win
+      - name: Generate latest.yml from exact Setup.exe
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem "device/electron/dist" -Filter "*Setup.exe")
+          if ($files.Count -ne 1) { throw "Expected exactly one Setup.exe; found $($files.Count)" }
+          node scripts/make-latest-yml.mjs --exe "$($files[0].FullName)" --version "${{ needs.prepare.outputs.version }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Audit packaged files and version stamp
+        run: node scripts/audit-packaged-values.mjs
+      - name: Test fresh install, D: path, offline, uninstall and reinstall
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/install-test.ps1
+      - name: Test automatic update from v1.0.2 to this build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path feed | Out-Null
+          Copy-Item "device/electron/dist/*Setup.exe" feed/
+          Copy-Item "device/electron/dist/latest.yml" feed/
+          if (Test-Path "device/electron/dist/*.blockmap") { Copy-Item "device/electron/dist/*.blockmap" feed/ }
+          Start-Process -FilePath "node" -ArgumentList "scripts/serve-feed.mjs","feed","8080" -WindowStyle Hidden
+          $ok = $false
+          for ($i=0; $i -lt 30; $i++) {
+            try { $r=Invoke-WebRequest "http://127.0.0.1:8080/latest.yml" -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { $ok=$true; break } } catch { }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) { throw "Update feed did not start" }
+          pwsh -NoProfile -File scripts/update-test.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-${{ needs.prepare.outputs.version }}
+          path: |
+            device/electron/dist/*Setup.exe
+            device/electron/dist/latest.yml
+            device/electron/dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android APK and diagnostic AAB
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit_sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKM="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -1)"
+          test -x "$SDKM"
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "platform-tools" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+      - name: Build Android APK and AAB
+        run: |
+          gradle -p android assembleSideload bundleRelease \
+            -PappVersionName="${{ needs.prepare.outputs.version }}" \
+            -PappVersionCode="${{ needs.prepare.outputs.version_code }}"
+      - name: Verify APK metadata and APK/AAB signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/sideload/app-sideload.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$APK" && test -s "$AAB"
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          "$AAPT2" dump badging "$APK" > badging.txt
+          grep -q "package: name='com.bartika.jeans'" badging.txt
+          grep -q "versionName='${{ needs.prepare.outputs.version }}'" badging.txt
+          grep -q "versionCode='${{ needs.prepare.outputs.version_code }}'" badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK" > apk-signature.txt
+          jarsigner -verify "$AAB" >/dev/null
+      - name: Verify embedded cloud endpoints and reject retired IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/sideload/app-sideload.apk
+          CFG="$(unzip -p "$APK" assets/offline-pos/offline-config.js)"
+          echo "$CFG" | grep -q 'siteBaseUrl: "https://bartika-jeans.vercel.app"'
+          echo "$CFG" | grep -q 'supabaseUrl: "https://rhrwdrqrmqsuoaujhwuo.supabase.co"'
+          echo "$CFG" | grep -q 'supabaseAnonKey: "eyJ'
+          for old in ltmjpqpuqaknnfjdgflp bartika-jeans-old bartikajeansstore bartika-jeans-henna bartika-jeans-six; do
+            if unzip -p "$APK" | grep -a -q "$old"; then echo "retired project value found: $old"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-${{ needs.prepare.outputs.version }}
+          path: |
+            android/app/build/outputs/apk/sideload/app-sideload.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish tag and GitHub Release after both builds pass
+    needs: [prepare, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-${{ needs.prepare.outputs.version }}
+          path: downloaded/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release-${{ needs.prepare.outputs.version }}
+          path: downloaded/android
+      - name: Assemble artifacts, manifest and SHA-256 sums
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SOURCE_COMMIT: ${{ needs.prepare.outputs.commit_sha }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cp downloaded/windows/*Setup.exe release-assets/
+          cp downloaded/windows/latest.yml release-assets/
+          find downloaded/windows -name '*.blockmap' -exec cp {} release-assets/ \;
+          cp downloaded/android/apk/sideload/app-sideload.apk "release-assets/BARTIKA-JEANS-$VERSION-Android.apk"
+          cp downloaded/android/bundle/release/app-release.aab "release-assets/BARTIKA-JEANS-$VERSION-Android.aab"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import crypto from "node:crypto";
+          const dir="release-assets";
+          const names=fs.readdirSync(dir).filter(n=>fs.statSync(path.join(dir,n)).isFile()).sort();
+          const artifacts=names.map(name=>{const b=fs.readFileSync(path.join(dir,name));return {name,size_bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex")};});
+          const manifest={product:"BARTIKA JEANS",version:process.env.VERSION,tag:process.env.TAG,source_commit:process.env.SOURCE_COMMIT,built_at_utc:new Date().toISOString(),toolchain:{node:"24.23.0",electron:"45.7.0",android_gradle_plugin:"8.13.2",gradle:"8.13",jdk:"17"},windows:{target:"Windows 10 or later, x64",install_default:"D:\\\\BARTIKA JEANS when writable",fallback:"%LOCALAPPDATA%\\\\Programs\\\\BARTIKA JEANS",data:"%APPDATA%\\\\BARTIKA JEANS\\\\shop-data"},android:{application_id:"com.bartika.jeans",min_sdk:24,target_sdk:36,version_code:Number(process.env.VERSION_CODE),signing:"CI debug key; sideload/test only, not Google Play production signing"},artifacts};
+          fs.writeFileSync(path.join(dir,"build-manifest.json"),JSON.stringify(manifest,null,2)+"\n");
+          const all=fs.readdirSync(dir).filter(n=>fs.statSync(path.join(dir,n)).isFile() && n!=="SHA256SUMS.txt").sort();
+          const sums=all.map(n=>crypto.createHash("sha256").update(fs.readFileSync(path.join(dir,n))).digest("hex")+"  "+n);
+          fs.writeFileSync(path.join(dir,"SHA256SUMS.txt"),sums.join("\n")+"\n");
+          NODE
+          ls -lah release-assets
+      - name: Create the GitHub Release at the tested source commit
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ needs.prepare.outputs.commit_sha }}
+          name: BARTIKA JEANS ${{ needs.prepare.outputs.tag }}
+          body_path: docs/releases/v1.0.3.md
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: release-assets/*
