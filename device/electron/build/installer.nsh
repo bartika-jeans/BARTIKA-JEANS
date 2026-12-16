@@ -34,10 +34,6 @@
 
   bartika_install_dir_ready:
   SetOutPath "$INSTDIR"
-  SetRegView 64
-  WriteRegExpandStr HKCU "\${INSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
-  SetRegView 32
-  WriteRegExpandStr HKCU "\${INSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"
 
   FileOpen $9 "$TEMP\bartika-nsis-install-path.log" a
   IfErrors bartika_no_debug_log_end
