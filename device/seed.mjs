@@ -27,48 +27,47 @@ export async function seedIfEmpty(db, seedFile, dataDir) {
 }
 
 /** True only when the laptop has no operational shop data (a genuinely fresh install).
+ * Check every public table, not a hand-maintained subset: a sale, supplier payment,
+ * reservation, or pending outbox row must be enough to prevent a full snapshot import.
+ * Only the two migration-created singleton rows below are ignored on a fresh database.
  * Any uncertainty is treated as non-empty so bootstrap can never overwrite local work.
  */
 export async function isEmptyDatabase(db) {
-  const businessTables = [
-    "products",
-    "product_variants",
-    "customers",
-    "sales",
-    "sale_items",
-    "purchase_invoices",
-    "online_orders",
-    "cash_sessions",
-    "expenses",
-    "suppliers",
-    "stock_movements",
-    "layaway_orders",
-    "store_credit_entries",
-    "loyalty_entries",
-    "invoice_number_blocks",
-    "device_outbox",
-  ];
+  let tables;
+  try {
+    const result = await db.query(
+      `select table_name
+         from information_schema.tables
+        where table_schema = 'public'
+          and table_type = 'BASE TABLE'
+        order by table_name`,
+    );
+    tables = result.rows || [];
+  } catch {
+    return false;
+  }
+
+  const migrationSingletons = new Set(["store_settings", "device_sync_state"]);
   let checked = 0;
 
-  for (const table of businessTables) {
-    let exists;
-    try {
-      exists = await db.query("select to_regclass($1) as relation", [`public.${table}`]);
-    } catch {
-      return false;
-    }
-    if (!exists.rows[0]?.relation) continue;
-
+  for (const row of tables) {
+    const table = String(row.table_name || "");
+    if (!table || migrationSingletons.has(table)) continue;
     checked++;
+
+    // table_name came from information_schema; quote it as an identifier, never as SQL input.
+    const identifier = table.replace(/"/g, '""');
     try {
-      const count = await db.query(`select count(*)::int as c from public."${table}"`);
-      if (Number(count.rows[0]?.c || 0) > 0) return false;
+      const result = await db.query(
+        `select exists(select 1 from public."${identifier}" limit 1) as has_rows`,
+      );
+      if (result.rows[0]?.has_rows === true) return false;
     } catch {
       return false;
     }
   }
 
-  // If the expected business schema could not be found, do not assume the store is empty.
+  // Missing/partial schema is not proof of an empty shop.
   return checked > 0;
 }
 
