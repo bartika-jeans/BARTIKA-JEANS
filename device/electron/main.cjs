@@ -385,22 +385,41 @@ async function startStack() {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
   const cloudSeedForLogin = path.join(dataDir, "cloud-sync.json");
-  const { ensureDeviceToken } = await importFile(path.join(deviceDir, "sync.mjs"));
+  const { ensureDeviceToken, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
-    const cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
+    let cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
     if (!cfg || !cfg.token) return null;
-    try {
-      const r = await fetch(`${cfg.url}/api/device/login`, {
+
+    const attempt = async () => {
+      const response = await fetch(`${cfg.url}/api/device/login`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-device-token": cfg.token },
         body: JSON.stringify({ email, password }),
         signal: AbortSignal.timeout(15000),
       });
-      if (r.status === 401 || r.status === 400) return false;
-      if (!r.ok) return null;
-      const j = await r.json().catch(() => null);
-      return !!(j && j.ok);
-    } catch (_e) {
+      const body = await response.json().catch(() => null);
+      return { response, body };
+    };
+
+    try {
+      let result = await attempt();
+      // The API uses 401 for both a bad password and a revoked device token. Its JSON
+      // body distinguishes them; only rotate the token for an actual device-auth failure.
+      if (result.response.status === 401 && result.body && result.body.error === "unauthorized") {
+        writeLog("cloud login rejected the saved device token; trying to renew this install");
+        const token = await registerInstall({ config: cfg, dataDir, log: writeLog });
+        if (!token) return null;
+        cfg = { ...cfg, token };
+        result = await attempt();
+      }
+      if (result.response.status === 401 && result.body && result.body.ok === false) return false;
+      if (!result.response.ok) {
+        writeLog(`cloud login unavailable: HTTP ${result.response.status} ${JSON.stringify(result.body || {}).slice(0, 180)}`);
+        return null;
+      }
+      return Boolean(result.body && result.body.ok);
+    } catch (error) {
+      writeLog(`cloud login request failed: ${error && error.message ? error.message : error}`);
       return null;
     }
   };
