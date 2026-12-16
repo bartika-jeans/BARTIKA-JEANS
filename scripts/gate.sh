@@ -1,9 +1,9 @@
 #!/bin/bash
 # The gate every change must pass before it can be deployed.
 #
-# GitHub Actions is disabled for this GitHub account ("Actions has been disabled for this user"),
-# so there is no server-side CI. This script is the gate instead: scripts/deploy.sh runs it first
-# and refuses to deploy when it fails, so a change that breaks a pinned behaviour cannot ship.
+# GitHub Actions validates pull requests and the main branch. This local gate remains the
+# deployment safety net: scripts/deploy.sh runs it before creating a clean export and deploying.
+# A deployment is refused if any pinned behaviour or regression test fails.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 fail=0
