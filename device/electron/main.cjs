@@ -394,10 +394,13 @@ async function startStack() {
     writeLog(`bootstrap failed: ${e && e.message ? e.message : String(e)}`);
   }
   const cloudSeedForLogin = path.join(dataDir, "cloud-sync.json");
-  const { ensureDeviceToken, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
+  const { readCloudConfig, registerInstall } = await importFile(path.join(deviceDir, "sync.mjs"));
   const cloudLogin = async (email, password) => {
-    let cfg = await ensureDeviceToken({ configPath: cloudSeedForLogin, dataDir, log: writeLog });
-    if (!cfg || !cfg.token) return null;
+    let cfg = readCloudConfig(cloudSeedForLogin, path.join(dataDir, "cloud-token.json"));
+    if (!cfg || !cfg.token) {
+      writeLog("cloud login unavailable: device enrollment required");
+      return null;
+    }
 
     const attempt = async () => {
       const response = await fetch(`${cfg.url}/api/device/login`, {
