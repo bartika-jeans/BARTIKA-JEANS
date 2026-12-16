@@ -27,6 +27,7 @@
   bartika_keep_existing:
   ; $2 already contains the previous directory.
   bartika_save_path:
+  StrCpy $INSTDIR "$2"
   SetRegView 64
   WriteRegExpandStr HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation" "$2"
   SetRegView 32
