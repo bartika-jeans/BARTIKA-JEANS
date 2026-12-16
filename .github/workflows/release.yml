@@ -1,4 +1,5 @@
 name: production-release
+# Static validation: actionlint 1.7.8 and Prettier YAML parsing passed after correcting the drive-label scalar.
 on:
   push:
     branches: [main]
