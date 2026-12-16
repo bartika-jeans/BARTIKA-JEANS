@@ -2,12 +2,22 @@
 // fresh laptop asks the cloud for the shop snapshot once and loads it locally. After
 // that the app is offline-first exactly like the private build: local database first,
 // queue, sync.
-import { ensureDeviceToken } from "./sync.mjs";
+import path from "node:path";
+import { ensureDeviceToken, readCloudConfig } from "./sync.mjs";
 
 export async function bootstrapFromCloud({ db, configPath, dataDir, log = () => {} }) {
-  const config = await ensureDeviceToken({ configPath, dataDir, log });
-  if (!config) return { loaded: false, reason: "no cloud config" };
-  if (!config.token) return { loaded: false, reason: "not registered yet" };
+  const tokenPath = path.join(dataDir, "cloud-token.json");
+  const savedConfig = readCloudConfig(configPath, tokenPath);
+  if (!savedConfig) return { loaded: false, reason: "no cloud config" };
+  // A first-run device must be enrolled by the shop owner before it can receive a token.
+  // Do not spam the cloud with empty registration attempts while the login screen is waiting.
+  if (!savedConfig.token && !savedConfig.enrollmentCode) {
+    return { loaded: false, reason: "device enrollment required" };
+  }
+  const config = savedConfig.token
+    ? savedConfig
+    : await ensureDeviceToken({ configPath, dataDir, log });
+  if (!config || !config.token) return { loaded: false, reason: "device enrollment required" };
 
   const { isEmptyDatabase, loadData } = await import("./seed.mjs");
   if (!(await isEmptyDatabase(db))) return { loaded: false, reason: "already has data" };
@@ -56,7 +66,8 @@ export function startBootstrapRetry({ db, configPath, dataDir, log = () => {}, e
       } else if (
         result.reason &&
         !result.reason.startsWith("no connection") &&
-        result.reason !== "not registered yet"
+        result.reason !== "not registered yet" &&
+        result.reason !== "device enrollment required"
       ) {
         done = true;
         clearInterval(timer);
