@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFromCloud } from "./bootstrap.mjs";
+import { startSync } from "./sync.mjs";
 
 const roots = [];
 const originalFetch = globalThis.fetch;
@@ -40,6 +41,19 @@ describe("bootstrapFromCloud enrollment gate", () => {
 
     expect(result).toEqual({ loaded: false, reason: "device enrollment required" });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not keep registering from the background sync loop before enrollment", async () => {
+    const { dataDir, configPath } = makeDataDir();
+    const fetch = vi.fn();
+    globalThis.fetch = fetch;
+    const db = { query: vi.fn() };
+    const worker = startSync({ db, configPath, dataDir });
+    await worker.tick();
+    worker.stop();
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(db.query).not.toHaveBeenCalled();
   });
 
   it("does not require an enrollment code when this device already has a token", async () => {
